@@ -174,20 +174,3 @@ function initializeAnimations() {
         }, 500);
     }
 }
-
-// =================================================================================
-// --- UTILITY: Check if wallet manager is available ---
-// =================================================================================
-
-/**
- * Initialize wallet if available, otherwise skip
- */
-async function initWallet() {
-    if (typeof window.initWalletManager === 'function') {
-        try {
-            await window.initWalletManager();
-        } catch (error) {
-            console.log('Wallet manager not available or failed to initialize');
-        }
-    }
-}
