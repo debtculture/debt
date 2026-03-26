@@ -174,66 +174,6 @@ header {
     transform: scale(1.2);
 }
 
-/* --- SHILL POSTS SECTION --- */
-.shill-posts-container {
-    display: none;
-    max-width: 800px;
-    margin: 40px auto;
-    text-align: left;
-}
-
-.shill-item {
-    background: #1e1e1e;
-    border: 1px solid var(--border-dark);
-    border-radius: 8px;
-    padding: 20px;
-    margin-bottom: 30px;
-}
-
-.shill-item h3 {
-    color: var(--main-red);
-    border-bottom: 1px solid var(--border-dark);
-    padding-bottom: 10px;
-    margin-bottom: 15px;
-    font-size: 1.3rem;
-}
-
-.shill-item pre {
-    background: #121212;
-    padding: 15px;
-    border-radius: 5px;
-    border: 1px solid var(--border-dark);
-    color: var(--text-medium);
-    white-space: pre-line;
-    word-wrap: break-word;
-    font-family: 'Inter', sans-serif;
-    font-size: 1rem;
-    line-height: 1.6;
-    margin-bottom: 10px;
-}
-
-.copy-btn {
-    background: var(--main-red);
-    color: #fff;
-    border: none;
-    padding: 10px 15px;
-    border-radius: 5px;
-    cursor: pointer;
-    font-weight: 700;
-    font-family: 'Inter', sans-serif;
-    margin-top: 10px;
-    margin-bottom: 20px;
-    transition: background-color 0.3s;
-}
-
-.copy-btn:hover {
-    background-color: var(--hover-red);
-}
-
-.copy-btn:last-of-type {
-    margin-bottom: 0;
-}
-
 /* --- RESPONSIVE DESIGN --- */
 @media (max-width: 768px) {
     .hamburger,
