@@ -1,5 +1,5 @@
 /* =============================================================================
-   COMMUNITY DATA - Hall of Fame Member Information (ALL 48 MEMBERS)
+   COMMUNITY DATA - Hall of Fame Member Information
    ============================================================================= */
 
 const members = [
@@ -10,12 +10,9 @@ const members = [
         xLink: 'https://x.com/AutopsyT2',
         img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1758110923/rKUcuWaF_400x400_d3fqvc.jpg',
         coreContributor: true,
-        teamMember: true,
-        teamTitle: 'Founder',
-        isFounder: true,
         coldBloodedShiller: true,
         whaleAlert: true,
-        shillerOfTheWeekWins: 0
+        merchPurch: true
     },
     {
         name: 'Catavina',
@@ -24,11 +21,9 @@ const members = [
         xLink: 'https://x.com/catavina17',
         img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1764015636/Cat_pznbrd.jpg',
         coreContributor: true,
-        teamMember: true,
-        teamTitle: 'Growth Strategist',
         coldBloodedShiller: true,
         whaleAlert: true,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Lou',
@@ -37,11 +32,9 @@ const members = [
         xLink: 'https://x.com/louisedbegin',
         img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1764015802/lou_ifk4hw.jpg',
         coreContributor: true,
-        teamMember: true,
-        teamTitle: 'Community Lead',
         coldBloodedShiller: true,
         whaleAlert: true,
-        shillerOfTheWeekWins: 0
+        merchPurch: true
     },
     {
         name: 'Tormund',
@@ -52,7 +45,7 @@ const members = [
         coreContributor: true,
         coldBloodedShiller: true,
         whaleAlert: true,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'JPEG',
@@ -63,7 +56,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: true,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Blu',
@@ -74,7 +67,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: true,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Drinks',
@@ -85,7 +78,7 @@ const members = [
         coreContributor: true,
         coldBloodedShiller: true,
         whaleAlert: true,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Renee',
@@ -96,7 +89,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: true,
         whaleAlert: true,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Ambient',
@@ -105,11 +98,9 @@ const members = [
         xLink: 'https://x.com/AmbientSound',
         img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1748906930/Ambient_jztyfi.jpg',
         coreContributor: true,
-        teamMember: true,
-        teamTitle: 'Content Director',
         coldBloodedShiller: true,
         whaleAlert: true,
-        shillerOfTheWeekWins: 1
+        merchPurch: false
     },
     {
         name: 'Dead End King',
@@ -120,7 +111,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Lunicking',
@@ -131,7 +122,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: true,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Cory',
@@ -140,11 +131,9 @@ const members = [
         xLink: 'https://x.com/CoryBOnChain',
         img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1764015801/cory_vu0lna.jpg',
         coreContributor: true,
-        teamMember: true,
-        teamTitle: 'Head of Marketing',
         coldBloodedShiller: true,
         whaleAlert: true,
-        shillerOfTheWeekWins: 0
+        merchPurch: true
     },
     {
         name: 'Dan',
@@ -155,7 +144,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'iBeToKeN',
@@ -166,7 +155,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: true,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Duck',
@@ -177,7 +166,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Rankin',
@@ -188,7 +177,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: true,
         whaleAlert: true,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Scrappy',
@@ -199,7 +188,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Mia',
@@ -210,7 +199,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Elvis',
@@ -221,7 +210,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: true,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Bstr',
@@ -232,7 +221,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: true,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'George',
@@ -243,7 +232,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: true,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Dog',
@@ -254,7 +243,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: true,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Bacon',
@@ -265,7 +254,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'ZOMBi',
@@ -276,7 +265,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: true,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Glow',
@@ -287,7 +276,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Demitrieus',
@@ -298,7 +287,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Ugo',
@@ -309,7 +298,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'ANTI',
@@ -320,7 +309,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Momma Blu',
@@ -331,7 +320,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Thurston',
@@ -342,7 +331,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Smucker',
@@ -353,7 +342,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Gnomie',
@@ -364,7 +353,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'StrawHatStew',
@@ -375,7 +364,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: true,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'George Eager',
@@ -386,7 +375,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Denzel',
@@ -397,7 +386,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: true,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Tree',
@@ -408,7 +397,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: true
     },
     {
         name: 'Money Miller',
@@ -419,7 +408,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Eric',
@@ -430,7 +419,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'DaveR',
@@ -441,7 +430,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: '11th Metal',
@@ -452,7 +441,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Jersey',
@@ -463,7 +452,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: true
     },
     {
         name: 'DEV',
@@ -474,7 +463,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Morgen',
@@ -485,7 +474,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Wally',
@@ -496,7 +485,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'SkuncleD',
@@ -507,7 +496,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Trash Panda',
@@ -518,7 +507,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'XELA',
@@ -529,7 +518,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'pawn',
@@ -540,7 +529,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: true,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'CreatorX',
@@ -551,7 +540,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Troll King',
@@ -562,7 +551,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Groklet',
@@ -573,7 +562,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Addiction',
@@ -584,7 +573,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Melting Moons',
@@ -595,7 +584,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: true
     },
     {
         name: 'Iris',
@@ -606,7 +595,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Barr',
@@ -617,7 +606,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Mr.casquette',
@@ -628,7 +617,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Isla',
@@ -639,7 +628,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Jessica',
@@ -650,7 +639,7 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     },
     {
         name: 'Numbaz',
@@ -661,6 +650,6 @@ const members = [
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
-        shillerOfTheWeekWins: 0
+        merchPurch: false
     }
 ];
