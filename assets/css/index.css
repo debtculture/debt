@@ -772,3 +772,139 @@
         font-size: 1rem;
     }
 }
+
+/* =============================================================================
+   NEXT SPACE BANNER & COUNTDOWNS
+   ============================================================================= */
+
+.next-space-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    background: rgba(255, 85, 85, 0.1);
+    border: 2px solid rgba(255, 85, 85, 0.6);
+    border-radius: 12px;
+    padding: 20px 30px;
+    margin: 28px auto 0;
+    max-width: 750px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    animation: bannerPulse 2.5s infinite ease-in-out;
+    box-shadow: 0 0 20px rgba(255, 85, 85, 0.2), inset 0 0 20px rgba(255, 85, 85, 0.05);
+}
+
+.next-space-banner:hover {
+    background: rgba(255, 85, 85, 0.18);
+    border-color: var(--main-red);
+    transform: translateY(-3px);
+    box-shadow: 0 0 35px rgba(255, 85, 85, 0.45);
+}
+
+@keyframes bannerPulse {
+    0%, 100% {
+        box-shadow: 0 0 20px rgba(255, 85, 85, 0.2), inset 0 0 20px rgba(255, 85, 85, 0.05);
+        border-color: rgba(255, 85, 85, 0.6);
+    }
+    50% {
+        box-shadow: 0 0 40px rgba(255, 85, 85, 0.5), inset 0 0 30px rgba(255, 85, 85, 0.1);
+        border-color: rgba(255, 85, 85, 1);
+    }
+}
+
+.next-space-label {
+    font-size: 0.85rem;
+    font-weight: 900;
+    color: var(--main-red);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px rgba(255, 85, 85, 0.8);
+}
+
+.next-space-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-shadow: 0 0 8px rgba(255, 85, 85, 0.4);
+}
+
+.next-space-countdown {
+    font-size: 1.3rem;
+    font-weight: 900;
+    color: var(--main-red);
+    font-family: 'Courier New', monospace;
+    letter-spacing: 2px;
+    text-shadow: 0 0 15px rgba(255, 85, 85, 0.9);
+    animation: countdownFlicker 3s infinite ease-in-out;
+}
+
+@keyframes countdownFlicker {
+    0%, 90%, 100% { opacity: 1; }
+    95% { opacity: 0.7; }
+}
+
+.next-space-arrow {
+    font-size: 1.2rem;
+    color: var(--main-red);
+    animation: bounceArrow 2s infinite ease-in-out;
+}
+
+@keyframes bounceArrow {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(5px); }
+}
+
+/* Individual card countdowns */
+.schedule-countdown {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--main-red);
+    font-family: 'Courier New', monospace;
+    letter-spacing: 1px;
+    text-shadow: 0 0 8px rgba(255, 85, 85, 0.7);
+    margin-top: 2px;
+}
+
+.schedule-item.next-up {
+    border-color: var(--main-red);
+    box-shadow: 0 0 20px rgba(255, 85, 85, 0.4);
+    background: rgba(255, 85, 85, 0.08);
+}
+
+/* Text visibility over matrix background */
+.schedule-note {
+    text-shadow: 0 0 12px rgba(0, 0, 0, 0.9), 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.hero-momentum {
+    text-shadow: 0 0 12px rgba(0, 0, 0, 0.9), 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.schedule-intro {
+    text-shadow: 0 0 12px rgba(0, 0, 0, 0.9), 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.manifesto-text {
+    text-shadow: 0 0 12px rgba(0, 0, 0, 0.9), 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.debt-clock-note {
+    text-shadow: 0 0 12px rgba(0, 0, 0, 0.9), 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+    .next-space-banner {
+        gap: 12px;
+        padding: 16px 18px;
+    }
+
+    .next-space-countdown {
+        font-size: 1.1rem;
+    }
+
+    .next-space-name {
+        font-size: 1rem;
+    }
+}
