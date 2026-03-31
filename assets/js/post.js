@@ -226,12 +226,20 @@ function renderPostHeader(post) {
 function renderPostBody(post) {
     const processedContent = parseUserTags(parseFormatting(post.content));
     const voteHtml = renderVoteSection(post);
+    const isOwner = isPostOwner();
+
+    const ownerActionsHtml = isOwner ? `
+        <div class="post-owner-actions">
+            <button class="post-delete-btn" onclick="deletePost(${post.id})">🗑️ Delete Post</button>
+        </div>
+    ` : '';
 
     return `
         <div class="post-body">
             <h1 class="post-title">${escapeHTML(post.title)}</h1>
             <p class="post-content">${processedContent}</p>
             ${voteHtml}
+            ${ownerActionsHtml}
         </div>
     `;
 }
@@ -304,4 +312,35 @@ function renderCommentForm(post) {
             </button>
         </div>
     `;
+}
+
+// =================================================================================
+// --- POST OWNER ACTIONS ---
+// =================================================================================
+
+async function deletePost(postId) {
+    if (!loggedInUserProfile) {
+        alert('Please connect your wallet first');
+        return;
+    }
+
+    if (!confirm('Are you sure you want to delete this post? This cannot be undone.')) {
+        return;
+    }
+
+    try {
+        const { error } = await supabaseClient
+            .from('posts')
+            .delete()
+            .eq('id', postId);
+
+        if (error) throw error;
+
+        // Redirect back to forums after deletion
+        window.location.href = 'forums.html';
+
+    } catch (error) {
+        console.error('Error deleting post:', error);
+        alert(`Failed to delete post: ${error.message}`);
+    }
 }
