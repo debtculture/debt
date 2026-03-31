@@ -154,6 +154,36 @@
             All rights reserved.
         </p>
     </footer>
+
+    <!-- Create Post Modal -->
+    <div class="create-post-modal" id="create-post-modal" style="display:none;" role="dialog" aria-modal="true" aria-label="Create new post">
+        <div class="create-post-modal-backdrop" onclick="closeCreatePostModal()"></div>
+        <div class="create-post-modal-box">
+            <div class="create-post-modal-header">
+                <h2>Create New Post</h2>
+                <button class="create-post-modal-close" onclick="closeCreatePostModal()" aria-label="Close">✕</button>
+            </div>
+            <div class="create-post-modal-body">
+                <div class="create-post-field">
+                    <label for="modal-post-title">Title</label>
+                    <input type="text" id="modal-post-title" placeholder="Enter post title..." maxlength="200">
+                </div>
+                <div class="create-post-field">
+                    <label for="modal-post-content">Content</label>
+                    <div class="create-post-toolbar">
+                        <button onclick="modalFormatText('b')" title="Bold">[B]</button>
+                        <button onclick="modalFormatText('i')" title="Italic">[I]</button>
+                        <button onclick="modalFormatText('u')" title="Underline">[U]</button>
+                    </div>
+                    <textarea id="modal-post-content" placeholder="What's on your mind?" rows="8"></textarea>
+                </div>
+                <div class="create-post-modal-actions">
+                    <button class="modal-cancel-btn" onclick="closeCreatePostModal()">Cancel</button>
+                    <button class="modal-submit-btn" onclick="submitModalPost()">Post</button>
+                </div>
+            </div>
+        </div>
+    </div>
     
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
