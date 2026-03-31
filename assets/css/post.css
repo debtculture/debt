@@ -289,3 +289,30 @@
         font-size: 1.1rem;
     }
 }
+
+/* Post owner actions */
+.post-owner-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid #2a2a2a;
+}
+
+.post-delete-btn {
+    background: transparent;
+    border: 1px solid rgba(255, 85, 85, 0.4);
+    border-radius: 5px;
+    color: #ff5555;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 8px 16px;
+    transition: all 0.2s ease;
+}
+
+.post-delete-btn:hover {
+    background: rgba(255, 85, 85, 0.1);
+    border-color: var(--main-red);
+    box-shadow: 0 0 10px rgba(255, 85, 85, 0.3);
+}
