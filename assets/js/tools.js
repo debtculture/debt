@@ -148,6 +148,14 @@ function copyTweet() {
         });
 }
 
+function tweetThis() {
+    if (!currentTweet) {
+        generateTweet();
+    }
+    const encoded = encodeURIComponent(currentTweet);
+    window.open(`https://twitter.com/intent/tweet?text=${encoded}`, '_blank');
+}
+
 // =================================================================================
 // --- MARKET CAP CALCULATOR ---
 // =================================================================================
