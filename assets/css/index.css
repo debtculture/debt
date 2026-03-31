@@ -307,7 +307,7 @@
 
 .schedule-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr); /* 3 columns on desktop */
+    grid-template-columns: repeat(2, 1fr); /* 2 columns on desktop */
     gap: 18px;
     max-width: 900px;
     margin: 0 auto 10px;
