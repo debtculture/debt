@@ -78,7 +78,7 @@ const members = [
         coreContributor: true,
         coldBloodedShiller: true,
         whaleAlert: true,
-        merchPurch: false
+        merchPurch: true
     },
     {
         name: 'Renee',
