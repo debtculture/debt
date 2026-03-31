@@ -692,103 +692,16 @@
 
 .next-space-banner {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 15px;
-    flex-wrap: wrap;
-    background: rgba(255, 85, 85, 0.08);
-    border: 1px solid rgba(255, 85, 85, 0.4);
-    border-radius: 10px;
-    padding: 16px 24px;
-    margin: 24px auto 0;
-    max-width: 700px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    animation: pulseGlow 3s infinite ease-in-out;
-}
-
-.next-space-banner:hover {
-    background: rgba(255, 85, 85, 0.15);
-    border-color: var(--main-red);
-    transform: translateY(-2px);
-    box-shadow: 0 0 20px rgba(255, 85, 85, 0.3);
-}
-
-.next-space-label {
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--main-red);
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-}
-
-.next-space-name {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
-.next-space-countdown {
-    font-size: 1.1rem;
-    font-weight: 900;
-    color: var(--main-red);
-    font-family: 'Courier New', monospace;
-    letter-spacing: 1px;
-}
-
-.next-space-arrow {
-    font-size: 1rem;
-    color: var(--text-secondary);
-    animation: bounce 2s infinite;
-}
-
-@keyframes bounce {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(4px); }
-}
-
-/* Individual card countdowns */
-.schedule-countdown {
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--main-red);
-    font-family: 'Courier New', monospace;
-    margin-top: 4px;
-}
-
-.schedule-item.next-up {
-    border-color: var(--main-red);
-    box-shadow: 0 0 15px rgba(255, 85, 85, 0.3);
-}
-
-/* Mobile */
-@media (max-width: 768px) {
-    .next-space-banner {
-        gap: 10px;
-        padding: 14px 16px;
-    }
-
-    .next-space-countdown {
-        font-size: 1rem;
-    }
-}
-
-/* =============================================================================
-   NEXT SPACE BANNER & COUNTDOWNS
-   ============================================================================= */
-
-.next-space-banner {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    flex-wrap: wrap;
+    gap: 8px;
     background: rgba(255, 85, 85, 0.1);
     border: 2px solid rgba(255, 85, 85, 0.6);
     border-radius: 12px;
-    padding: 20px 30px;
+    padding: 18px 24px;
     margin: 28px auto 0;
-    max-width: 750px;
+    max-width: 400px;
     cursor: pointer;
     transition: all 0.3s ease;
     animation: bannerPulse 2.5s infinite ease-in-out;
@@ -814,27 +727,27 @@
 }
 
 .next-space-label {
-    font-size: 0.85rem;
+    font-size: 0.75rem;
     font-weight: 900;
     color: var(--main-red);
     text-transform: uppercase;
-    letter-spacing: 2px;
+    letter-spacing: 3px;
     text-shadow: 0 0 10px rgba(255, 85, 85, 0.8);
 }
 
 .next-space-name {
-    font-size: 1.1rem;
+    font-size: 1rem;
     font-weight: 700;
     color: var(--text-primary);
     text-shadow: 0 0 8px rgba(255, 85, 85, 0.4);
 }
 
 .next-space-countdown {
-    font-size: 1.3rem;
+    font-size: 1.6rem;
     font-weight: 900;
     color: var(--main-red);
     font-family: 'Courier New', monospace;
-    letter-spacing: 2px;
+    letter-spacing: 3px;
     text-shadow: 0 0 15px rgba(255, 85, 85, 0.9);
     animation: countdownFlicker 3s infinite ease-in-out;
 }
@@ -845,7 +758,7 @@
 }
 
 .next-space-arrow {
-    font-size: 1.2rem;
+    font-size: 1rem;
     color: var(--main-red);
     animation: bounceArrow 2s infinite ease-in-out;
 }
@@ -859,11 +772,16 @@
 .schedule-countdown {
     font-size: 0.85rem;
     font-weight: 700;
-    color: var(--main-red);
+    color: #fff;
     font-family: 'Courier New', monospace;
     letter-spacing: 1px;
-    text-shadow: 0 0 8px rgba(255, 85, 85, 0.7);
-    margin-top: 2px;
+    margin-top: 4px;
+    background: rgba(255, 85, 85, 0.15);
+    border: 1px solid rgba(255, 85, 85, 0.5);
+    border-radius: 4px;
+    padding: 3px 10px;
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.4);
+    box-shadow: 0 0 8px rgba(255, 85, 85, 0.3);
 }
 
 .schedule-item.next-up {
@@ -896,12 +814,12 @@
 /* Mobile */
 @media (max-width: 768px) {
     .next-space-banner {
-        gap: 12px;
+        max-width: 90%;
         padding: 16px 18px;
     }
 
     .next-space-countdown {
-        font-size: 1.1rem;
+        font-size: 1.3rem;
     }
 
     .next-space-name {
