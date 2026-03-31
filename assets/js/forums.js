@@ -56,17 +56,16 @@ window.navigateToCreatePost = async function() {
     const userWallet = localStorage.getItem('walletAddress');
     if (!userWallet) {
         alert('Please connect your wallet first');
-        window.location.href = 'index.html';
         return;
     }
-    
+
     const balance = await window.fetchTokenBalance();
     if (balance < 250000) {
         alert(`You need at least 250,000 $DEBT to create posts. Current balance: ${balance.toLocaleString()}`);
         return;
     }
-    
-    window.location.href = `profile.html?user=${userWallet}`;
+
+    openCreatePostModal();
 };
 
 // =================================================================================
@@ -162,3 +161,89 @@ function showErrorState() {
         </p>
     `;
 }
+
+// =================================================================================
+// --- CREATE POST MODAL ---
+// =================================================================================
+
+function openCreatePostModal() {
+    const modal = document.getElementById('create-post-modal');
+    if (!modal) return;
+    document.getElementById('modal-post-title').value = '';
+    document.getElementById('modal-post-content').value = '';
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    document.getElementById('modal-post-title').focus();
+}
+
+function closeCreatePostModal() {
+    const modal = document.getElementById('create-post-modal');
+    if (!modal) return;
+    modal.style.display = 'none';
+    document.body.style.overflow = '';
+}
+
+function modalFormatText(tag) {
+    const textarea = document.getElementById('modal-post-content');
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selected = textarea.value.substring(start, end);
+    const replacement = `[${tag}]${selected}[/${tag}]`;
+    textarea.value = textarea.value.substring(0, start) + replacement + textarea.value.substring(end);
+    textarea.focus();
+    textarea.selectionStart = start + `[${tag}]`.length;
+    textarea.selectionEnd = textarea.selectionStart + selected.length;
+}
+
+async function submitModalPost() {
+    const title = document.getElementById('modal-post-title').value.trim();
+    const content = document.getElementById('modal-post-content').value.trim();
+    const submitBtn = document.querySelector('.modal-submit-btn');
+
+    if (!title) { alert('Please enter a post title'); return; }
+    if (!content) { alert('Please enter post content'); return; }
+
+    // Get author profile id from supabase
+    const userWallet = localStorage.getItem('walletAddress');
+    if (!userWallet) { alert('Wallet not connected'); return; }
+
+    submitBtn.textContent = 'Posting...';
+    submitBtn.disabled = true;
+
+    try {
+        // Look up profile id
+        const { data: profile, error: profileError } = await supabaseClient
+            .from('profiles')
+            .select('id')
+            .eq('wallet_address', userWallet)
+            .single();
+
+        if (profileError || !profile) throw new Error('Profile not found. Please create your profile first.');
+
+        const { error } = await supabaseClient
+            .from('posts')
+            .insert({
+                title: title,
+                content: content,
+                author_id: profile.id
+            });
+
+        if (error) throw error;
+
+        closeCreatePostModal();
+        await loadForumPosts();
+
+    } catch (error) {
+        console.error('Error creating post:', error);
+        alert(`Failed to create post: ${error.message}`);
+    } finally {
+        submitBtn.textContent = 'Post';
+        submitBtn.disabled = false;
+    }
+}
+
+// Close modal on Escape key
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeCreatePostModal();
+});
