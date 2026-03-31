@@ -788,6 +788,10 @@
 .badge-merch-purch::before {
     content: '🛍️';
     font-size: 16px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
 }
 
 /* Whale Alert Badge */
