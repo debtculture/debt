@@ -59,15 +59,34 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // --- Wire up click on every media item ---
     sortedItems.forEach(item => {
-        item.addEventListener('click', (e) => {
-            // Don't intercept the download button itself
-            if (e.target.closest('.overlay-btn')) return;
-            openLightbox(item);
-        });
+       const overlay = item.querySelector('.media-overlay');
+       const downloadBtn = item.querySelector('.overlay-btn');
 
-        // Cursor hint
-        item.style.cursor = 'pointer';
+       // Update download button to show text
+       if (downloadBtn) {
+           downloadBtn.innerHTML = '⬇️ Download';
+       }
+
+       // Inject Preview button before download button
+       if (overlay && downloadBtn) {
+           const previewBtn = document.createElement('button');
+           previewBtn.className = 'overlay-btn overlay-preview-btn';
+           previewBtn.innerHTML = '▶ Preview';
+           previewBtn.addEventListener('click', (e) => {
+               e.stopPropagation();
+               openLightbox(item);
+           });
+           overlay.insertBefore(previewBtn, downloadBtn);
+       }
+
+    // Also open lightbox when clicking the item background (not buttons)
+    item.addEventListener('click', (e) => {
+        if (e.target.closest('.overlay-btn')) return;
+        openLightbox(item);
     });
+
+    item.style.cursor = 'pointer';
+});
 
     // --- Clipboard helper ---
     window.copyToClipboard = function(elementId) {
