@@ -292,3 +292,169 @@ function copyAddress() {
             alert('Failed to copy address. Please copy manually: ' + contractAddress);
         });
 }
+
+// =================================================================================
+// --- X SPACE COUNTDOWN SYSTEM ---
+// =================================================================================
+
+/**
+ * Schedule config — times in EST (UTC-5 standard, UTC-4 daylight saving)
+ * day: 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
+ */
+const SPACES_SCHEDULE = [
+    { id: 'space-tuesday',   day: 2, hour: 13, minute: 0,  name: 'Tuesdaze Hangout',   emoji: '🌪️' },
+    { id: 'space-wednesday', day: 3, hour: 13, minute: 0,  name: 'Wild Wednesday',      emoji: '🤪' },
+    { id: 'space-thursday',  day: 4, hour: 19, minute: 0,  name: 'Thirsty Thursday',    emoji: '🍻' },
+    { id: 'space-saturday',  day: 6, hour: 11, minute: 0,  name: 'Morning Mental Floss',emoji: '🧠' }
+];
+
+/**
+ * Gets the next upcoming space and ms until it starts
+ */
+function getNextSpace() {
+    const now = new Date();
+
+    // Convert current time to EST
+    const estOffset = getESTOffset();
+    const nowEST = new Date(now.getTime() + estOffset);
+    const currentDay = nowEST.getDay();
+    const currentHour = nowEST.getHours();
+    const currentMinute = nowEST.getMinutes();
+
+    let soonest = null;
+    let soonestMs = Infinity;
+
+    SPACES_SCHEDULE.forEach(space => {
+        // Days until this space (0 = today, 1 = tomorrow, etc.)
+        let daysUntil = space.day - currentDay;
+        if (daysUntil < 0) daysUntil += 7;
+
+        // If same day, check if it's already passed (give 30 min grace)
+        if (daysUntil === 0) {
+            const minutesPast = (currentHour * 60 + currentMinute) - (space.hour * 60 + space.minute);
+            if (minutesPast > 30) daysUntil = 7; // Move to next week
+        }
+
+        const msUntil = (daysUntil * 24 * 60 * 60 * 1000)
+            + ((space.hour - (daysUntil === 0 ? currentHour : 0)) * 60 * 60 * 1000)
+            + ((space.minute - (daysUntil === 0 ? currentMinute : 0)) * 60 * 1000)
+            - (daysUntil === 0 ? nowEST.getSeconds() * 1000 : 0);
+
+        // Simpler: just compute absolute next occurrence
+        const nextOccurrence = new Date(nowEST);
+        nextOccurrence.setDate(nowEST.getDate() + daysUntil);
+        nextOccurrence.setHours(space.hour, space.minute, 0, 0);
+
+        const diff = nextOccurrence - nowEST;
+
+        if (diff < soonestMs) {
+            soonestMs = diff;
+            soonest = space;
+        }
+    });
+
+    return { space: soonest, msUntil: soonestMs };
+}
+
+/**
+ * Returns EST offset in ms from UTC
+ * Handles daylight saving time automatically
+ */
+function getESTOffset() {
+    const now = new Date();
+    // Use Intl to detect if we're in EDT (UTC-4) or EST (UTC-5)
+    const estTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+    return estTime - now;
+}
+
+/**
+ * Formats ms into HH:MM:SS or "X days HH:MM:SS"
+ */
+function formatCountdown(ms) {
+    if (ms <= 0) return 'LIVE NOW';
+
+    const totalSeconds = Math.floor(ms / 1000);
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    const pad = n => String(n).padStart(2, '0');
+
+    if (days > 0) {
+        return `${days}d ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    }
+    return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+}
+
+/**
+ * Updates the banner and all schedule card countdowns
+ */
+function updateCountdowns() {
+    const { space: nextSpace, msUntil } = getNextSpace();
+    if (!nextSpace) return;
+
+    // Update banner
+    const nameEl = document.getElementById('next-space-name');
+    const countdownEl = document.getElementById('next-space-countdown');
+    if (nameEl) nameEl.textContent = `${nextSpace.emoji} ${nextSpace.name}`;
+    if (countdownEl) countdownEl.textContent = formatCountdown(msUntil);
+
+    // Update individual cards
+    SPACES_SCHEDULE.forEach(space => {
+        const card = document.getElementById(space.id);
+        if (!card) return;
+
+        // Remove next-up highlight from all cards
+        card.classList.remove('next-up');
+
+        // Get or create countdown element in card
+        let countdownSpan = card.querySelector('.schedule-countdown');
+        if (!countdownSpan) {
+            countdownSpan = document.createElement('span');
+            countdownSpan.className = 'schedule-countdown';
+            card.appendChild(countdownSpan);
+        }
+
+        if (space.id === nextSpace.id) {
+            card.classList.add('next-up');
+            countdownSpan.textContent = formatCountdown(msUntil);
+        } else {
+            // Calculate time until this specific space
+            const { msUntil: thisMs } = getTimeUntilSpace(space);
+            countdownSpan.textContent = formatCountdown(thisMs);
+        }
+    });
+}
+
+/**
+ * Gets ms until a specific space
+ */
+function getTimeUntilSpace(space) {
+    const now = new Date();
+    const estOffset = getESTOffset();
+    const nowEST = new Date(now.getTime() + estOffset);
+    const currentDay = nowEST.getDay();
+    const currentHour = nowEST.getHours();
+    const currentMinute = nowEST.getMinutes();
+
+    let daysUntil = space.day - currentDay;
+    if (daysUntil < 0) daysUntil += 7;
+
+    if (daysUntil === 0) {
+        const minutesPast = (currentHour * 60 + currentMinute) - (space.hour * 60 + space.minute);
+        if (minutesPast > 30) daysUntil = 7;
+    }
+
+    const nextOccurrence = new Date(nowEST);
+    nextOccurrence.setDate(nowEST.getDate() + daysUntil);
+    nextOccurrence.setHours(space.hour, space.minute, 0, 0);
+
+    return { msUntil: nextOccurrence - nowEST };
+}
+
+// Start the countdown on page load and tick every second
+document.addEventListener('DOMContentLoaded', () => {
+    updateCountdowns();
+    setInterval(updateCountdowns, 1000);
+});
