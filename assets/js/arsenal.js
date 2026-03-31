@@ -153,7 +153,7 @@ function openLightbox(item) {
 
     const category = item.dataset.category;
     const title = item.querySelector('.media-title').textContent.trim();
-    const downloadBtn = item.querySelector('.overlay-btn');
+    const downloadBtn = item.querySelector('a.overlay-btn');
     const downloadUrl = downloadBtn ? downloadBtn.href : '';
 
     // Clear previous content
