@@ -373,6 +373,15 @@ header {
     box-shadow: 0 0 15px rgba(255, 85, 85, 0.5);
 }
 
+.overlay-preview-btn {
+    background: rgba(255, 255, 255, 0.15);
+    border: 2px solid #fff;
+}
+
+.overlay-preview-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
 /* --- Mobile --- */
 @media (max-width: 768px) {
     .lightbox-container {
