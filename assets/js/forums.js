@@ -11,11 +11,29 @@
  * Initialize forums page when DOM is ready
  */
 document.addEventListener('DOMContentLoaded', async () => {
-    // Initialize wallet manager first
     await initWallet();
     
     initializeCreatePostButton();
     loadForumPosts();
+
+    // Re-check wallet state every second for up to 30 seconds
+    // This catches wallet connections that happen after page load
+    let checks = 0;
+    const walletCheckInterval = setInterval(() => {
+        checks++;
+        const wallet = localStorage.getItem('walletAddress');
+        const hasButton = document.querySelector('.create-post-btn');
+        const hasConnectPrompt = document.querySelector('.connect-wallet-prompt');
+
+        if (wallet && hasConnectPrompt) {
+            // Wallet just connected, re-render button
+            initializeCreatePostButton();
+        }
+
+        if (checks >= 30 || (wallet && hasButton)) {
+            clearInterval(walletCheckInterval);
+        }
+    }, 1000);
 });
 
 // =================================================================================
