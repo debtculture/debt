@@ -67,6 +67,22 @@ function friendlyMcap(num) {
     return `$${Math.round(num)}`;
 }
 
+/**
+ * Calculates how many months old the token is from launch date
+ * Returns a friendly string like "20 months" or "2 years"
+ */
+function tokenAge() {
+    const launch = new Date('2024-07-21');
+    const now = new Date();
+    const months = (now.getFullYear() - launch.getFullYear()) * 12 
+                 + (now.getMonth() - launch.getMonth());
+    if (months >= 24) {
+        const years = (months / 12).toFixed(1);
+        return `${years} years`;
+    }
+    return `${months} months`;
+}
+
 // =================================================================================
 // --- TWEET GENERATOR ---
 // =================================================================================
