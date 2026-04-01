@@ -303,3 +303,47 @@ function escapeHTML(str) {
 
 // Make it globally available
 window.escapeHTML = escapeHTML;
+
+/* =============================================================================
+   PAGE TRANSITIONS
+   ============================================================================= */
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Create flash overlay element
+    const flash = document.createElement('div');
+    flash.className = 'transition-flash';
+    document.body.appendChild(flash);
+
+    // Fade in on page load
+    requestAnimationFrame(() => {
+        document.body.classList.remove('page-transitioning');
+    });
+
+    // Intercept all internal link clicks
+    document.addEventListener('click', (e) => {
+        const link = e.target.closest('a');
+        if (!link) return;
+
+        const href = link.getAttribute('href');
+        if (!href) return;
+
+        // Only intercept internal .html links
+        const isInternal = !href.startsWith('http') &&
+                           !href.startsWith('mailto') &&
+                           !href.startsWith('#') &&
+                           !link.hasAttribute('download') &&
+                           link.target !== '_blank';
+
+        if (!isInternal) return;
+
+        e.preventDefault();
+
+        // Trigger flash and fade
+        flash.classList.add('active');
+        document.body.classList.add('page-transitioning');
+
+        setTimeout(() => {
+            window.location.href = href;
+        }, 200);
+    });
+});
