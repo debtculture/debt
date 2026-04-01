@@ -230,14 +230,15 @@ function renderPostBody(post) {
 
     const ownerActionsHtml = isOwner ? `
         <div class="post-owner-actions">
+            <button class="post-edit-btn" onclick="showEditPostForm(${post.id})">✏️ Edit Post</button>
             <button class="post-delete-btn" onclick="deletePost(${post.id})">🗑️ Delete Post</button>
         </div>
     ` : '';
 
     return `
-        <div class="post-body">
-            <h1 class="post-title">${escapeHTML(post.title)}</h1>
-            <p class="post-content">${processedContent}</p>
+        <div class="post-body" id="post-body-${post.id}">
+            <h1 class="post-title" id="post-title-display-${post.id}">${escapeHTML(post.title)}</h1>
+            <p class="post-content" id="post-content-display-${post.id}">${processedContent}</p>
             ${voteHtml}
             ${ownerActionsHtml}
         </div>
@@ -301,22 +302,143 @@ function renderCommentForm(post) {
 
     return `
         <div class="add-comment-form">
-            <input 
-                type="text" 
-                id="comment-input-${post.id}" 
-                placeholder="Add a comment..." 
-                class="comment-input"
-            >
-            <button onclick="submitComment(${post.id})" class="cta-button comment-submit">
-                Submit
-            </button>
+            <div class="comment-emoji-toolbar">
+                ${getEmojiToolbar(`comment-input-${post.id}`)}
+            </div>
+            <div class="comment-input-row">
+                <input 
+                    type="text" 
+                    id="comment-input-${post.id}" 
+                    placeholder="Add a comment..." 
+                    class="comment-input"
+                >
+                <button onclick="submitComment(${post.id})" class="cta-button comment-submit">
+                    Submit
+                </button>
+            </div>
         </div>
     `;
 }
 
 // =================================================================================
+// --- EMOJI TOOLBAR ---
+// =================================================================================
+
+const FORUM_EMOJIS = [
+    '🔥','💀','🚀','💎','🤝','👀','😂','💯','🧠','⚡',
+    '🛡️','⚔️','🏴','📢','🎯','👑','🌊','💸','🤡','🙏'
+];
+
+function getEmojiToolbar(targetInputId) {
+    return FORUM_EMOJIS.map(emoji =>
+        `<button type="button" class="emoji-btn" onclick="insertEmoji('${targetInputId}', '${emoji}')">${emoji}</button>`
+    ).join('');
+}
+
+function insertEmoji(inputId, emoji) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const value = input.value;
+    input.value = value.substring(0, start) + emoji + value.substring(end);
+    input.focus();
+    input.selectionStart = input.selectionEnd = start + emoji.length;
+}
+
+// =================================================================================
 // --- POST OWNER ACTIONS ---
 // =================================================================================
+
+function showEditPostForm(postId) {
+    const post = currentPostData;
+    if (!post) return;
+
+    const titleEl = document.getElementById(`post-title-display-${postId}`);
+    const contentEl = document.getElementById(`post-content-display-${postId}`);
+    const actionsEl = document.querySelector('.post-owner-actions');
+
+    if (!titleEl || !contentEl) return;
+
+    titleEl.style.display = 'none';
+    contentEl.style.display = 'none';
+    actionsEl.style.display = 'none';
+
+    const editForm = document.createElement('div');
+    editForm.className = 'edit-post-form';
+    editForm.id = 'edit-post-form';
+    editForm.innerHTML = `
+        <input type="text" id="edit-post-title-${postId}" class="edit-post-title-input" value="${escapeHTML(post.title)}">
+        <div class="create-post-toolbar">
+            <button type="button" onclick="editPostFormatText('b')"><b>[B]</b></button>
+            <button type="button" onclick="editPostFormatText('i')">[I]</button>
+            <button type="button" onclick="editPostFormatText('u')">[U]</button>
+        </div>
+        <textarea id="edit-post-content-${postId}" class="edit-post-content-input" rows="10">${post.content}</textarea>
+        <div class="edit-post-actions">
+            <button class="modal-cancel-btn" onclick="cancelEditPost(${postId})">Cancel</button>
+            <button class="modal-submit-btn" onclick="saveEditPost(${postId})">Save Changes</button>
+        </div>
+    `;
+
+    titleEl.parentNode.insertBefore(editForm, titleEl);
+}
+
+function cancelEditPost(postId) {
+    const editForm = document.getElementById('edit-post-form');
+    if (editForm) editForm.remove();
+
+    document.getElementById(`post-title-display-${postId}`).style.display = '';
+    document.getElementById(`post-content-display-${postId}`).style.display = '';
+    document.querySelector('.post-owner-actions').style.display = '';
+}
+
+function editPostFormatText(tag) {
+    const postId = currentPostData.id;
+    const textarea = document.getElementById(`edit-post-content-${postId}`);
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selected = textarea.value.substring(start, end);
+    const replacement = `[${tag}]${selected}[/${tag}]`;
+    textarea.value = textarea.value.substring(0, start) + replacement + textarea.value.substring(end);
+    textarea.focus();
+    textarea.selectionStart = start + `[${tag}]`.length;
+    textarea.selectionEnd = textarea.selectionStart + selected.length;
+}
+
+async function saveEditPost(postId) {
+    const title = document.getElementById(`edit-post-title-${postId}`).value.trim();
+    const content = document.getElementById(`edit-post-content-${postId}`).value.trim();
+    const saveBtn = document.querySelector('.modal-submit-btn');
+
+    if (!title) { alert('Title cannot be empty'); return; }
+    if (!content) { alert('Content cannot be empty'); return; }
+
+    saveBtn.textContent = 'Saving...';
+    saveBtn.disabled = true;
+
+    try {
+        const { error } = await supabaseClient
+            .from('posts')
+            .update({
+                title: title,
+                content: content,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', postId);
+
+        if (error) throw error;
+
+        await loadPostData();
+
+    } catch (error) {
+        console.error('Error updating post:', error);
+        alert(`Failed to update post: ${error.message}`);
+        saveBtn.textContent = 'Save Changes';
+        saveBtn.disabled = false;
+    }
+}
 
 async function deletePost(postId) {
     if (!loggedInUserProfile) {
@@ -336,7 +458,6 @@ async function deletePost(postId) {
 
         if (error) throw error;
 
-        // Redirect back to forums after deletion
         window.location.href = 'forums.html';
 
     } catch (error) {
