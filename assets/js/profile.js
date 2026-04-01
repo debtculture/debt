@@ -784,6 +784,12 @@ function renderCreatePostView() {
                     <button onclick="formatText('b', 'new-post-content')" type="button" title="Bold" class="format-btn"><strong>B</strong></button>
                     <button onclick="formatText('i', 'new-post-content')" type="button" title="Italic" class="format-btn"><em>I</em></button>
                     <button onclick="formatText('u', 'new-post-content')" type="button" title="Underline" class="format-btn"><u>U</u></button>
+                    <div class="profile-emoji-wrap">
+                        <button type="button" class="emoji-toggle-btn" onclick="profileToggleEmoji('profile-new-post-emoji')" title="Emoji">😊</button>
+                        <div class="emoji-picker-panel" id="profile-new-post-emoji" style="display:none;">
+                            ${profileEmojiButtons('new-post-content')}
+                        </div>
+                    </div>
                 </div>
                 <textarea 
                     id="new-post-content" 
@@ -801,9 +807,11 @@ function renderCreatePostView() {
         </div>
     `;
 
-    // Attach event listeners
     document.getElementById('submit-post-btn').addEventListener('click', saveNewPost);
     document.getElementById('cancel-post-btn').addEventListener('click', () => renderProfileView());
+
+    // Close emoji panel on outside click
+    document.addEventListener('click', profileEmojiOutsideClick);
 }
 
 /**
@@ -835,6 +843,12 @@ function renderEditPostView(postId, currentTitle, currentContent) {
                     <button onclick="formatText('b', 'edit-post-content-${postId}')" type="button" title="Bold" class="format-btn"><strong>B</strong></button>
                     <button onclick="formatText('i', 'edit-post-content-${postId}')" type="button" title="Italic" class="format-btn"><em>I</em></button>
                     <button onclick="formatText('u', 'edit-post-content-${postId}')" type="button" title="Underline" class="format-btn"><u>U</u></button>
+                    <div class="profile-emoji-wrap">
+                        <button type="button" class="emoji-toggle-btn" onclick="profileToggleEmoji('profile-edit-post-emoji-${postId}')" title="Emoji">😊</button>
+                        <div class="emoji-picker-panel" id="profile-edit-post-emoji-${postId}" style="display:none;">
+                            ${profileEmojiButtons('edit-post-content-${postId}')}
+                        </div>
+                    </div>
                 </div>
                 <textarea 
                     id="edit-post-content-${postId}" 
@@ -1278,4 +1292,43 @@ function formatText(tag, textareaId) {
     textarea.focus();
     textarea.selectionStart = start + `[${tag}]`.length;
     textarea.selectionEnd = textarea.selectionStart + selectedText.length;
+}
+
+// =================================================================================
+// --- PROFILE PAGE EMOJI HELPERS ---
+// =================================================================================
+
+const PROFILE_EMOJIS = [
+    '🔥','💀','🚀','💎','🤝','👀','😂','💯','🧠','⚡',
+    '🛡️','⚔️','🏴','📢','🎯','👑','🌊','💸','🤡','🙏'
+];
+
+function profileEmojiButtons(targetId) {
+    return PROFILE_EMOJIS.map(emoji =>
+        `<button type="button" class="emoji-btn" onclick="profileInsertEmoji('${targetId}', '${emoji}')">${emoji}</button>`
+    ).join('');
+}
+
+function profileInsertEmoji(inputId, emoji) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    input.value = input.value.substring(0, start) + emoji + input.value.substring(end);
+    input.focus();
+    input.selectionStart = input.selectionEnd = start + emoji.length;
+}
+
+function profileToggleEmoji(panelId) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    const isOpen = panel.style.display !== 'none';
+    document.querySelectorAll('.emoji-picker-panel').forEach(p => p.style.display = 'none');
+    if (!isOpen) panel.style.display = 'flex';
+}
+
+function profileEmojiOutsideClick(e) {
+    if (!e.target.closest('.emoji-toggle-btn') && !e.target.closest('.emoji-picker-panel')) {
+        document.querySelectorAll('.emoji-picker-panel').forEach(p => p.style.display = 'none');
+    }
 }
