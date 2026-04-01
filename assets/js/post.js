@@ -10,24 +10,24 @@
 let loggedInUserProfile = null;
 let currentPostData = null;
 
+// Emoji set
+const FORUM_EMOJIS = [
+    '🔥','💀','🚀','💎','🤝','👀','😂','💯','🧠','⚡',
+    '🛡️','⚔️','🏴','📢','🎯','👑','🌊','💸','🤡','🙏'
+];
+
 // =================================================================================
 // --- UTILITY FUNCTIONS ---
 // =================================================================================
 
-/**
- * Gets post ID from URL parameters
- */
 function getPostIdFromUrl() {
     const urlParams = new URLSearchParams(window.location.search);
     return urlParams.get('id');
 }
 
-/**
- * Checks if current user is the post owner
- */
 function isPostOwner() {
-    return loggedInUserProfile && 
-           currentPostData && 
+    return loggedInUserProfile &&
+           currentPostData &&
            loggedInUserProfile.id === currentPostData.author.id;
 }
 
@@ -36,30 +36,31 @@ function isPostOwner() {
 // =================================================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
-    // Initialize wallet manager first
     await initWallet();
-    
     loadPostData();
+
+    // Close emoji panels when clicking outside
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.emoji-toggle-btn') && !e.target.closest('.emoji-picker-panel')) {
+            document.querySelectorAll('.emoji-picker-panel').forEach(p => p.style.display = 'none');
+        }
+    });
 });
 
 // =================================================================================
 // --- DATA LOADING ---
 // =================================================================================
 
-/**
- * Main data loading function
- */
 async function loadPostData() {
     showLoadingState();
 
     const postId = getPostIdFromUrl();
-    
+
     if (!postId) {
         showNoPostIdState();
         return;
     }
 
-    // Load logged-in user and fetch all users for @tagging
     await Promise.all([
         loadLoggedInUserProfile(),
         fetchAllUsers()
@@ -67,7 +68,7 @@ async function loadPostData() {
 
     try {
         const postData = await fetchPostData(postId);
-        
+
         if (!postData) {
             showPostNotFoundState();
             return;
@@ -82,12 +83,8 @@ async function loadPostData() {
     }
 }
 
-/**
- * Loads logged-in user's profile
- */
 async function loadLoggedInUserProfile() {
     const loggedInUserWallet = localStorage.getItem('walletAddress');
-    
     if (!loggedInUserWallet) return;
 
     try {
@@ -103,9 +100,6 @@ async function loadLoggedInUserProfile() {
     }
 }
 
-/**
- * Fetches post data with author, comments, and votes
- */
 async function fetchPostData(postId) {
     const { data, error } = await supabaseClient
         .from('posts')
@@ -119,7 +113,6 @@ async function fetchPostData(postId) {
         .single();
 
     if (error) throw error;
-
     return data;
 }
 
@@ -170,18 +163,14 @@ function showErrorState() {
 // --- RENDERING FUNCTIONS ---
 // =================================================================================
 
-/**
- * Main post rendering function
- */
 function renderPost(post) {
     const postContainer = document.getElementById('post-container');
     postContainer.setAttribute('aria-busy', 'false');
 
-    // Update page title with post title
     document.title = `${escapeHTML(post.title)} - Debt Culture`;
 
     const isOwner = isPostOwner();
-    
+
     const html = `
         <div class="post-item">
             ${renderPostHeader(post)}
@@ -194,9 +183,6 @@ function renderPost(post) {
     postContainer.innerHTML = html;
 }
 
-/**
- * Renders post header with author info
- */
 function renderPostHeader(post) {
     const pfpHtml = post.author.pfp_url
         ? `<img src="${post.author.pfp_url}" alt="${post.author.username}" class="post-author-pfp">`
@@ -220,9 +206,6 @@ function renderPostHeader(post) {
     `;
 }
 
-/**
- * Renders post body with title, content, and votes
- */
 function renderPostBody(post) {
     const processedContent = parseUserTags(parseFormatting(post.content));
     const voteHtml = renderVoteSection(post);
@@ -245,9 +228,6 @@ function renderPostBody(post) {
     `;
 }
 
-/**
- * Renders vote section with buttons and count
- */
 function renderVoteSection(post) {
     const voteTotal = post.post_votes.reduce((acc, vote) => acc + vote.vote_type, 0);
 
@@ -265,20 +245,13 @@ function renderVoteSection(post) {
 
     return `
         <div class="vote-container">
-            <button onclick="handleVote(${post.id}, 1)" class="${upvoteClass}" aria-label="Upvote">
-                👍
-            </button>
+            <button onclick="handleVote(${post.id}, 1)" class="${upvoteClass}" aria-label="Upvote">👍</button>
             <span class="vote-count">${voteTotal}</span>
-            <button onclick="handleVote(${post.id}, -1)" class="${downvoteClass}" aria-label="Downvote">
-                👎
-            </button>
+            <button onclick="handleVote(${post.id}, -1)" class="${downvoteClass}" aria-label="Downvote">👎</button>
         </div>
     `;
 }
 
-/**
- * Renders comments section
- */
 function renderCommentsSection(post, isOwner) {
     const commentTree = buildCommentTree(post.comments);
     const commentsHtml = renderCommentsHtml(commentTree, post.id, isOwner, loggedInUserProfile);
@@ -294,18 +267,24 @@ function renderCommentsSection(post, isOwner) {
     return `<div class="comments-section">${commentsHtml}</div>`;
 }
 
-/**
- * Renders comment input form
- */
 function renderCommentForm(post) {
     if (!loggedInUserProfile) return '';
+
+    const emojiButtons = FORUM_EMOJIS.map(emoji =>
+        `<button type="button" class="emoji-btn" onclick="insertEmoji('comment-input-${post.id}', '${emoji}')">${emoji}</button>`
+    ).join('');
 
     return `
         <div class="add-comment-form">
             <div class="comment-form-toolbar">
-                <button type="button" class="emoji-toggle-btn" onclick="toggleEmojiPicker('comment-emoji-panel-${post.id}')" title="Emoji">😊</button>
-                <div class="emoji-picker-panel" id="comment-emoji-panel-${post.id}" style="display:none;">
-                    ${getEmojiToolbar(`comment-input-${post.id}`)}
+                <button type="button" class="comment-format-btn" onclick="commentFormatText('b', 'comment-input-${post.id}')" title="Bold"><b>B</b></button>
+                <button type="button" class="comment-format-btn" onclick="commentFormatText('i', 'comment-input-${post.id}')" title="Italic"><em>I</em></button>
+                <button type="button" class="comment-format-btn" onclick="commentFormatText('u', 'comment-input-${post.id}')" title="Underline"><u>U</u></button>
+                <div class="comment-emoji-wrap">
+                    <button type="button" class="emoji-toggle-btn" onclick="toggleEmojiPicker('comment-emoji-panel-${post.id}')" title="Emoji">😊</button>
+                    <div class="emoji-picker-panel" id="comment-emoji-panel-${post.id}" style="display:none;">
+                        ${emojiButtons}
+                    </div>
                 </div>
             </div>
             <textarea
@@ -318,14 +297,10 @@ function renderCommentForm(post) {
         </div>
     `;
 }
-// =================================================================================
-// --- EMOJI TOOLBAR ---
-// =================================================================================
 
-const FORUM_EMOJIS = [
-    '🔥','💀','🚀','💎','🤝','👀','😂','💯','🧠','⚡',
-    '🛡️','⚔️','🏴','📢','🎯','👑','🌊','💸','🤡','🙏'
-];
+// =================================================================================
+// --- EMOJI & FORMAT HELPERS ---
+// =================================================================================
 
 function getEmojiToolbar(targetInputId) {
     return FORUM_EMOJIS.map(emoji =>
@@ -349,6 +324,19 @@ function toggleEmojiPicker(panelId) {
     const isOpen = panel.style.display !== 'none';
     document.querySelectorAll('.emoji-picker-panel').forEach(p => p.style.display = 'none');
     if (!isOpen) panel.style.display = 'flex';
+}
+
+function commentFormatText(tag, inputId) {
+    const textarea = document.getElementById(inputId);
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selected = textarea.value.substring(start, end);
+    const replacement = `[${tag}]${selected}[/${tag}]`;
+    textarea.value = textarea.value.substring(0, start) + replacement + textarea.value.substring(end);
+    textarea.focus();
+    textarea.selectionStart = start + `[${tag}]`.length;
+    textarea.selectionEnd = textarea.selectionStart + selected.length;
 }
 
 // =================================================================================
@@ -375,9 +363,9 @@ function showEditPostForm(postId) {
     editForm.innerHTML = `
         <input type="text" id="edit-post-title-${postId}" class="edit-post-title-input" value="${escapeHTML(post.title)}">
         <div class="create-post-toolbar">
-            <button type="button" onclick="editPostFormatText('b')"><b>[B]</b></button>
-            <button type="button" onclick="editPostFormatText('i')">[I]</button>
-            <button type="button" onclick="editPostFormatText('u')">[U]</button>
+            <button type="button" onclick="editPostFormatText('b')"><b>B</b></button>
+            <button type="button" onclick="editPostFormatText('i')"><em>I</em></button>
+            <button type="button" onclick="editPostFormatText('u')"><u>U</u></button>
         </div>
         <textarea id="edit-post-content-${postId}" class="edit-post-content-input" rows="10">${post.content}</textarea>
         <div class="edit-post-actions">
@@ -392,7 +380,6 @@ function showEditPostForm(postId) {
 function cancelEditPost(postId) {
     const editForm = document.getElementById('edit-post-form');
     if (editForm) editForm.remove();
-
     document.getElementById(`post-title-display-${postId}`).style.display = '';
     document.getElementById(`post-content-display-${postId}`).style.display = '';
     document.querySelector('.post-owner-actions').style.display = '';
