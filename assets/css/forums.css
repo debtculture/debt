@@ -442,3 +442,15 @@
         padding: 16px;
     }
 }
+
+/* Emoji picker panel */
+.emoji-picker-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px;
+    background: rgba(26, 26, 26, 0.95);
+    border: 1px solid #333;
+    border-radius: 6px;
+    margin-top: 6px;
+}
