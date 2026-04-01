@@ -534,8 +534,9 @@ function renderBioSection() {
     const processedBio = parseUserTags(parseFormatting(viewedUserProfile.bio));
 
     return `
-        <div class="profile-bio">
-            <p>${processedBio}</p>
+        <div class="profile-bio-section">
+            <p class="profile-bio-label">Bio</p>
+            <p class="profile-bio-content">${processedBio}</p>
         </div>
     `;
 }
@@ -915,7 +916,7 @@ async function saveProfileChanges() {
                 alert('Profile picture must be under 5MB');
                 return;
             }
-            pfpUrl = await uploadProfilePicture(pfpFile, viewedUserProfile.wallet_address);
+            pfpUrl = await uploadProfilePicture(pfpFile);
         }
 
         // Validate YouTube URL if provided
