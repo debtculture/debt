@@ -333,6 +333,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    position: relative;
 }
 
 .create-post-field label {
@@ -366,6 +367,7 @@
 .create-post-toolbar {
     display: flex;
     gap: 8px;
+    position: relative;
 }
 
 .create-post-toolbar button {
@@ -443,43 +445,6 @@
     .create-post-modal-body {
         padding: 16px;
     }
-}
-
-/* Emoji picker panel */
-.emoji-picker-panel {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 8px;
-    background: rgba(26, 26, 26, 0.95);
-    border: 1px solid #333;
-    border-radius: 6px;
-    margin-top: 6px;
-}
-
-/* Emoji in modal */
-.create-post-field {
-    position: relative;
-}
-
-.create-post-toolbar {
-    position: relative;
-}
-
-.emoji-picker-panel {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 200;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 8px;
-    background: rgba(26, 26, 26, 0.98);
-    border: 1px solid #444;
-    border-radius: 8px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.6);
-    width: 240px;
 }
 
 .emoji-toggle-btn {
