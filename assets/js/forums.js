@@ -1,75 +1,74 @@
 /* =============================================================================
    FORUMS PAGE - Community discussion board
-   Version: 2.0 (Optimized)
+   Version: 3.0
    ============================================================================= */
 
 // =================================================================================
 // --- INITIALIZATION ---
 // =================================================================================
 
-/**
- * Initialize forums page when DOM is ready
- */
 document.addEventListener('DOMContentLoaded', async () => {
     await initWallet();
-    
+
     initializeCreatePostButton();
     loadForumPosts();
 
     // Re-check wallet state every second for up to 30 seconds
-    // This catches wallet connections that happen after page load
+    // Catches wallet connections that happen after page load
     let checks = 0;
     const walletCheckInterval = setInterval(() => {
         checks++;
         const wallet = localStorage.getItem('walletAddress');
-        const hasButton = document.querySelector('.create-post-btn');
         const hasConnectPrompt = document.querySelector('.connect-wallet-prompt');
 
         if (wallet && hasConnectPrompt) {
-            // Wallet just connected, re-render button
             initializeCreatePostButton();
         }
 
-        if (checks >= 30 || (wallet && hasButton)) {
+        if (checks >= 30) {
             clearInterval(walletCheckInterval);
         }
     }, 1000);
+
+    // Close emoji panel when clicking outside
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.emoji-toggle-btn') && !e.target.closest('.emoji-picker-panel')) {
+            document.querySelectorAll('.emoji-picker-panel').forEach(p => p.style.display = 'none');
+        }
+    });
+
+    // Close modal on Escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeCreatePostModal();
+    });
 });
 
 // =================================================================================
 // --- CREATE POST BUTTON ---
 // =================================================================================
 
-/**
- * Initializes the Create Post button based on user login status
- */
 function initializeCreatePostButton() {
     const forumActions = document.getElementById('forum-actions');
     const userWallet = localStorage.getItem('walletAddress');
 
     if (userWallet) {
-        // User is logged in - show Create Post button
         forumActions.innerHTML = `
             <button class="create-post-btn" onclick="navigateToCreatePost()">
                 ➕ Create New Post
             </button>
         `;
     } else {
-        // User not logged in - show info message
         forumActions.innerHTML = `
-          <div class="forum-info-message">
-              <button class="connect-wallet-prompt" onclick="openWalletModal()">
-                  🔗 Connect Wallet
-              </button>
-              <span style="margin-left: 10px;">to create posts and join the discussion</span>
-          </div>
-      `;
+            <div class="forum-info-message">
+                <button class="connect-wallet-prompt" onclick="openWalletModal()">
+                    🔗 Connect Wallet
+                </button>
+                <span style="margin-left: 10px;">to create posts and join the discussion</span>
+            </div>
+        `;
     }
 }
 
-/**
- * Navigates user to their profile page to create a post
- */
 window.navigateToCreatePost = async function() {
     const userWallet = localStorage.getItem('walletAddress');
     if (!userWallet) {
@@ -90,10 +89,6 @@ window.navigateToCreatePost = async function() {
 // --- DATA LOADING ---
 // =================================================================================
 
-/**
- * Loads all forum posts from database with author info and comment counts
- * Orders by newest first
- */
 async function loadForumPosts() {
     try {
         const { data: posts, error } = await supabaseClient
@@ -119,14 +114,9 @@ async function loadForumPosts() {
 // --- RENDERING FUNCTIONS ---
 // =================================================================================
 
-/**
- * Renders list of forum posts in table format
- * @param {Array} posts - Array of post objects with author and comment data
- */
 function renderPosts(posts) {
     const postList = document.getElementById('post-list');
 
-    // Handle empty state
     if (!posts || posts.length === 0) {
         postList.innerHTML = `
             <p style="padding: 40px; text-align: center; color: #888;">
@@ -136,7 +126,6 @@ function renderPosts(posts) {
         return;
     }
 
-    // Build post rows HTML
     const postHtml = posts.map(post => {
         const lastActivity = new Date(post.created_at).toLocaleString();
         const replyCount = post.comments[0]?.count || 0;
@@ -168,9 +157,6 @@ function renderPosts(posts) {
     postList.innerHTML = postHtml;
 }
 
-/**
- * Shows error state in post list
- */
 function showErrorState() {
     const postList = document.getElementById('post-list');
     postList.innerHTML = `
@@ -189,6 +175,8 @@ function openCreatePostModal() {
     if (!modal) return;
     document.getElementById('modal-post-title').value = '';
     document.getElementById('modal-post-content').value = '';
+    // Close any open emoji panels
+    document.querySelectorAll('.emoji-picker-panel').forEach(p => p.style.display = 'none');
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
     document.getElementById('modal-post-title').focus();
@@ -222,7 +210,6 @@ async function submitModalPost() {
     if (!title) { alert('Please enter a post title'); return; }
     if (!content) { alert('Please enter post content'); return; }
 
-    // Get author profile id from supabase
     const userWallet = localStorage.getItem('walletAddress');
     if (!userWallet) { alert('Wallet not connected'); return; }
 
@@ -230,7 +217,6 @@ async function submitModalPost() {
     submitBtn.disabled = true;
 
     try {
-        // Look up profile id
         const { data: profile, error: profileError } = await supabaseClient
             .from('profiles')
             .select('id')
@@ -261,7 +247,25 @@ async function submitModalPost() {
     }
 }
 
-// Close modal on Escape key
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeCreatePostModal();
-});
+// =================================================================================
+// --- EMOJI HELPERS (shared with modal) ---
+// =================================================================================
+
+function toggleEmojiPicker(panelId) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    const isOpen = panel.style.display !== 'none';
+    // Close all open panels first
+    document.querySelectorAll('.emoji-picker-panel').forEach(p => p.style.display = 'none');
+    if (!isOpen) panel.style.display = 'flex';
+}
+
+function insertEmoji(inputId, emoji) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    input.value = input.value.substring(0, start) + emoji + input.value.substring(end);
+    input.focus();
+    input.selectionStart = input.selectionEnd = start + emoji.length;
+}
