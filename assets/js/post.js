@@ -302,19 +302,19 @@ function renderCommentForm(post) {
 
     return `
         <div class="add-comment-form">
-            <div class="comment-input-row">
-                <input 
-                    type="text" 
-                    id="comment-input-${post.id}" 
-                    placeholder="Add a comment..." 
-                    class="comment-input"
-                >
-                <button type="button" class="emoji-toggle-btn" onclick="toggleEmojiPicker('comment-emoji-panel-${post.id}', 'comment-input-${post.id}')" title="Emoji">😊</button>
-                <button onclick="submitComment(${post.id})" class="cta-button comment-submit">Submit</button>
+            <div class="comment-form-toolbar">
+                <button type="button" class="emoji-toggle-btn" onclick="toggleEmojiPicker('comment-emoji-panel-${post.id}')" title="Emoji">😊</button>
+                <div class="emoji-picker-panel" id="comment-emoji-panel-${post.id}" style="display:none;">
+                    ${getEmojiToolbar(`comment-input-${post.id}`)}
+                </div>
             </div>
-            <div class="emoji-picker-panel" id="comment-emoji-panel-${post.id}" style="display:none;">
-                ${getEmojiToolbar(`comment-input-${post.id}`)}
-            </div>
+            <textarea
+                id="comment-input-${post.id}"
+                placeholder="Add a comment..."
+                class="comment-input comment-textarea"
+                rows="4"
+            ></textarea>
+            <button onclick="submitComment(${post.id})" class="cta-button comment-submit">Submit</button>
         </div>
     `;
 }
@@ -343,11 +343,10 @@ function insertEmoji(inputId, emoji) {
     input.selectionStart = input.selectionEnd = start + emoji.length;
 }
 
-function toggleEmojiPicker(panelId, inputId) {
+function toggleEmojiPicker(panelId) {
     const panel = document.getElementById(panelId);
     if (!panel) return;
     const isOpen = panel.style.display !== 'none';
-    // Close all open panels first
     document.querySelectorAll('.emoji-picker-panel').forEach(p => p.style.display = 'none');
     if (!isOpen) panel.style.display = 'flex';
 }
