@@ -117,10 +117,26 @@
         <header class="page-header">
             <h1 class="glitch" data-text="LITEPAPER">LITEPAPER</h1>
             <p class="subtitle">Version 1.2 — March 3, 2026</p>
-        </header>
+        <</header>
+
+        <!-- Table of Contents -->
+        <nav class="litepaper-toc" id="litepaper-toc" aria-label="Table of contents">
+            <div class="toc-header" onclick="toggleTOC()">
+                <span class="toc-title">📋 Table of Contents</span>
+                <span class="toc-arrow" id="toc-arrow">▼</span>
+            </div>
+            <ul class="toc-list" id="toc-list">
+                <li><a href="#overview" onclick="closeTOC()">I. Abstract: The Rebellion's Blueprint</a></li>
+                <li><a href="#manifesto" onclick="closeTOC()">II. The Manifesto: The Problem</a></li>
+                <li><a href="#tokenomics" onclick="closeTOC()">III. Tokenomics</a></li>
+                <li><a href="#roadmap" onclick="closeTOC()">IV. Roadmap: The Path to Victory</a></li>
+                <li><a href="#cypher-syndicate" onclick="closeTOC()">V. Project Escalation: Cypher Syndicate</a></li>
+                <li><a href="#disclaimer" onclick="closeTOC()">VI. Disclaimer</a></li>
+            </ul>
+        </nav>
 
         <!-- Section: Abstract -->
-        <section class="paper-section">
+        <section class="paper-section" id="overview">
             <h2>Abstract: The Rebellion's Blueprint</h2>
             <p>
                 $DEBT, an acronym for "Don't Ever Believe Them," is more than a memecoin; it is a decentralized cultural movement on the Solana blockchain. Launched on July 21, 2024, by founder 
@@ -130,7 +146,7 @@
         </section>
 
         <!-- Section: Manifesto -->
-        <section class="paper-section">
+        <section class="paper-section" id="manifesto">
             <h2>The Manifesto: The Problem</h2>
             <p>
                 The modern world is built on a lie sold to us as progress: a system of inescapable, generational debt designed to enrich the few at the expense of the many. Financial institutions forge digital chains, central banks print currency into worthlessness, and the masses are told this is the only way. This system is a prison disguised as a dream. $DEBT was created as a glitch in this machine—a crowbar to pry open the system and a testament to the power of a collective that refuses to comply. The great default is not just a market crash; it is a conscious decision to reject the terms of our enslavement.
@@ -138,7 +154,7 @@
         </section>
 
         <!-- Section: Tokenomics -->
-        <section class="paper-section">
+        <section class="paper-section" id="tokenomics">
             <h2>Tokenomics: The Arsenal of the Rebellion</h2>
             
             <div class="two-column">
@@ -182,7 +198,7 @@
         </section>
 
         <!-- Section: Roadmap -->
-        <section id="roadmap" class="paper-section">
+        <section class="paper-section" id="roadmap">
             <h2>Roadmap: The Path to Victory</h2>
             <p class="section-intro">The journey to financial sovereignty.</p>
 
@@ -213,7 +229,7 @@
         </section>
       
         <!-- Section: Project Escalation -->
-        <section class="paper-section">
+        <section class="paper-section" id="cypher-syndicate">
             <h2>Project Escalation: Cypher Syndicate</h2>
             <p>
                 The next phase of escalation introduces <strong>Cypher Syndicate</strong>, an <strong>888-piece NFT collection</strong> built on Solana. These NFTs are not merely profile pictures. They function as loyalty artifacts, symbols of alignment, and access points within the DEBT ecosystem.
@@ -245,7 +261,7 @@
         </section>
 
         <!-- Section: Disclaimer -->
-        <section id="disclaimer" class="paper-section">
+        <section class="paper-section" id="disclaimer" >
             <h2>Disclaimer</h2>
             <p class="section-intro">Your participation in this project is subject to the terms below. Please read carefully.</p>
           
