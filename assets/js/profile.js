@@ -881,8 +881,10 @@ function attachOwnerEventListeners() {
     }
 
     if (createPostBtn) {
-        createPostBtn.addEventListener('click', renderCreatePostView);
-    }
+       createPostBtn.addEventListener('click', () => {
+           window.location.href = 'forums.html?createpost=1';
+       });
+   }
 }
 
 /**
