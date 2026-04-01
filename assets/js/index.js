@@ -27,6 +27,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 // =================================================================================
+// --- CONSTANTS ---
+// =================================================================================
+
+const LOCKED_TOKENS = 200363613.139407;
+
+// =================================================================================
 // --- TOKENOMICS DATA FETCHING ---
 // =================================================================================
 
@@ -69,8 +75,6 @@ async function processTokenomicsFromAPI(data) {
     if (!data || typeof data.uiAmount === 'undefined') {
         throw new Error('Invalid data structure from API - missing uiAmount');
     }
-    
-    const LOCKED_TOKENS = 200363613.139407;
     
     // Get current supply directly from API (already in human-readable format)
     const currentSupply = data.uiAmount;
@@ -150,8 +154,6 @@ async function fetchFromDexScreener() {
         console.error('Web3 supply fetch failed, using Dex estimate:', web3Error);
         currentSupply = priceUsd > 0 ? marketCap / priceUsd : 1000000000;
     }
-    
-    const LOCKED_TOKENS = 200363613.139407;
     
     // Calculate true circulating supply (current supply - locked tokens ONLY)
     // LP tokens are NOT subtracted as they are technically in circulation
