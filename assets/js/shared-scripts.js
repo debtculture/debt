@@ -10,7 +10,7 @@ const MATRIX_CONFIG = {
         canvasId: 'matrix-bg',
         charColor: '#ff5555',
         overlayColor: 'rgba(18, 18, 18, 0.05)',
-        charSet: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+        charSet: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$DEBT$DEBT$DEBT',
         fontSize: 14,
         fps: 20,
         resetChance: 0.975
@@ -19,7 +19,7 @@ const MATRIX_CONFIG = {
         canvasId: 'matrix-rain',
         charColor: '#999999',
         overlayColor: 'rgba(0, 0, 0, 0.05)',
-        charSet: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+        charSet: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$DEBT$DEBT$DEBT',
         fontSize: 14,
         fps: 20,
         resetChance: 0.975
@@ -96,8 +96,7 @@ class MatrixEffect {
         this.ctx.fillStyle = this.overlayColor;
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-        // Draw characters
-        this.ctx.fillStyle = this.charColor;
+       // Draw characters
         this.ctx.font = `${this.fontSize}px monospace`;
 
         for (let i = 0; i < this.drops.length; i++) {
@@ -106,6 +105,16 @@ class MatrixEffect {
             );
             const x = i * this.fontSize;
             const y = this.drops[i] * this.fontSize;
+
+            const isDebt = '$DEBT'.includes(char);
+            if (isDebt) {
+                this.ctx.shadowColor = this.charColor;
+                this.ctx.shadowBlur = 8;
+                this.ctx.fillStyle = '#ffffff';
+            } else {
+                this.ctx.shadowBlur = 0;
+                this.ctx.fillStyle = this.charColor;
+            }
 
             this.ctx.fillText(char, x, y);
 
