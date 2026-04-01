@@ -13,6 +13,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     initializeCreatePostButton();
     loadForumPosts();
 
+    // Auto-open create post modal if redirected from profile
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('createpost') === '1') {
+        navigateToCreatePost();
+    }
+
     // Re-check wallet state every second for up to 30 seconds
     // Catches wallet connections that happen after page load
     let checks = 0;
