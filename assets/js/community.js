@@ -28,17 +28,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupTabListeners();
     updateLeaderboard('monthly');
 
-    document.querySelectorAll('.hof-member').forEach(memberEl => {
-        memberEl.addEventListener('click', () => {
-            currentCommunityIndex = parseInt(memberEl.dataset.index);
-            updateCommunityCarousel();
-            resetCommunityAutoRotate();
-            document.querySelector('.hof-carousel').scrollIntoView({
-                behavior: 'smooth',
-                block: 'center'
-            });
-        });
-    });
 });
 
 /* =============================================================================
