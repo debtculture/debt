@@ -81,3 +81,28 @@ async function copyToClipboard(text) {
         return false;
     }
 }
+
+// =================================================================================
+// --- TABLE OF CONTENTS ---
+// =================================================================================
+
+function toggleTOC() {
+    const list = document.getElementById('toc-list');
+    const arrow = document.getElementById('toc-arrow');
+    const isOpen = list.classList.contains('open');
+
+    if (isOpen) {
+        list.classList.remove('open');
+        arrow.classList.remove('open');
+    } else {
+        list.classList.add('open');
+        arrow.classList.add('open');
+    }
+}
+
+function closeTOC() {
+    const list = document.getElementById('toc-list');
+    const arrow = document.getElementById('toc-arrow');
+    list.classList.remove('open');
+    arrow.classList.remove('open');
+}
