@@ -411,3 +411,18 @@ header {
         text-align: center;
     }
 }
+
+@media (max-width: 768px) {
+    .media-overlay {
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px;
+    }
+
+    .overlay-btn {
+        width: 90%;
+        justify-content: center;
+        font-size: 0.8rem;
+        padding: 8px 10px;
+    }
+}
