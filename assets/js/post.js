@@ -302,9 +302,6 @@ function renderCommentForm(post) {
 
     return `
         <div class="add-comment-form">
-            <div class="comment-emoji-toolbar">
-                ${getEmojiToolbar(`comment-input-${post.id}`)}
-            </div>
             <div class="comment-input-row">
                 <input 
                     type="text" 
@@ -312,14 +309,15 @@ function renderCommentForm(post) {
                     placeholder="Add a comment..." 
                     class="comment-input"
                 >
-                <button onclick="submitComment(${post.id})" class="cta-button comment-submit">
-                    Submit
-                </button>
+                <button type="button" class="emoji-toggle-btn" onclick="toggleEmojiPicker('comment-emoji-panel-${post.id}', 'comment-input-${post.id}')" title="Emoji">😊</button>
+                <button onclick="submitComment(${post.id})" class="cta-button comment-submit">Submit</button>
+            </div>
+            <div class="emoji-picker-panel" id="comment-emoji-panel-${post.id}" style="display:none;">
+                ${getEmojiToolbar(`comment-input-${post.id}`)}
             </div>
         </div>
     `;
 }
-
 // =================================================================================
 // --- EMOJI TOOLBAR ---
 // =================================================================================
@@ -338,12 +336,20 @@ function getEmojiToolbar(targetInputId) {
 function insertEmoji(inputId, emoji) {
     const input = document.getElementById(inputId);
     if (!input) return;
-    const start = input.selectionStart;
-    const end = input.selectionEnd;
-    const value = input.value;
-    input.value = value.substring(0, start) + emoji + value.substring(end);
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    input.value = input.value.substring(0, start) + emoji + input.value.substring(end);
     input.focus();
     input.selectionStart = input.selectionEnd = start + emoji.length;
+}
+
+function toggleEmojiPicker(panelId, inputId) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    const isOpen = panel.style.display !== 'none';
+    // Close all open panels first
+    document.querySelectorAll('.emoji-picker-panel').forEach(p => p.style.display = 'none');
+    if (!isOpen) panel.style.display = 'flex';
 }
 
 // =================================================================================
