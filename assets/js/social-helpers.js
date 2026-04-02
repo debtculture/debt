@@ -250,7 +250,7 @@ function renderSingleComment(comment, profile, postId, isPostOwner, isCommentOwn
                         <a href="profile.html?user=${profile.wallet_address}" class="footer-link comment-author">
                             ${profile.username}
                         </a>
-                        <span class="comment-rank" style="color: ${getRankFromBalance(0).color};">◈ ${profile.token_rank || 'Civilian'}</span>
+                        <span class="comment-rank" style="color: ${RANK_TIERS.find(t => t.rank === (profile.token_rank || 'Civilian'))?.color || '#666666'};">◈ ${profile.token_rank || 'Civilian'}</span>
                         ${adminButtonsHtml}
                     </div>
                     <p class="comment-content">${processedContent}</p>
