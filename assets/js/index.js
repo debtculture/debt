@@ -138,9 +138,10 @@ function updateCheckInButton(lastCheckIn) {
     const hoursSince = (now - lastDate) / (1000 * 60 * 60);
     const streak = lastCheckIn.streak_count || 0;
 
+    const isMobile = window.innerWidth <= 768;
     if (hoursSince < 24) {
         button.disabled = true;
-        button.textContent = '✅ Checked In Today';
+        button.textContent = isMobile ? '✅ Checked In' : '✅ Checked In Today';
         button.style.opacity = '0.6';
     } else {
         button.disabled = false;
