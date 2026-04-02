@@ -317,10 +317,10 @@ async function setupScoreSubmissionUI() {
         
         // Check token balance
         const balance = await window.fetchTokenBalance();
-        if (balance < 100000) {
+        if (balance < GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) {
             container.innerHTML = `
                 <div class="score-gate-message">
-                    <p style="color: #ff5555; font-size: 0.95rem;">⚠️ Score submission requires 100,000 $DEBT</p>
+                    <p style="color: #ff5555; font-size: 0.95rem;">⚠️ Score submission requires ${GATING_CONFIG.GAME_SCORE_SUBMIT_MIN.toLocaleString()} $DEBT</p>
                     <p style="color: #666; font-size: 0.85rem;">Current balance: ${balance.toLocaleString()} $DEBT</p>
                 </div>
             `;
