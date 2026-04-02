@@ -191,6 +191,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     await initWallet();
     await loadCheckInStatus();
 
+    // Show check-in section only for connected users with profiles
+    if (FEATURES.checkIn) {
+        const profile = window.getUserProfile();
+        const walletAddress = window.getWalletAddress();
+        if (profile && walletAddress) {
+            const checkInSection = document.getElementById('checkin-section');
+            if (checkInSection) checkInSection.style.display = 'block';
+        }
+    }
+
     // Existing initialization code
     fetchTokenomicsData();
     
