@@ -1063,6 +1063,14 @@
     text-shadow: 0 0 10px var(--main-red);
 }
 
+/* Season Dates */
+.season-dates {
+    color: #666;
+    font-size: 0.8rem;
+    margin: 6px 0 0 0;
+    letter-spacing: 0.5px;
+}
+
 /* Season Dropdown */
 .season-dropdown {
     background: var(--content-dark);
