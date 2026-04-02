@@ -939,8 +939,6 @@ button:focus,
 }
 
 @media (max-width: 768px) {
-    /* ... your existing mobile styles ... */
-    
     /* Fix wallet button being behind mobile buy button */
     .wallet-connect-btn {
         display: flex !important;
