@@ -394,8 +394,19 @@ async function connectWallet(walletType) {
         // Check for existing profile
         await checkAndLoadProfile(publicKey);
 
-        // Fetch token balance
-        await fetchTokenBalance();
+        // Fetch token balance and update rank
+        const balance = await fetchTokenBalance();
+        const rank = getRankFromBalance(balance);
+
+        if (currentProfile) {
+            await supabaseClient
+                .from('profiles')
+                .update({ 
+                    token_rank: rank.rank,
+                    rank_last_updated: new Date().toISOString()
+                })
+                .eq('wallet_address', publicKey);
+        }
 
         // Update UI
         updateWalletUI();
@@ -469,8 +480,19 @@ async function restoreWalletSession() {
                         // Load profile
                         await checkAndLoadProfile(publicKey);
                         
-                        // Fetch token balance
-                        await fetchTokenBalance();
+                        // Fetch token balance and update rank
+                        const balance = await fetchTokenBalance();
+                        const rank = getRankFromBalance(balance);
+
+                        if (currentProfile) {
+                            await supabaseClient
+                                .from('profiles')
+                                .update({ 
+                                    token_rank: rank.rank,
+                                    rank_last_updated: new Date().toISOString()
+                                })
+                                .eq('wallet_address', currentWalletAddress);
+                        }
                         
                         // Update UI to show connected state
                         updateWalletUI();
