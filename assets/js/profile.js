@@ -641,33 +641,6 @@ function renderPostAdminButtons(post) {
     `;
 }
 
-/**
- * Renders vote section with buttons
- */
-function renderVoteSection(post) {
-    const voteTotal = post.post_votes.reduce((acc, vote) => acc + vote.vote_type, 0);
-
-    if (!loggedInUserProfile) {
-        return `
-            <div class="vote-container">
-                <span class="vote-count">${voteTotal} points</span>
-            </div>
-        `;
-    }
-
-    const userVote = post.post_votes.find(v => v.user_id === loggedInUserProfile.id);
-    const upvoteClass = userVote && userVote.vote_type === 1 ? 'vote-btn up active' : 'vote-btn up';
-    const downvoteClass = userVote && userVote.vote_type === -1 ? 'vote-btn down active' : 'vote-btn down';
-
-    return `
-        <div class="vote-container">
-            <button onclick="handleVote(${post.id}, 1)" class="${upvoteClass}">👍</button>
-            <span class="vote-count">${voteTotal}</span>
-            <button onclick="handleVote(${post.id}, -1)" class="${downvoteClass}">👎</button>
-        </div>
-    `;
-}
-
 // =================================================================================
 // --- EDIT MODE RENDERERS ---
 // =================================================================================
