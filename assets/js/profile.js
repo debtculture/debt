@@ -335,12 +335,39 @@ function renderProfileView() {
 
     const rankData = RANK_TIERS.find(t => t.rank === (viewedUserProfile.token_rank || 'Civilian')) || RANK_TIERS[0];
 
+    // Fetch streak data
+    const supabaseClient = window.getSupabaseClient();
+    let streakDisplay = '';
+    try {
+        const { data: lastCheckIn } = await supabaseClient
+            .from('check_ins')
+            .select('streak_count, checked_in_at')
+            .eq('wallet_address', viewedUserProfile.wallet_address)
+            .order('checked_in_at', { ascending: false })
+            .limit(1)
+            .single();
+
+        if (lastCheckIn) {
+            const now = new Date();
+            const lastDate = new Date(lastCheckIn.checked_in_at);
+            const hoursSince = (now - lastDate) / (1000 * 60 * 60);
+            const streak = lastCheckIn.streak_count || 0;
+            const isActive = hoursSince < 48;
+            streakDisplay = isActive
+                ? `<p class="profile-streak">🔥 ${streak} day streak</p>`
+                : `<p class="profile-streak" style="color:#666;">🔥 Streak lost — last was ${streak} days</p>`;
+        }
+    } catch (e) {
+        // No check-ins yet
+    }
+
     const html = `
         <div class="profile-header">
             ${renderViewCount()}
             ${renderProfilePicture()}
             <h2 class="profile-username">${viewedUserProfile.username}</h2>
             <p class="profile-rank" style="color: ${rankData.color};">◈ ${viewedUserProfile.token_rank || 'Civilian'}</p>
+            ${streakDisplay}
             ${isOwner ? renderEditButton() : ''}
         </div>
         ${renderStats()}
