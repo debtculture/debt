@@ -848,16 +848,6 @@ button:focus,
     .nav-links {
        display: none; /* Hide desktop nav links on mobile - they're in the hamburger menu */
    }
-
-   .nav-actions {
-       display: flex !important;
-       align-items: center;
-       gap: 10px;
-       position: absolute;
-       right: 20px;
-       top: 50%;
-       transform: translateY(-50%);
-   }
     
     .navbar {
         justify-content: center;
