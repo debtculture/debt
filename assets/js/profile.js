@@ -335,10 +335,9 @@ function renderProfileView() {
 
     const rankData = RANK_TIERS.find(t => t.rank === (viewedUserProfile.token_rank || 'Civilian')) || RANK_TIERS[0];
 
-    // Fetch streak data
-    const supabaseClient = window.getSupabaseClient();
     let streakDisplay = '';
     try {
+        const supabaseClient = window.getSupabaseClient();
         const { data: lastCheckIn } = await supabaseClient
             .from('check_ins')
             .select('streak_count, checked_in_at')
@@ -355,7 +354,7 @@ function renderProfileView() {
             const isActive = hoursSince < 48;
             streakDisplay = isActive
                 ? `<p class="profile-streak">🔥 ${streak} day streak</p>`
-                : `<p class="profile-streak" style="color:#666;">🔥 Streak lost — last was ${streak} days</p>`;
+                : `<p class="profile-streak" style="color:#666;">Streak lost — last was ${streak} days</p>`;
         }
     } catch (e) {
         // No check-ins yet
