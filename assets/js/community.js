@@ -199,6 +199,11 @@ function assignBadges() {
         if (member.whaleAlert === true) badges.push({ type: 'whale-alert' });
         if (member.merchPurch === true) badges.push({ type: 'merch-purch' });
 
+        // 4. Season 1 Badges
+        if (member.season1Gold === true) badges.push({ type: 'season-1-gold' });
+        if (member.season1Silver === true) badges.push({ type: 'season-1-silver' });
+        if (member.season1Bronze === true) badges.push({ type: 'season-1-bronze' });
+
         stats.badges = badges;
         stats.hasProfile = (member.walletAddress !== 'WALLET_ADDRESS_HERE');
     });
