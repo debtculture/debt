@@ -373,6 +373,19 @@ function updateCommunityCarousel() {
 
     featuredCard.querySelector('.hof-name').textContent = memberData.name;
 
+    // Add or update token rank line
+    let rankEl = featuredCard.querySelector('.card-token-rank');
+    if (!rankEl) {
+        rankEl = document.createElement('p');
+        rankEl.className = 'card-token-rank';
+        const nameEl = featuredCard.querySelector('.hof-name');
+        nameEl.parentNode.insertBefore(rankEl, nameEl.nextSibling);
+    }
+    const memberRank = memberData.token_rank || 'Civilian';
+    const rankColor = RANK_TIERS.find(t => t.rank === memberRank)?.color || '#666666';
+    rankEl.textContent = `◈ ${memberRank}`;
+    rankEl.style.color = rankColor;
+
     const badgesContainer = featuredCard.querySelector('.hof-badges');
     badgesContainer.innerHTML = '';
     if (stats.badges && stats.badges.length > 0) {
