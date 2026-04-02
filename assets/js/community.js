@@ -309,12 +309,21 @@ function sortMembersByPoints() {
     });
 
     activeMembers.sort((a, b) => {
-        const aPoints = memberStats[a.name]?.totalPoints || 0;
-        const bPoints = memberStats[b.name]?.totalPoints || 0;
-        const aBadges = memberStats[a.name]?.badges?.length || 0;
-        const bBadges = memberStats[b.name]?.badges?.length || 0;
-        if (bPoints !== aPoints) return bPoints - aPoints;
-        return bBadges - aBadges;
+        const aStats = memberStats[a.name];
+        const bStats = memberStats[b.name];
+
+        const aPrestige = a.prestige || 0;
+        const bPrestige = b.prestige || 0;
+
+        const aXP = calculateMemberXP(a, aStats);
+        const bXP = calculateMemberXP(b, bStats);
+
+        const aLevel = xpToLevel(aXP);
+        const bLevel = xpToLevel(bXP);
+
+        // Prestige first, then level
+        if (bPrestige !== aPrestige) return bPrestige - aPrestige;
+        return bLevel - aLevel;
     });
 
     for (let i = zeroZeroMembers.length - 1; i > 0; i--) {
