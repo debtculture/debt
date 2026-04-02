@@ -200,7 +200,7 @@ async function updateProfileModalContent() {
     if (!modalBody) return;
 
     const balance = await fetchTokenBalance();
-    const requiredBalance = 100000;
+    const requiredBalance = GATING_CONFIG.PROFILE_CREATE_MIN;
 
     if (balance < requiredBalance) {
         modalBody.innerHTML = `
@@ -604,8 +604,8 @@ async function createProfile() {
 
     // Token gating check
     const balance = await fetchTokenBalance();
-    if (balance < 100000) {
-        alert(`You need at least 100,000 $DEBT to create a profile. Current balance: ${balance.toLocaleString()}`);
+    if (balance < GATING_CONFIG.PROFILE_CREATE_MIN) {
+        alert(`You need at least ${GATING_CONFIG.PROFILE_CREATE_MIN.toLocaleString()} $DEBT to create a profile. Current balance: ${balance.toLocaleString()}`);
         return;
     }
 
