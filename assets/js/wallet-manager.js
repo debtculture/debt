@@ -397,6 +397,17 @@ async function connectWallet(walletType) {
         updateWalletUI();
         closeWalletModal();
 
+        // Show check-in banner if feature is enabled
+        if (typeof FEATURES !== 'undefined' && FEATURES.checkIn && currentProfile) {
+            const checkInSection = document.getElementById('checkin-section');
+            if (checkInSection) {
+                checkInSection.style.display = 'block';
+                if (typeof loadCheckInStatus === 'function') {
+                    loadCheckInStatus();
+                }
+            }
+        }
+
         // Listen for account changes
         provider.on('accountChanged', handleAccountChange);
 
@@ -436,6 +447,10 @@ async function disconnectWallet() {
     localStorage.removeItem('walletType');
     
     updateWalletUI();
+
+    // Hide check-in banner on disconnect
+    const checkInSection = document.getElementById('checkin-section');
+    if (checkInSection) checkInSection.style.display = 'none';
 }
 
 /**
