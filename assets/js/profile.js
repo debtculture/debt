@@ -324,7 +324,7 @@ function showErrorState() {
 /**
  * Main profile view renderer - orchestrates all sub-renderers
  */
-function renderProfileView() {
+async function renderProfileView() {
     const profileContent = document.getElementById('profile-content');
     profileContent.setAttribute('aria-busy', 'false');
     
