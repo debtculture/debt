@@ -485,6 +485,18 @@ function updateCommunityCarousel() {
         <p class="ability-title" style="margin-top:6px;">All-Time Rank: <span class="ability-content" style="display:inline;">#${stats.allTimeRank}</span></p>
     `;
 
+    // Update profile/X button
+    const profileBtn = document.getElementById('hof-profile-btn');
+    if (profileBtn) {
+        if (memberData.walletAddress && memberData.walletAddress !== 'WALLET_ADDRESS_HERE') {
+            profileBtn.href = `profile.html?user=${memberData.walletAddress}`;
+            profileBtn.textContent = 'View Profile';
+        } else {
+            profileBtn.href = memberData.xLink;
+            profileBtn.textContent = 'Follow on X';
+        }
+    }
+
     document.querySelectorAll('.hof-member .hof-bubble').forEach(bubble => {
         bubble.classList.remove('active-member');
     });
