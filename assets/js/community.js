@@ -202,6 +202,99 @@ function assignBadges() {
    LEVEL SYSTEM
    ============================================================================= */
 
+// Badge base XP values
+const BADGE_XP = {
+    'season-1-gold': 40, 'season-2-gold': 40, 'season-3-gold': 40,
+    'season-1-silver': 28, 'season-2-silver': 28, 'season-3-silver': 28,
+    'season-1-bronze': 20, 'season-2-bronze': 20, 'season-3-bronze': 20,
+    'whale-alert': 25,
+    'diamond-hands': 18,
+    'merch-purch': 8,
+    'milestone-2000': 30,
+    'milestone-1000': 20,
+    'milestone-500': 12,
+    'milestone-250': 8,
+    'milestone-100': 4,
+    'milestone-50': 2
+};
+
+// XP thresholds for levels 1-100
+// Defined at key levels, interpolated between
+const LEVEL_THRESHOLDS = [
+    { level: 1,   xp: 0 },
+    { level: 10,  xp: 80 },
+    { level: 20,  xp: 250 },
+    { level: 30,  xp: 550 },
+    { level: 40,  xp: 1000 },
+    { level: 50,  xp: 1700 },
+    { level: 60,  xp: 2700 },
+    { level: 70,  xp: 4200 },
+    { level: 80,  xp: 6500 },
+    { level: 90,  xp: 10000 },
+    { level: 99,  xp: 15000 },
+    { level: 100, xp: 20000 }
+];
+
+/**
+ * Gets prestige XP multiplier
+ */
+function getPrestigeMultiplier(prestige) {
+    if (!prestige || prestige <= 0) return 1.0;
+    return Math.min(1.0 + (prestige * 0.10), 1.50);
+}
+
+/**
+ * Calculates total XP for a member
+ */
+function calculateMemberXP(member, stats) {
+    // Points contribution
+    const pointsXP = (stats.totalPoints || 0) * 1.8;
+
+    // Badge XP with 20% diminishing returns per repeat type
+    const badgeCounts = {};
+    let badgeXP = 0;
+
+    (stats.badges || []).forEach(badge => {
+        const baseXP = BADGE_XP[badge.type] || 0;
+        if (baseXP === 0) return;
+
+        const count = badgeCounts[badge.type] || 0;
+        const diminished = baseXP * Math.pow(0.8, count);
+        badgeXP += diminished;
+        badgeCounts[badge.type] = count + 1;
+    });
+
+    // Prestige multiplier
+    const prestige = member.prestige || 0;
+    const multiplier = getPrestigeMultiplier(prestige);
+
+    return Math.floor((pointsXP + badgeXP) * multiplier);
+}
+
+/**
+ * Converts XP to level 1-100 using smooth interpolation
+ */
+function xpToLevel(xp) {
+    if (xp <= 0) return 1;
+
+    for (let i = 0; i < LEVEL_THRESHOLDS.length - 1; i++) {
+        const current = LEVEL_THRESHOLDS[i];
+        const next = LEVEL_THRESHOLDS[i + 1];
+
+        if (xp >= current.xp && xp < next.xp) {
+            // Linear interpolation between thresholds
+            const progress = (xp - current.xp) / (next.xp - current.xp);
+            const levelRange = next.level - current.level;
+            return Math.floor(current.level + (progress * levelRange));
+        }
+    }
+
+    return 100;
+}
+
+/**
+ * Returns the title label for the card-level badge (top left)
+ */
 function getLevel(points) {
     if (points >= 500) return 'Legend';
     if (points >= 200) return 'Champion';
@@ -360,14 +453,17 @@ function updateCommunityCarousel() {
     const levelBadge = featuredCard.querySelector('.card-level');
     levelBadge.textContent = getLevel(stats.totalPoints);
 
+    // Calculate and display level in top right
+    const memberXP = calculateMemberXP(memberData, stats);
+    const memberLevel = xpToLevel(memberXP);
+    const prestige = memberData.prestige || 0;
+
     const profileBadge = featuredCard.querySelector('.card-profile-badge');
-    if (stats.hasProfile) {
-        profileBadge.className = 'card-profile-badge badge badge-profile-pioneer';
-        profileBadge.setAttribute('title', 'Profile Pioneer: Created a profile on the site');
-        profileBadge.style.display = 'block';
-    } else {
-        profileBadge.style.display = 'none';
-    }
+    profileBadge.style.display = 'block';
+    profileBadge.className = 'card-profile-badge card-level-display';
+    profileBadge.setAttribute('title', `Level ${memberLevel} — ${memberXP} XP${prestige > 0 ? ` — Prestige ${prestige}` : ''}`);
+    profileBadge.textContent = prestige > 0 ? `☠${prestige} Lv.${memberLevel}` : `Lv.${memberLevel}`;
+    profileBadge.style.cssText = '';
 
     featuredCard.querySelector('.hof-name').textContent = memberData.name;
 
