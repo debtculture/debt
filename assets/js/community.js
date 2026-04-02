@@ -439,11 +439,10 @@ function updateCommunityCarousel() {
     const prestige = memberData.prestige || 0;
 
     const profileBadge = featuredCard.querySelector('.card-profile-badge');
-    profileBadge.style.display = 'block';
     profileBadge.className = 'card-profile-badge card-level-display';
     profileBadge.setAttribute('title', `Level ${memberLevel} — ${memberXP} XP${prestige > 0 ? ` — Prestige ${prestige}` : ''}`);
     profileBadge.textContent = prestige > 0 ? `☠${prestige} Lv.${memberLevel}` : `Lv.${memberLevel}`;
-    profileBadge.style.cssText = '';
+    profileBadge.style.cssText = 'display: block;';
 
     featuredCard.querySelector('.hof-name').textContent = memberData.name;
 
