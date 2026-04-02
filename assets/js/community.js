@@ -433,6 +433,11 @@ function updateCommunityCarousel() {
     }
 
     const pfpImg = featuredCard.querySelector('.card-pfp-square img');
+    pfpImg.style.opacity = '0';
+    pfpImg.onload = () => {
+        pfpImg.style.transition = 'opacity 0.3s ease';
+        pfpImg.style.opacity = '1';
+    };
     pfpImg.src = memberData.img;
     pfpImg.alt = `${memberData.name} profile picture`;
 
