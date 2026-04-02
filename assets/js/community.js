@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     resetCommunityAutoRotate();
 
     setupTabListeners();
-    loadSeasonLeaderboard(2);
+    loadSeasonLeaderboard(1);
 });
 
 /* =============================================================================
@@ -477,6 +477,27 @@ function resetCommunityAutoRotate() {
    SUPABASE LEADERBOARD FUNCTIONS
    ============================================================================= */
 
+async function resolveUsernames(walletAddresses) {
+    try {
+        const supabaseClient = window.getSupabaseClient();
+        const { data, error } = await supabaseClient
+            .from('profiles')
+            .select('wallet_address, username');
+
+        if (error) throw error;
+
+        const map = {};
+        if (data) {
+            data.forEach(profile => {
+                map[profile.wallet_address] = profile.username;
+            });
+        }
+        return map;
+    } catch (e) {
+        return {};
+    }
+}
+
 async function loadSeasonLeaderboard(seasonId) {
     const loadingEl = document.getElementById('leaderboard-loading');
     const tbody = document.getElementById('leaderboard-body');
@@ -499,8 +520,14 @@ async function loadSeasonLeaderboard(seasonId) {
             totals[row.wallet_address] = (totals[row.wallet_address] || 0) + row.points;
         });
 
+        // Resolve wallet addresses to usernames
+        const usernameMap = await resolveUsernames(Object.keys(totals));
+
         const sorted = Object.entries(totals)
-            .map(([username, points]) => ({ username, points }))
+            .map(([wallet, points]) => ({
+                username: usernameMap[wallet] || wallet,
+                points
+            }))
             .sort((a, b) => b.points - a.points);
 
         renderLeaderboard(sorted);
@@ -531,8 +558,14 @@ async function loadAllTimeLeaderboard() {
             totals[row.wallet_address] = (totals[row.wallet_address] || 0) + row.points;
         });
 
+        // Resolve wallet addresses to usernames
+        const usernameMap = await resolveUsernames(Object.keys(totals));
+
         const sorted = Object.entries(totals)
-            .map(([username, points]) => ({ username, points }))
+            .map(([wallet, points]) => ({
+                username: usernameMap[wallet] || wallet,
+                points
+            }))
             .sort((a, b) => b.points - a.points);
 
         renderLeaderboard(sorted);
