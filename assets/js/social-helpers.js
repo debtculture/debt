@@ -237,7 +237,8 @@ function renderSingleComment(comment, profile, postId, isPostOwner, isCommentOwn
         ? renderCommentsHtml(comment.children, postId, isPostOwner, loggedInUserProfile)
         : '';
 
-    const replyButtonHtml = loggedInUserProfile
+    const balance = window.getCachedTokenBalance() || 0;
+    const replyButtonHtml = loggedInUserProfile && balance >= GATING_CONFIG.FORUM_COMMENT_MIN
         ? `<button onclick="showReplyForm(${comment.id}, ${postId})" class="post-action-btn">Reply</button>`
         : '';
 
