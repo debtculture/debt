@@ -95,7 +95,7 @@ async function submitComment(postId, parentCommentId = null) {
 
     const balance = await window.fetchTokenBalance();
     if (balance < GATING_CONFIG.FORUM_COMMENT_MIN) {
-        alert(`You need at least ${GATING_CONFIG.FORUM_COMMENT_MIN.toLocaleString()} $DEBT to comment. Current balance: ${balance.toLocaleString()}`);
+        alert(`You need Rebel rank or higher (${GATING_CONFIG.FORUM_COMMENT_MIN.toLocaleString()} $DEBT) to comment. Current balance: ${balance.toLocaleString()}`);
         return;
     }
 
