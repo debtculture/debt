@@ -4,20 +4,6 @@
    ============================================================================= */
 
 // =================================================================================
-// --- CONFIGURATION ---
-// =================================================================================
-
-/**
- * Mobile menu configuration
- * @constant {Object}
- */
-const MOBILE_MENU_CONFIG = {
-    menuId: 'mobileMenu',
-    hamburgerClass: 'hamburger',
-    activeClass: 'active'
-};
-
-// =================================================================================
 // --- INITIALIZATION ---
 // =================================================================================
 
@@ -38,49 +24,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     // - Copy-to-clipboard for contract address
     // - Reading progress indicator
 });
-
-// =================================================================================
-// --- UTILITY FUNCTIONS ---
-// =================================================================================
-
-/**
- * Scrolls smoothly to a section by ID
- * Can be used for table of contents navigation
- * 
- * @function scrollToSection
- * @param {string} sectionId - The ID of the section to scroll to
- */
-function scrollToSection(sectionId) {
-    const section = document.getElementById(sectionId);
-    
-    if (!section) {
-        console.warn(`Section with ID "${sectionId}" not found`);
-        return;
-    }
-
-    section.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
-    });
-}
-
-/**
- * Copies text to clipboard
- * Useful for contract addresses
- * 
- * @function copyToClipboard
- * @param {string} text - Text to copy
- * @returns {Promise<boolean>} Success status
- */
-async function copyToClipboard(text) {
-    try {
-        await navigator.clipboard.writeText(text);
-        return true;
-    } catch (error) {
-        console.error('Failed to copy to clipboard:', error);
-        return false;
-    }
-}
 
 // =================================================================================
 // --- TABLE OF CONTENTS ---
