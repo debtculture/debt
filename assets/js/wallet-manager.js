@@ -486,6 +486,8 @@ async function restoreWalletSession() {
                     // User probably revoked permission - clear session
                     disconnectWallet();
                 }
+            }
+        }
     } catch (error) {
         disconnectWallet();
     }
