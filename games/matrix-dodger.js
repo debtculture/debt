@@ -388,9 +388,26 @@ function showNotification(text, type = 'level') {
     if (type === 'life-lost') {
         popup.classList.add('life-lost');
         gamePaused = true;
-        
+
+        // Add countdown
+        const countdownEl = document.createElement('p');
+        countdownEl.style.cssText = 'color:#fff; font-size:1.2rem; margin-top:10px;';
+        countdownEl.textContent = 'Resuming in 3...';
+        popup.appendChild(countdownEl);
+
+        let count = 3;
+        const countInterval = setInterval(() => {
+            count--;
+            if (count > 0) {
+                countdownEl.textContent = `Resuming in ${count}...`;
+            } else {
+                clearInterval(countInterval);
+            }
+        }, 500);
+
         setTimeout(() => {
             popup.classList.remove('active', 'life-lost');
+            if (popup.contains(countdownEl)) popup.removeChild(countdownEl);
             if (gameRunning) {
                 gamePaused = false;
             }
