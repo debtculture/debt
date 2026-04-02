@@ -94,8 +94,8 @@ async function submitComment(postId, parentCommentId = null) {
     }
 
     const balance = await window.fetchTokenBalance();
-    if (balance < 100000) {
-        alert(`You need at least 100,000 $DEBT to comment. Current balance: ${balance.toLocaleString()}`);
+    if (balance < GATING_CONFIG.FORUM_COMMENT_MIN) {
+        alert(`You need at least ${GATING_CONFIG.FORUM_COMMENT_MIN.toLocaleString()} $DEBT to comment. Current balance: ${balance.toLocaleString()}`);
         return;
     }
 
