@@ -335,11 +335,14 @@ function renderProfileView() {
     // Update page title
     document.title = `${viewedUserProfile.username} - Debt Culture`;
 
+    const rankData = getRankFromBalance(viewedUserProfile.token_balance || 0);
+
     const html = `
         <div class="profile-header">
             ${renderViewCount()}
             ${renderProfilePicture()}
             <h2 class="profile-username">${viewedUserProfile.username}</h2>
+            <p class="profile-rank" style="color: ${rankData.color};">◈ ${viewedUserProfile.token_rank || 'Civilian'}</p>
             ${isOwner ? renderEditButton() : ''}
         </div>
         ${renderStats()}
