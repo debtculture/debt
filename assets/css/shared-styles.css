@@ -725,8 +725,16 @@ h1 {
     font-weight: 700;
     letter-spacing: 2px;
     text-transform: uppercase;
-    margin: -10px 0 15px 0;
+    margin: -10px 0 5px 0;
     opacity: 0.9;
+}
+
+.profile-streak {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #ff9944;
+    margin: 0 0 15px 0;
+    letter-spacing: 1px;
 }
 
 .comment-rank {
