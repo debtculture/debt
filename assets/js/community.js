@@ -554,7 +554,7 @@ function rotateHof(direction) {
 
 function resetCommunityAutoRotate() {
     clearInterval(communityAutoRotateInterval);
-    communityAutoRotateInterval = setInterval(() => rotateHof('right'), 5000);
+    communityAutoRotateInterval = setInterval(() => rotateHof('right'), 9000);
 }
 
 /* =============================================================================
