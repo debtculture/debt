@@ -304,10 +304,10 @@ function copyAddress() {
  * day: 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
  */
 const SPACES_SCHEDULE = [
-    { id: 'space-tuesday',   day: 2, hour: 13, minute: 0,  name: 'Tuesdaze Hangout',   emoji: '🌪️' },
-    { id: 'space-wednesday', day: 3, hour: 13, minute: 0,  name: 'Wild Wednesday',      emoji: '🤪' },
-    { id: 'space-thursday',  day: 4, hour: 19, minute: 0,  name: 'Thirsty Thursday',    emoji: '🍻' },
-    { id: 'space-saturday',  day: 6, hour: 11, minute: 0,  name: 'Morning Mental Floss',emoji: '🧠' }
+    { id: 'space-tuesday',   day: 2, hour: 13, minute: 0,  name: 'Tuesdaze Hangout',    emoji: '🌪️', duration: 120 },
+    { id: 'space-wednesday', day: 3, hour: 13, minute: 0,  name: 'Wild Wednesday',       emoji: '🤪', duration: 120 },
+    { id: 'space-thursday',  day: 4, hour: 19, minute: 0,  name: 'Thirsty Thursday',     emoji: '🍻', duration: 180 },
+    { id: 'space-saturday',  day: 6, hour: 11, minute: 0,  name: 'Morning Mental Floss', emoji: '🧠', duration: 180 }
 ];
 
 /**
@@ -331,10 +331,10 @@ function getNextSpace() {
         let daysUntil = space.day - currentDay;
         if (daysUntil < 0) daysUntil += 7;
 
-        // If same day, check if it's already passed (give 30 min grace)
+        // If same day, check if it's already passed (use space duration as grace period)
         if (daysUntil === 0) {
             const minutesPast = (currentHour * 60 + currentMinute) - (space.hour * 60 + space.minute);
-            if (minutesPast > 30) daysUntil = 7; // Move to next week
+            if (minutesPast > space.duration) daysUntil = 7; // Move to next week
         }
 
         const msUntil = (daysUntil * 24 * 60 * 60 * 1000)
@@ -400,7 +400,14 @@ function updateCountdowns() {
     const nameEl = document.getElementById('next-space-name');
     const countdownEl = document.getElementById('next-space-countdown');
     if (nameEl) nameEl.textContent = `${nextSpace.emoji} ${nextSpace.name}`;
-    if (countdownEl) countdownEl.textContent = formatCountdown(msUntil);
+    if (countdownEl) {
+        const { space: nextSpaceCheck } = getNextSpace();
+        const nowEST = new Date(new Date().getTime() + getESTOffset());
+        const currentDay = nowEST.getDay();
+        const minutesPast = (nowEST.getHours() * 60 + nowEST.getMinutes()) - (nextSpace.hour * 60 + nextSpace.minute);
+        const isLive = currentDay === nextSpace.day && minutesPast >= 0 && minutesPast <= nextSpace.duration;
+        countdownEl.textContent = isLive ? 'LIVE NOW 🔴' : formatCountdown(msUntil);
+    }
 
     // Update individual cards
     SPACES_SCHEDULE.forEach(space => {
@@ -445,7 +452,7 @@ function getTimeUntilSpace(space) {
 
     if (daysUntil === 0) {
         const minutesPast = (currentHour * 60 + currentMinute) - (space.hour * 60 + space.minute);
-        if (minutesPast > 30) daysUntil = 7;
+        if (minutesPast > space.duration) daysUntil = 7;
     }
 
     const nextOccurrence = new Date(nowEST);
