@@ -430,6 +430,98 @@
    NEW AUTOMATED BADGE SYSTEM STYLES
    ============================================================================= */
 
+/* Season Winner Badges */
+.badge-season-1-gold,
+.badge-season-2-gold,
+.badge-season-3-gold {
+    background: linear-gradient(145deg, #ffd700, #ccac00);
+    border: 2px solid #ffd700;
+    box-shadow: inset 0 0 5px rgba(0,0,0,0.5), 0 0 8px #ffd700, 0 0 16px rgba(255,215,0,0.4);
+}
+
+.badge-season-1-gold::before,
+.badge-season-2-gold::before,
+.badge-season-3-gold::before {
+    content: '🥇';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 18px;
+}
+
+.badge-season-1-silver,
+.badge-season-2-silver,
+.badge-season-3-silver {
+    background: linear-gradient(145deg, #c0c0c0, #808080);
+    border: 2px solid #c0c0c0;
+    box-shadow: inset 0 0 5px rgba(0,0,0,0.5), 0 0 8px #c0c0c0;
+}
+
+.badge-season-1-silver::before,
+.badge-season-2-silver::before,
+.badge-season-3-silver::before {
+    content: '🥈';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 18px;
+}
+
+.badge-season-1-bronze,
+.badge-season-2-bronze,
+.badge-season-3-bronze {
+    background: linear-gradient(145deg, #cd7f32, #8c5523);
+    border: 2px solid #cd7f32;
+    box-shadow: inset 0 0 5px rgba(0,0,0,0.5), 0 0 8px #cd7f32;
+}
+
+.badge-season-1-bronze::before,
+.badge-season-2-bronze::before,
+.badge-season-3-bronze::before {
+    content: '🥉';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 18px;
+}
+
+/* Diamond Hands Badge */
+.badge-diamond-hands {
+    background: linear-gradient(145deg, #00e5ff, #0099cc);
+    border: 2px solid #00e5ff;
+    box-shadow: inset 0 0 5px rgba(0,0,0,0.5), 0 0 8px #00e5ff, 0 0 16px rgba(0,229,255,0.3);
+}
+
+.badge-diamond-hands::before {
+    content: '💎';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 18px;
+}
+
+/* Milestone 2000 Badge */
+.badge-milestone-2000 {
+    background: linear-gradient(145deg, #ffd700, #cc9900);
+    border: 2px solid #ffd700;
+    box-shadow: inset 0 0 5px rgba(0,0,0,0.5), 0 0 8px #ffd700, 0 0 16px rgba(255,215,0,0.4);
+}
+
+.badge-milestone-2000::before {
+    content: '2K';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #000;
+    font-size: 12px;
+    font-weight: bold;
+}
+
 /* Monthly Winner Badges */
 .badge-monthly-first {
     background: linear-gradient(145deg, #ffd700, #ccac00);
@@ -707,6 +799,15 @@
 }
 
 /* Trading card specific overrides for new badges */
+.trading-card .hof-badges .badge-season-1-gold,
+.trading-card .hof-badges .badge-season-1-silver,
+.trading-card .hof-badges .badge-season-1-bronze,
+.trading-card .hof-badges .badge-season-2-gold,
+.trading-card .hof-badges .badge-season-2-silver,
+.trading-card .hof-badges .badge-season-2-bronze,
+.trading-card .hof-badges .badge-season-3-gold,
+.trading-card .hof-badges .badge-season-3-silver,
+.trading-card .hof-badges .badge-season-3-bronze,
 .trading-card .hof-badges .badge-monthly-first,
 .trading-card .hof-badges .badge-monthly-second,
 .trading-card .hof-badges .badge-monthly-third,
@@ -715,19 +816,26 @@
 .trading-card .hof-badges .badge-milestone-250,
 .trading-card .hof-badges .badge-milestone-500,
 .trading-card .hof-badges .badge-milestone-1000,
-.trading-card .hof-badges .badge-profile-pioneer,
-.trading-card .hof-badges .badge-consistent-player,
-.trading-card .hof-badges .badge-core-contributor,
-.trading-card .hof-badges .badge-cold-blooded-shiller,
-.trading-card .hof-badges .badge-shiller-of-the-week-winner,
-.trading-card .hof-badges .badge-whale-alert {
+.trading-card .hof-badges .badge-milestone-2000,
+.trading-card .hof-badges .badge-diamond-hands,
+.trading-card .hof-badges .badge-whale-alert,
+.trading-card .hof-badges .badge-merch-purch {
     width: 28px;
     height: 28px;
 }
 
+.trading-card .hof-badges .badge-season-1-gold::before,
+.trading-card .hof-badges .badge-season-1-silver::before,
+.trading-card .hof-badges .badge-season-1-bronze::before,
+.trading-card .hof-badges .badge-season-2-gold::before,
+.trading-card .hof-badges .badge-season-2-silver::before,
+.trading-card .hof-badges .badge-season-2-bronze::before,
 .trading-card .hof-badges .badge-monthly-first::before,
 .trading-card .hof-badges .badge-monthly-second::before,
-.trading-card .hof-badges .badge-monthly-third::before {
+.trading-card .hof-badges .badge-monthly-third::before,
+.trading-card .hof-badges .badge-diamond-hands::before,
+.trading-card .hof-badges .badge-whale-alert::before,
+.trading-card .hof-badges .badge-merch-purch::before {
     font-size: 14px;
 }
 
@@ -738,17 +846,9 @@
     font-size: 9px;
 }
 
-.trading-card .hof-badges .badge-milestone-1000::before {
+.trading-card .hof-badges .badge-milestone-1000::before,
+.trading-card .hof-badges .badge-milestone-2000::before {
     font-size: 10px;
-}
-
-.trading-card .hof-badges .badge-profile-pioneer::before,
-.trading-card .hof-badges .badge-consistent-player::before,
-.trading-card .hof-badges .badge-core-contributor::before,
-.trading-card .hof-badges .badge-cold-blooded-shiller::before,
-.trading-card .hof-badges .badge-shiller-of-the-week-winner::before,
-.trading-card .hof-badges .badge-whale-alert::before {
-    font-size: 14px;
 }
 
 .trading-card .hof-badges .badge-count {
