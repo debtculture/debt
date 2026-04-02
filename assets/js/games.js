@@ -221,7 +221,7 @@ async function submitScore(gameName, score, playerName = null) {
         // Token gating check
         const balance = await window.fetchTokenBalance();
         if (balance < GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) {
-            alert(`You need at least ${GATING_CONFIG.GAME_SCORE_SUBMIT_MIN.toLocaleString()} $DEBT to submit scores. Current balance: ${balance.toLocaleString()}`);
+            alert(`You need Rebel rank or higher (${GATING_CONFIG.GAME_SCORE_SUBMIT_MIN.toLocaleString()} $DEBT) to submit scores. Current balance: ${balance.toLocaleString()}`);
             return false;
         }
         
