@@ -37,6 +37,7 @@ function isPostOwner() {
 
 document.addEventListener('DOMContentLoaded', async () => {
     await initWallet();
+    await fetchAllUsers();
     loadPostData();
 
     // Close emoji panels when clicking outside
