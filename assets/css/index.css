@@ -80,6 +80,28 @@
     opacity: 0.6;
 }
 
+@media (max-width: 768px) {
+    .checkin-container {
+        max-width: 100%;
+        padding: 10px 15px;
+        gap: 10px;
+    }
+
+    .checkin-title {
+        font-size: 0.95rem;
+    }
+
+    .checkin-streak {
+        font-size: 0.8rem;
+    }
+
+    .checkin-btn {
+        padding: 8px 16px;
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
+}
+
 /* --- HERO SECTION --- */
 
 .hero-section {
