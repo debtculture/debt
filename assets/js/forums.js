@@ -84,7 +84,7 @@ window.navigateToCreatePost = async function() {
 
     const balance = await window.fetchTokenBalance();
     if (balance < GATING_CONFIG.FORUM_POST_MIN) {
-        alert(`You need at least ${GATING_CONFIG.FORUM_POST_MIN.toLocaleString()} $DEBT to create posts. Current balance: ${balance.toLocaleString()}`);
+        alert(`You need Rebel rank or higher (${GATING_CONFIG.FORUM_POST_MIN.toLocaleString()} $DEBT) to create posts. Current balance: ${balance.toLocaleString()}`);
         return;
     }
 
