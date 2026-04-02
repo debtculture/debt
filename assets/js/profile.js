@@ -986,8 +986,8 @@ async function saveNewPost() {
     }
 
     const balance = await window.fetchTokenBalance();
-    if (balance < 250000) {
-        alert(`You need at least 250,000 $DEBT to create posts. Current balance: ${balance.toLocaleString()}`);
+    if (balance < GATING_CONFIG.FORUM_POST_MIN) {
+        alert(`You need at least ${GATING_CONFIG.FORUM_POST_MIN.toLocaleString()} $DEBT to create posts. Current balance: ${balance.toLocaleString()}`);
         return;
     }
 
