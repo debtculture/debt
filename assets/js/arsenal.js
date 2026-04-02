@@ -105,8 +105,6 @@ document.addEventListener('DOMContentLoaded', async () => {
    LIGHTBOX
    ============================================================================= */
 
-let currentDownloadUrl = '';
-
 function buildLightbox() {
     if (document.getElementById('arsenal-lightbox')) return;
 
