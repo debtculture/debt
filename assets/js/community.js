@@ -359,6 +359,11 @@ function updateCommunityCarousel() {
     pfpImg.src = memberData.img;
     pfpImg.alt = `${memberData.name} profile picture`;
 
+    // Dynamically adjust image height based on badge count
+    const nonProfileBadges = (stats.badges || []).filter(b => b.type !== 'profile-pioneer');
+    const pfpSquare = featuredCard.querySelector('.card-pfp-square');
+    pfpSquare.style.height = nonProfileBadges.length >= 8 ? '155px' : '185px';
+
     const levelBadge = featuredCard.querySelector('.card-level');
     levelBadge.textContent = getLevel(stats.totalPoints);
 
