@@ -10,6 +10,7 @@ const GATING_CONFIG = {
     FORUM_POST_MIN: 250000,
     GAME_SCORE_SUBMIT_MIN: 100000,
     VERIFIED_HOLDER_MIN: 250000,
+    WHALE_ALERT_MIN: 9400000,
     
     // Token contract address
     TOKEN_MINT: '9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump'
