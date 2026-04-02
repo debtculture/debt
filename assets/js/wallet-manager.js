@@ -206,7 +206,7 @@ async function updateProfileModalContent() {
         modalBody.innerHTML = `
             <div style="text-align: center; padding: 20px;">
                 <p style="color: #ff5555; font-size: 1.1rem; margin-bottom: 15px;">⚠️ Insufficient Balance</p>
-                <p style="margin-bottom: 10px;">Profile creation requires at least <strong>100,000 $DEBT</strong>.</p>
+                <p style="margin-bottom: 10px;">Profile creation requires at least <strong>Rebel rank (100,000 $DEBT)</strong>.</p>
                 <p style="color: #888;">Current balance: <strong>${balance.toLocaleString()}</strong> $DEBT</p>
                 <div class="profile-modal-actions" style="margin-top: 25px;">
                     <button class="cta-button cancel" onclick="closeProfileModal()">Close</button>
