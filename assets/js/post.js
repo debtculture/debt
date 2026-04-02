@@ -200,6 +200,7 @@ function renderPostHeader(post) {
                 <a href="profile.html?user=${post.author.wallet_address}" class="post-author-name footer-link">
                     ${post.author.username}
                 </a>
+                <span class="comment-rank" style="color: ${RANK_TIERS.find(t => t.rank === (post.author.token_rank || 'Civilian'))?.color || '#666666'};">◈ ${post.author.token_rank || 'Civilian'}</span>
                 <small class="post-timestamp">${postDate}${editedDate}</small>
             </div>
         </div>
