@@ -105,8 +105,8 @@ async function fetchPostData(postId) {
         .from('posts')
         .select(`
             *,
-            author:profiles(*),
-            comments(*, profiles(*)),
+            author:profiles(*, token_rank),
+            comments(*, profiles(*, token_rank)),
             post_votes(*)
         `)
         .eq('id', postId)
