@@ -575,8 +575,15 @@ async function loadAllTimeLeaderboard() {
     }
 }
 
+const SEASON_DATES = {
+    1: 'Oct 1, 2025 → Apr 30, 2026',
+    2: 'May 1, 2026 → Oct 31, 2026'
+};
+
 function handleSeasonChange() {
     const seasonId = parseInt(document.getElementById('season-dropdown').value);
+    const datesEl = document.getElementById('season-dates');
+    if (datesEl) datesEl.textContent = SEASON_DATES[seasonId] || '';
     loadSeasonLeaderboard(seasonId);
 }
 
