@@ -978,7 +978,7 @@ button:focus,
         align-items: center;
         gap: 10px;
         position: absolute !important;
-        right: 130px !important;
+        right: 175px !important;
         top: 50%;
         transform: translateY(-50%);
         z-index: 999;
