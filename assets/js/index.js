@@ -4,12 +4,192 @@
    ============================================================================= */
 
 // =================================================================================
+// --- CHECK-IN SYSTEM ---
+// =================================================================================
+
+/**
+ * Calculates points earned based on current streak day
+ */
+function calculateCheckInPoints(streakDay) {
+    if (streakDay === 7 || streakDay === 14) return 3;
+    if (streakDay >= 21 && streakDay <= 31) return streakDay >= 30 ? 3 : 2;
+    return 1;
+}
+
+/**
+ * Handles the daily check-in process
+ */
+async function handleCheckIn() {
+    if (!FEATURES.checkIn) return;
+
+    const supabaseClient = window.getSupabaseClient();
+    const walletAddress = window.getWalletAddress();
+    const profile = window.getUserProfile();
+
+    if (!supabaseClient || !walletAddress || !profile) {
+        alert('Please connect your wallet and create a profile to check in.');
+        return;
+    }
+
+    try {
+        const button = document.getElementById('checkin-btn');
+        if (button) {
+            button.disabled = true;
+            button.textContent = 'Checking in...';
+        }
+
+        // Get last check-in for this wallet
+        const { data: lastCheckIn } = await supabaseClient
+            .from('check_ins')
+            .select('*')
+            .eq('wallet_address', walletAddress)
+            .order('checked_in_at', { ascending: false })
+            .limit(1)
+            .single();
+
+        const now = new Date();
+
+        // Check if already checked in today
+        if (lastCheckIn) {
+            const lastDate = new Date(lastCheckIn.checked_in_at);
+            const hoursSince = (now - lastDate) / (1000 * 60 * 60);
+
+            if (hoursSince < 24) {
+                const nextCheckin = new Date(lastDate.getTime() + 24 * 60 * 60 * 1000);
+                const hoursLeft = Math.ceil((nextCheckin - now) / (1000 * 60 * 60));
+                alert(`Already checked in today. Next check-in available in ${hoursLeft} hour${hoursLeft !== 1 ? 's' : ''}.`);
+                updateCheckInButton(lastCheckIn);
+                return;
+            }
+        }
+
+        // Calculate new streak
+        let newStreak = 1;
+        if (lastCheckIn) {
+            const lastDate = new Date(lastCheckIn.checked_in_at);
+            const hoursSince = (now - lastDate) / (1000 * 60 * 60);
+            // If less than 48 hours since last check-in, streak continues
+            if (hoursSince < 48) {
+                newStreak = (lastCheckIn.streak_count || 0) + 1;
+            }
+        }
+
+        // Calculate points
+        const pointsEarned = calculateCheckInPoints(newStreak);
+
+        // Insert check-in record
+        await supabaseClient
+            .from('check_ins')
+            .insert({
+                wallet_address: walletAddress,
+                streak_count: newStreak,
+                points_earned: pointsEarned,
+                season_id: 2
+            });
+
+        // Insert points into season_points
+        await supabaseClient
+            .from('season_points')
+            .insert({
+                wallet_address: walletAddress,
+                season_id: 2,
+                points: pointsEarned,
+                point_type: 'activity',
+                source: 'checkin'
+            });
+
+        // Show success message
+        const isBonus = newStreak === 7 || newStreak === 14 || newStreak >= 30;
+        const message = isBonus
+            ? `🔥 Bonus check-in! Day ${newStreak} streak — ${pointsEarned} points earned!`
+            : `✅ Checked in! Day ${newStreak} streak — ${pointsEarned} point${pointsEarned !== 1 ? 's' : ''} earned.`;
+
+        alert(message);
+        updateCheckInButton({ streak_count: newStreak, checked_in_at: now.toISOString() });
+
+    } catch (error) {
+        console.error('Check-in error:', error);
+        alert('Something went wrong. Please try again.');
+        const button = document.getElementById('checkin-btn');
+        if (button) {
+            button.disabled = false;
+            button.textContent = '✅ Check In';
+        }
+    }
+}
+
+/**
+ * Updates the check-in button state based on last check-in
+ */
+function updateCheckInButton(lastCheckIn) {
+    const button = document.getElementById('checkin-btn');
+    const streakEl = document.getElementById('checkin-streak');
+    if (!button) return;
+
+    if (!lastCheckIn) {
+        button.disabled = false;
+        button.textContent = '✅ Check In';
+        if (streakEl) streakEl.textContent = 'No streak yet — check in to start!';
+        return;
+    }
+
+    const now = new Date();
+    const lastDate = new Date(lastCheckIn.checked_in_at);
+    const hoursSince = (now - lastDate) / (1000 * 60 * 60);
+    const streak = lastCheckIn.streak_count || 0;
+
+    if (hoursSince < 24) {
+        button.disabled = true;
+        button.textContent = '✅ Checked In Today';
+        button.style.opacity = '0.6';
+    } else {
+        button.disabled = false;
+        button.textContent = '✅ Check In';
+        button.style.opacity = '1';
+    }
+
+    if (streakEl) {
+        streakEl.textContent = `🔥 Current streak: ${streak} day${streak !== 1 ? 's' : ''}`;
+    }
+}
+
+/**
+ * Loads check-in status on page load
+ */
+async function loadCheckInStatus() {
+    if (!FEATURES.checkIn) return;
+
+    const supabaseClient = window.getSupabaseClient();
+    const walletAddress = window.getWalletAddress();
+
+    if (!supabaseClient || !walletAddress) return;
+
+    try {
+        const { data: lastCheckIn } = await supabaseClient
+            .from('check_ins')
+            .select('*')
+            .eq('wallet_address', walletAddress)
+            .order('checked_in_at', { ascending: false })
+            .limit(1)
+            .single();
+
+        updateCheckInButton(lastCheckIn);
+    } catch (error) {
+        // No check-ins yet
+        updateCheckInButton(null);
+    }
+}
+
+// Export for use
+window.handleCheckIn = handleCheckIn;
+
+// =================================================================================
 // --- INITIALIZATION ---
 // =================================================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
-    // Initialize wallet manager first
     await initWallet();
+    await loadCheckInStatus();
 
     // Existing initialization code
     fetchTokenomicsData();
