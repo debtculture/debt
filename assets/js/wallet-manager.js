@@ -199,44 +199,27 @@ async function updateProfileModalContent() {
     const modalBody = document.getElementById('profile-modal-body-content');
     if (!modalBody) return;
 
-    const balance = await fetchTokenBalance();
-    const requiredBalance = GATING_CONFIG.PROFILE_CREATE_MIN;
-
-    if (balance < requiredBalance) {
-        modalBody.innerHTML = `
-            <div style="text-align: center; padding: 20px;">
-                <p style="color: #ff5555; font-size: 1.1rem; margin-bottom: 15px;">⚠️ Insufficient Balance</p>
-                <p style="margin-bottom: 10px;">Profile creation requires at least <strong>Rebel rank (100,000 $DEBT)</strong>.</p>
-                <p style="color: #888;">Current balance: <strong>${balance.toLocaleString()}</strong> $DEBT</p>
-                <div class="profile-modal-actions" style="margin-top: 25px;">
-                    <button class="cta-button cancel" onclick="closeProfileModal()">Close</button>
-                    <button class="cta-button disconnect" onclick="disconnectWalletFromModal()">Disconnect Wallet</button>
-                </div>
-            </div>
-        `;
-    } else {
-        modalBody.innerHTML = `
-            <p>Choose a username to complete your profile:</p>
-            <input type="text" id="profile-username-input" class="profile-username-input" placeholder="Enter username..." maxlength="20">
-            <p class="username-rules">3-20 characters, lowercase letters and numbers only</p>
-            <div class="profile-modal-actions">
-                <button class="cta-button" onclick="createProfile()">Create Profile</button>
-                <button class="cta-button cancel" onclick="closeProfileModal()">Maybe Later</button>
-                <button class="cta-button disconnect" onclick="disconnectWalletFromModal()">Disconnect Wallet</button>
-            </div>
-        `;
-        
-        setTimeout(() => {
-            const input = document.getElementById('profile-username-input');
-            if (input) {
-                input.addEventListener('keypress', (e) => {
-                    if (e.key === 'Enter') {
-                        createProfile();
-                    }
-                });
-            }
-        }, 100);
-    }
+    modalBody.innerHTML = `
+        <p>Choose a username to complete your profile:</p>
+        <input type="text" id="profile-username-input" class="profile-username-input" placeholder="Enter username..." maxlength="20">
+        <p class="username-rules">3-20 characters, lowercase letters and numbers only</p>
+        <div class="profile-modal-actions">
+            <button class="cta-button" onclick="createProfile()">Create Profile</button>
+            <button class="cta-button cancel" onclick="closeProfileModal()">Maybe Later</button>
+            <button class="cta-button disconnect" onclick="disconnectWalletFromModal()">Disconnect Wallet</button>
+        </div>
+    `;
+    
+    setTimeout(() => {
+        const input = document.getElementById('profile-username-input');
+        if (input) {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    createProfile();
+                }
+            });
+        }
+    }, 100);
 }
 
 // =================================================================================
@@ -623,13 +606,6 @@ async function createProfile() {
     if (!currentWalletAddress) {
         alert('Please connect your wallet first');
         closeProfileModal();
-        return;
-    }
-
-    // Token gating check
-    const balance = await fetchTokenBalance();
-    if (balance < GATING_CONFIG.PROFILE_CREATE_MIN) {
-        alert(`You need at least ${GATING_CONFIG.PROFILE_CREATE_MIN.toLocaleString()} $DEBT to create a profile. Current balance: ${balance.toLocaleString()}`);
         return;
     }
 
