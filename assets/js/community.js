@@ -185,21 +185,27 @@ function assignBadges() {
             }
         }
 
-        // 2. Milestone Badges (highest only)
-        if (stats.totalPoints >= 1000) badges.push({ type: 'milestone-1000' });
+        // 2. Special Badges
+        if (member.whaleAlert === true) badges.push({ type: 'whale-alert' });
+        if (member.merchPurch === true) badges.push({ type: 'merch-purch' });
+
+        // Diamond Hands — held for 6+ months
+        if (member.holderSince && member.holderSince !== 'TBD') {
+            const holderDate = new Date(member.holderSince);
+            const sixMonthsAgo = new Date();
+            sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+            if (holderDate <= sixMonthsAgo) badges.push({ type: 'diamond-hands' });
+        }
+
+        // 3. Milestone Badges (highest only)
+        if (stats.totalPoints >= 2000) badges.push({ type: 'milestone-2000' });
+        else if (stats.totalPoints >= 1000) badges.push({ type: 'milestone-1000' });
         else if (stats.totalPoints >= 500) badges.push({ type: 'milestone-500' });
         else if (stats.totalPoints >= 250) badges.push({ type: 'milestone-250' });
         else if (stats.totalPoints >= 100) badges.push({ type: 'milestone-100' });
         else if (stats.totalPoints >= 50) badges.push({ type: 'milestone-50' });
 
-        // 3. Special Badges
-        if (stats.eventCount >= 10) badges.push({ type: 'consistent-player' });
-        if (member.coreContributor === true) badges.push({ type: 'core-contributor' });
-        if (member.coldBloodedShiller === true) badges.push({ type: 'cold-blooded-shiller' });
-        if (member.whaleAlert === true) badges.push({ type: 'whale-alert' });
-        if (member.merchPurch === true) badges.push({ type: 'merch-purch' });
-
-        // 4. Season 1 Badges
+        // 4. Season Badges
         if (member.season1Gold === true) badges.push({ type: 'season-1-gold' });
         if (member.season1Silver === true) badges.push({ type: 'season-1-silver' });
         if (member.season1Bronze === true) badges.push({ type: 'season-1-bronze' });
@@ -433,27 +439,36 @@ function createBadgeElement(badge) {
         const monthList = badge.months.map(m => `${m.month} ${m.year}`).join(', ');
         tooltip = `3rd Place: ${monthList}`;
         if (badge.count > 1) badgeEl.classList.add('multi-badge');
-    } else if (badge.type.startsWith('milestone-')) {
-        const points = badge.type.split('-')[1];
-        tooltip = `Milestone: ${points}+ Points`;
-    } else if (badge.type === 'profile-pioneer') {
-        tooltip = 'Profile Pioneer: Created a profile on the site';
-    } else if (badge.type === 'consistent-player') {
-        tooltip = 'Consistent Player: Participated in 10+ events';
-    } else if (badge.type === 'core-contributor') {
-        tooltip = 'Core Contributor: Special recognition for exceptional commitment';
-    } else if (badge.type === 'cold-blooded-shiller') {
-        tooltip = 'Cold Blooded Shiller: Consistently shills the project on social media';
+    } else if (badge.type === 'milestone-2000') {
+        tooltip = 'Milestone: 2,000+ Points';
+    } else if (badge.type === 'milestone-1000') {
+        tooltip = 'Milestone: 1,000+ Points';
+    } else if (badge.type === 'milestone-500') {
+        tooltip = 'Milestone: 500+ Points';
+    } else if (badge.type === 'milestone-250') {
+        tooltip = 'Milestone: 250+ Points';
+    } else if (badge.type === 'milestone-100') {
+        tooltip = 'Milestone: 100+ Points';
+    } else if (badge.type === 'milestone-50') {
+        tooltip = 'Milestone: 50+ Points';
     } else if (badge.type === 'whale-alert') {
         tooltip = 'Whale Alert: Holds 1%+ of token supply';
     } else if (badge.type === 'merch-purch') {
         tooltip = 'Merch Purchased: Supported the rebellion with official $DEBT merchandise';
+    } else if (badge.type === 'diamond-hands') {
+        tooltip = 'Diamond Hands: Held $DEBT for 6+ months';
     } else if (badge.type === 'season-1-gold') {
         tooltip = 'Season 1 Champion: Finished 1st overall in the Genesis Era';
     } else if (badge.type === 'season-1-silver') {
         tooltip = 'Season 1 Runner-Up: Finished 2nd overall in the Genesis Era';
     } else if (badge.type === 'season-1-bronze') {
         tooltip = 'Season 1 Third Place: Finished 3rd overall in the Genesis Era';
+    } else if (badge.type === 'season-2-gold') {
+        tooltip = 'Season 2 Champion: Finished 1st overall in the Rebellion Era';
+    } else if (badge.type === 'season-2-silver') {
+        tooltip = 'Season 2 Runner-Up: Finished 2nd overall in the Rebellion Era';
+    } else if (badge.type === 'season-2-bronze') {
+        tooltip = 'Season 2 Third Place: Finished 3rd overall in the Rebellion Era';
     }
 
     badgeEl.setAttribute('title', tooltip);
