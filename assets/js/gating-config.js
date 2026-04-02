@@ -5,7 +5,7 @@
 
 const GATING_CONFIG = {
     // Minimum token requirements (in full token units, not raw)
-    PROFILE_CREATE_MIN: 100000,
+    PROFILE_CREATE_MIN: 0,
     FORUM_COMMENT_MIN: 100000,
     FORUM_POST_MIN: 250000,
     GAME_SCORE_SUBMIT_MIN: 100000,
@@ -17,13 +17,14 @@ const GATING_CONFIG = {
 
 const RANK_TIERS = [
     { rank: 'Civilian',    min: 0,           color: '#666666' },
-    { rank: 'Rebel',       min: 100000,       color: '#ff9999' },
-    { rank: 'Insurgent',   min: 500000,       color: '#ff5555' },
-    { rank: 'Operative',   min: 1000000,      color: '#ff3b3b' },
-    { rank: 'Ghost',       min: 5000000,      color: '#cc0000' },
-    { rank: 'Architect',   min: 10000000,     color: '#ffffff' },
-    { rank: 'Sovereign',   min: 20000000,     color: '#ffd700' },
-    { rank: 'Defiant',     min: 30000000,     color: '#ff3b3b' }
+    { rank: 'Initiate',    min: 100000,      color: '#ff9999' },
+    { rank: 'Rebel',       min: 250000,      color: '#ff7777' },
+    { rank: 'Insurgent',   min: 500000,      color: '#ff5555' },
+    { rank: 'Operative',   min: 1000000,     color: '#ff3b3b' },
+    { rank: 'Ghost',       min: 5000000,     color: '#cc0000' },
+    { rank: 'Architect',   min: 10000000,    color: '#ffffff' },
+    { rank: 'Sovereign',   min: 20000000,    color: '#ffd700' },
+    { rank: 'Defiant',     min: 30000000,    color: '#ff3b3b' }
 ];
 
 function getRankFromBalance(balance) {
