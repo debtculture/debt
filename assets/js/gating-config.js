@@ -14,3 +14,21 @@ const GATING_CONFIG = {
     // Token contract address
     TOKEN_MINT: '9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump'
 };
+
+const RANK_TIERS = [
+    { rank: 'Civilian',    min: 0,          color: '#666666' },
+    { rank: 'Rebel',       min: 100000,      color: '#ff9999' },
+    { rank: 'Insurgent',   min: 500000,      color: '#ff5555' },
+    { rank: 'Operative',   min: 1000000,     color: '#ff3b3b' },
+    { rank: 'Ghost',       min: 5000000,     color: '#cc0000' },
+    { rank: 'Architect',   min: 10000000,    color: '#ffffff' }
+];
+
+function getRankFromBalance(balance) {
+    for (let i = RANK_TIERS.length - 1; i >= 0; i--) {
+        if (balance >= RANK_TIERS[i].min) {
+            return RANK_TIERS[i];
+        }
+    }
+    return RANK_TIERS[0];
+}
