@@ -389,6 +389,8 @@ async function connectWallet(walletType) {
                     rank_last_updated: new Date().toISOString()
                 })
                 .eq('wallet_address', publicKey);
+
+            await updateAutomatedBadges(publicKey, balance, currentProfile);
         }
 
         // Update UI
@@ -475,6 +477,8 @@ async function restoreWalletSession() {
                                     rank_last_updated: new Date().toISOString()
                                 })
                                 .eq('wallet_address', currentWalletAddress);
+
+                            await updateAutomatedBadges(currentWalletAddress, balance, currentProfile);
                         }
                         
                         // Update UI to show connected state
@@ -754,6 +758,45 @@ window.getUserProfile = () => currentProfile;
 window.isWalletConnected = () => !!currentWalletAddress;
 window.getSupabaseClient = () => supabaseClient;
 window.disconnectWalletFromModal = disconnectWalletFromModal;
+
+// =================================================================================
+// --- AUTOMATED BADGE SYSTEM ---
+// =================================================================================
+
+async function updateAutomatedBadges(walletAddress, balance, profile) {
+    if (!profile) return;
+
+    try {
+        const currentBadges = profile.badges || [];
+        let updatedBadges = [...currentBadges];
+
+        // --- Whale Alert ---
+        const isWhale = balance >= GATING_CONFIG.WHALE_ALERT_MIN;
+        const hasWhaleAlert = updatedBadges.includes('whale-alert');
+
+        if (isWhale && !hasWhaleAlert) {
+            updatedBadges.push('whale-alert');
+        } else if (!isWhale && hasWhaleAlert) {
+            updatedBadges = updatedBadges.filter(b => b !== 'whale-alert');
+        }
+
+        // Only update if badges changed
+        const badgesChanged = JSON.stringify(updatedBadges.sort()) !== 
+            JSON.stringify(currentBadges.sort());
+
+        if (badgesChanged) {
+            await supabaseClient
+                .from('profiles')
+                .update({ badges: updatedBadges })
+                .eq('wallet_address', walletAddress);
+
+            currentProfile.badges = updatedBadges;
+        }
+
+    } catch (error) {
+        console.error('Error updating automated badges:', error);
+    }
+}
 
 // =================================================================================
 // --- TOKEN BALANCE FUNCTIONS ---
