@@ -399,32 +399,6 @@
     color: var(--hover-red);
 }
 
-/* Coming Soon Card Styling */
-.schedule-coming-soon {
-    border: 2px dashed var(--border-color);
-    background: rgba(26, 26, 26, 0.5);
-    opacity: 0.8;
-}
-
-.schedule-coming-soon:hover {
-    border-color: var(--text-secondary);
-    opacity: 1;
-}
-
-.schedule-coming-soon .schedule-day {
-    color: var(--text-secondary);
-    font-size: 0.95rem;
-}
-
-.schedule-coming-soon .schedule-emoji {
-    font-size: 2rem;
-}
-
-.schedule-coming-soon .schedule-event {
-    color: var(--text-secondary);
-    font-size: 0.9rem;
-}
-
 .schedule-note {
     margin-top: 30px;
     font-size: 1rem;
