@@ -26,8 +26,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     resetCommunityAutoRotate();
 
     setupTabListeners();
-    updateLeaderboard('monthly');
-
+    loadSeasonLeaderboard(2);
 });
 
 /* =============================================================================
@@ -475,6 +474,80 @@ function resetCommunityAutoRotate() {
 }
 
 /* =============================================================================
+   SUPABASE LEADERBOARD FUNCTIONS
+   ============================================================================= */
+
+async function loadSeasonLeaderboard(seasonId) {
+    const loadingEl = document.getElementById('leaderboard-loading');
+    const tbody = document.getElementById('leaderboard-body');
+    loadingEl.textContent = 'Loading...';
+    loadingEl.style.display = 'block';
+    tbody.innerHTML = '';
+
+    try {
+        const supabaseClient = window.getSupabaseClient();
+        const { data, error } = await supabaseClient
+            .from('season_points')
+            .select('wallet_address, points')
+            .eq('season_id', seasonId);
+
+        if (error) throw error;
+
+        // Aggregate points per wallet
+        const totals = {};
+        data.forEach(row => {
+            totals[row.wallet_address] = (totals[row.wallet_address] || 0) + row.points;
+        });
+
+        const sorted = Object.entries(totals)
+            .map(([username, points]) => ({ username, points }))
+            .sort((a, b) => b.points - a.points);
+
+        renderLeaderboard(sorted);
+    } catch (error) {
+        console.error('Error loading season leaderboard:', error);
+        loadingEl.textContent = 'Error loading leaderboard. Please try again.';
+    }
+}
+
+async function loadAllTimeLeaderboard() {
+    const loadingEl = document.getElementById('leaderboard-loading');
+    const tbody = document.getElementById('leaderboard-body');
+    loadingEl.textContent = 'Loading...';
+    loadingEl.style.display = 'block';
+    tbody.innerHTML = '';
+
+    try {
+        const supabaseClient = window.getSupabaseClient();
+        const { data, error } = await supabaseClient
+            .from('season_points')
+            .select('wallet_address, points');
+
+        if (error) throw error;
+
+        // Aggregate all points across all seasons
+        const totals = {};
+        data.forEach(row => {
+            totals[row.wallet_address] = (totals[row.wallet_address] || 0) + row.points;
+        });
+
+        const sorted = Object.entries(totals)
+            .map(([username, points]) => ({ username, points }))
+            .sort((a, b) => b.points - a.points);
+
+        renderLeaderboard(sorted);
+    } catch (error) {
+        console.error('Error loading all-time leaderboard:', error);
+        loadingEl.textContent = 'Error loading leaderboard. Please try again.';
+    }
+}
+
+function handleSeasonChange() {
+    const seasonId = parseInt(document.getElementById('season-dropdown').value);
+    loadSeasonLeaderboard(seasonId);
+}
+
+/* =============================================================================
    LEADERBOARD DISPLAY LOGIC
    ============================================================================= */
 
@@ -567,11 +640,21 @@ async function updateLeaderboard(period) {
 
 function setupTabListeners() {
     const tabs = document.querySelectorAll('.leaderboard-tab-btn');
+    const seasonSelector = document.getElementById('season-selector');
+
     tabs.forEach(tab => {
         tab.addEventListener('click', () => {
             tabs.forEach(t => t.classList.remove('active'));
             tab.classList.add('active');
-            updateLeaderboard(tab.dataset.period);
+
+            if (tab.dataset.period === 'season') {
+                seasonSelector.style.display = 'block';
+                const seasonId = parseInt(document.getElementById('season-dropdown').value);
+                loadSeasonLeaderboard(seasonId);
+            } else if (tab.dataset.period === 'all-time') {
+                seasonSelector.style.display = 'none';
+                loadAllTimeLeaderboard();
+            }
         });
     });
 }
