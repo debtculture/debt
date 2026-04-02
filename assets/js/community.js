@@ -448,6 +448,12 @@ function createBadgeElement(badge) {
         tooltip = 'Whale Alert: Holds 1%+ of token supply';
     } else if (badge.type === 'merch-purch') {
         tooltip = 'Merch Purchased: Supported the rebellion with official $DEBT merchandise';
+    } else if (badge.type === 'season-1-gold') {
+        tooltip = 'Season 1 Champion: Finished 1st overall in the Genesis Era';
+    } else if (badge.type === 'season-1-silver') {
+        tooltip = 'Season 1 Runner-Up: Finished 2nd overall in the Genesis Era';
+    } else if (badge.type === 'season-1-bronze') {
+        tooltip = 'Season 1 Third Place: Finished 3rd overall in the Genesis Era';
     }
 
     badgeEl.setAttribute('title', tooltip);
