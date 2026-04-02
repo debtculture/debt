@@ -389,13 +389,15 @@ function showNotification(text, type = 'level') {
         popup.classList.add('life-lost');
         gamePaused = true;
 
+        // Don't show countdown if game is already over
+        if (!gameRunning) return;
+
         // Add countdown
         const countdownEl = document.createElement('p');
         countdownEl.style.cssText = 'color:#fff; font-size:1.2rem; margin-top:10px;';
-        countdownEl.textContent = 'Resuming in 3...';
-        popup.appendChild(countdownEl);
+        countdownEl.textContent = 'Resuming in 5...';
 
-        let count = 3;
+        let count = 5;
         const countInterval = setInterval(() => {
             count--;
             if (count > 0) {
@@ -403,7 +405,7 @@ function showNotification(text, type = 'level') {
             } else {
                 clearInterval(countInterval);
             }
-        }, 500);
+        }, 1000);
 
         setTimeout(() => {
             popup.classList.remove('active', 'life-lost');
@@ -411,7 +413,7 @@ function showNotification(text, type = 'level') {
             if (gameRunning) {
                 gamePaused = false;
             }
-        }, 1500);
+        }, 5000);
     }
     // Pause type stays on screen until manually dismissed
 }
