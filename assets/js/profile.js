@@ -34,10 +34,8 @@ let profileYouTubePlayer = null;
 // =================================================================================
 
 document.addEventListener('DOMContentLoaded', async () => {
-    // Initialize wallet manager first
-   await initWallet();
-    
-    fetchAllUsers(); // From social-helpers.js
+    await initWallet();
+    await fetchAllUsers();
     loadPageData();
 });
 
