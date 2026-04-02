@@ -302,12 +302,6 @@ function renderCommentForm(post) {
 // --- EMOJI & FORMAT HELPERS ---
 // =================================================================================
 
-function getEmojiToolbar(targetInputId) {
-    return FORUM_EMOJIS.map(emoji =>
-        `<button type="button" class="emoji-btn" onclick="insertEmoji('${targetInputId}', '${emoji}')">${emoji}</button>`
-    ).join('');
-}
-
 function insertEmoji(inputId, emoji) {
     const input = document.getElementById(inputId);
     if (!input) return;
