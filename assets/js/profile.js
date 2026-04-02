@@ -335,7 +335,7 @@ function renderProfileView() {
     // Update page title
     document.title = `${viewedUserProfile.username} - Debt Culture`;
 
-    const rankData = getRankFromBalance(viewedUserProfile.token_balance || 0);
+    const rankData = RANK_TIERS.find(t => t.rank === (viewedUserProfile.token_rank || 'Civilian')) || RANK_TIERS[0];
 
     const html = `
         <div class="profile-header">
