@@ -284,6 +284,22 @@
     height: 28px;
 }
 
+/* Season 1 Badges */
+.badge-season-1-gold::before {
+    content: '🥇';
+    font-size: 20px;
+}
+
+.badge-season-1-silver::before {
+    content: '🥈';
+    font-size: 20px;
+}
+
+.badge-season-1-bronze::before {
+    content: '🥉';
+    font-size: 20px;
+}
+
 /* Base badge styling */
 .badge {
     width: 40px;
