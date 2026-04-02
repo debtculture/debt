@@ -272,6 +272,19 @@ function renderCommentsSection(post, isOwner) {
 function renderCommentForm(post) {
     if (!loggedInUserProfile) return '';
 
+    const balance = window.getCachedTokenBalance() || 0;
+    if (balance < GATING_CONFIG.FORUM_COMMENT_MIN) {
+        return `
+            <div class="comment-form-locked">
+                <div class="comment-form-locked-inner">
+                    <span class="comment-lock-icon">🔒</span>
+                    <p class="comment-lock-text">Commenting requires <strong>Initiate rank</strong> or higher</p>
+                    <p class="comment-lock-sub">${GATING_CONFIG.FORUM_COMMENT_MIN.toLocaleString()} $DEBT minimum</p>
+                </div>
+            </div>
+        `;
+    }
+
     const emojiButtons = FORUM_EMOJIS.map(emoji =>
         `<button type="button" class="emoji-btn" onclick="insertEmoji('comment-input-${post.id}', '${emoji}')">${emoji}</button>`
     ).join('');
