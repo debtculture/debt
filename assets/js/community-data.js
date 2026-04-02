@@ -12,7 +12,8 @@ const members = [
         coreContributor: true,
         coldBloodedShiller: true,
         whaleAlert: true,
-        merchPurch: true
+        merchPurch: true,
+        season1Silver: true
     },
     {
         name: 'Catavina',
@@ -34,7 +35,8 @@ const members = [
         coreContributor: true,
         coldBloodedShiller: true,
         whaleAlert: true,
-        merchPurch: true
+        merchPurch: true,
+        season1Bronze: true
     },
     {
         name: 'Tormund',
@@ -78,7 +80,8 @@ const members = [
         coreContributor: true,
         coldBloodedShiller: true,
         whaleAlert: true,
-        merchPurch: true
+        merchPurch: true,
+        season1Gold: true
     },
     {
         name: 'Renee',
@@ -235,13 +238,13 @@ const members = [
         merchPurch: false
     },
     {
-        name: 'Dog',
+        name: 'First Lady',
         walletAddress: 'WALLET_ADDRESS_HERE',
         holderSince: 'TBD',
-        xLink: 'https://x.com/Dog66515910',
-        img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1752948926/Dog2_sb9l5v.jpg',
+        xLink: 'https://x.com/bowles_fonda1',
+        img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1775144089/FL_rwqwmp.jpg',
         coreContributor: false,
-        coldBloodedShiller: true,
+        coldBloodedShiller: false,
         whaleAlert: false,
         merchPurch: false
     },
@@ -268,11 +271,11 @@ const members = [
         merchPurch: false
     },
     {
-        name: 'Glow',
+        name: 'Nifty',
         walletAddress: 'WALLET_ADDRESS_HERE',
         holderSince: 'TBD',
-        xLink: 'https://x.com/GlowsHaven',
-        img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1764016512/glow_h1g7s4.jpg',
+        xLink: 'https://x.com/theniftynftco',
+        img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1775145229/nifty_k065we.jpg',
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
@@ -348,7 +351,7 @@ const members = [
         name: 'Gnomie',
         walletAddress: 'WALLET_ADDRESS_HERE',
         holderSince: '08/29/2025',
-        xLink: 'https://x.com/medraresteaker',
+        xLink: 'https://x.com/Gnomie_SG',
         img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1764015802/gnomie_z2gr3x.jpg',
         coreContributor: false,
         coldBloodedShiller: false,
@@ -367,11 +370,11 @@ const members = [
         merchPurch: false
     },
     {
-        name: 'George Eager',
+        name: 'FUZE',
         walletAddress: 'WALLET_ADDRESS_HERE',
-        holderSince: '03/16/2025',
-        xLink: 'https://x.com/edition1',
-        img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1764016723/GeorgeE_synsnp.jpg',
+        holderSince: 'TBD',
+        xLink: 'https://x.com/Fuze324',
+        img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1775143953/fuze_qthtpe.jpg',
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
@@ -425,7 +428,7 @@ const members = [
         name: 'DaveR',
         walletAddress: 'WALLET_ADDRESS_HERE',
         holderSince: 'TBD',
-        xLink: 'https://x.com/DaveRmetax',
+        xLink: 'https://x.com/daveRx',
         img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1764016158/daver_ueqbqd.jpg',
         coreContributor: false,
         coldBloodedShiller: false,
@@ -499,11 +502,11 @@ const members = [
         merchPurch: false
     },
     {
-        name: 'Trash Panda',
+        name: 'ZeeKing',
         walletAddress: 'WALLET_ADDRESS_HERE',
         holderSince: 'TBD',
-        xLink: 'https://x.com/TrashpandaXmeta',
-        img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1764011103/TP_hhlfob.jpg',
+        xLink: 'https://x.com/KingZee4834',
+        img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1775144046/zeeking_mtffiv.jpg',
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
@@ -620,11 +623,11 @@ const members = [
         merchPurch: false
     },
     {
-        name: 'Isla',
+        name: 'Bri',
         walletAddress: 'WALLET_ADDRESS_HERE',
         holderSince: 'TBD',
-        xLink: 'https://x.com/biskinmello23',
-        img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1766005746/Isla_hiauko.jpg',
+        xLink: 'https://x.com/beatdropbri',
+        img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1775143997/bri_mb0827.jpg',
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
@@ -645,8 +648,19 @@ const members = [
         name: 'Numbaz',
         walletAddress: 'WALLET_ADDRESS_HERE',
         holderSince: 'TBD',
-        xLink: 'https://x.com/numbazhq',
+        xLink: 'https://x.com/numbaz631',
         img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1764016158/numbaz_hh2ycu.jpg',
+        coreContributor: false,
+        coldBloodedShiller: false,
+        whaleAlert: false,
+        merchPurch: false
+    },
+    {
+        name: 'Judd',
+        walletAddress: 'WALLET_ADDRESS_HERE',
+        holderSince: 'TBD',
+        xLink: 'https://x.com/JuddStrays',
+        img: 'https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1775143878/judd_l4e62s.jpg',
         coreContributor: false,
         coldBloodedShiller: false,
         whaleAlert: false,
