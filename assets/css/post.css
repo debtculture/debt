@@ -455,10 +455,6 @@
 
 /* --- RESPONSIVE DESIGN --- */
 @media (max-width: 768px) {
-    .back-nav {
-        padding: 15px 15px 0;
-    }
-
     .content-wrapper {
         padding: 15px 10px;
     }
