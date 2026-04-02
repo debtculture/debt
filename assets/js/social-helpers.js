@@ -470,10 +470,3 @@ function parseFormatting(text) {
         .replace(/\[i\](.*?)\[\/i\]/g, '<em>$1</em>')
         .replace(/\[u\](.*?)\[\/u\]/g, '<u>$1</u>');
 }
-
-/* --- INITIALIZATION --- */
-
-// Fetch users on load for tagging functionality
-if (typeof supabaseClient !== 'undefined') {
-    fetchAllUsers();
-}
