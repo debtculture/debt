@@ -111,6 +111,22 @@
 
     <!-- Main Content -->
     <main class="content-wrapper">
+        <div style="display:flex; justify-content:flex-end; margin-bottom:15px;">
+            <a href="forums.html" style="
+                background: transparent;
+                border: 1px solid var(--main-red);
+                color: var(--main-red);
+                padding: 8px 16px;
+                border-radius: 5px;
+                text-decoration: none;
+                font-size: 0.85rem;
+                font-weight: 700;
+                transition: all 0.2s ease;
+            " onmouseover="this.style.background='rgba(255,59,59,0.1)'" 
+               onmouseout="this.style.background='transparent'">
+                ← Back to Forums
+            </a>
+        </div>
         <article id="post-container" aria-live="polite" aria-busy="true">
             <div class="loading-container">
                 <p id="loading-message">Loading post...</p>
