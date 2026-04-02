@@ -719,6 +719,25 @@ h1 {
     border-color: #ff6b6b;
 }
 
+/* --- RANK DISPLAY --- */
+.profile-rank {
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin: -10px 0 15px 0;
+    opacity: 0.9;
+}
+
+.comment-rank {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: 0.7;
+    margin-left: 6px;
+}
+
 /* --- SHARED COMPONENTS --- */
 .footer {
     position: fixed;
