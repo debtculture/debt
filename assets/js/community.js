@@ -202,6 +202,19 @@ function assignBadges() {
    LEVEL SYSTEM
    ============================================================================= */
 
+// Title tiers based on leaderboard points
+function getLevel(points) {
+    if (points >= 4000) return 'Legend';
+    if (points >= 2500) return 'Dynasty';
+    if (points >= 1500) return 'MVP';
+    if (points >= 900)  return 'Captain';
+    if (points >= 500)  return 'All-Star';
+    if (points >= 250)  return 'Veteran';
+    if (points >= 100)  return 'Starter';
+    if (points >= 25)   return 'Prospect';
+    return 'Rookie';
+}
+
 // Badge base XP values
 const BADGE_XP = {
     'season-1-gold': 40, 'season-2-gold': 40, 'season-3-gold': 40,
@@ -219,7 +232,6 @@ const BADGE_XP = {
 };
 
 // XP thresholds for levels 1-100
-// Defined at key levels, interpolated between
 const LEVEL_THRESHOLDS = [
     { level: 1,   xp: 0 },
     { level: 10,  xp: 80 },
@@ -235,22 +247,14 @@ const LEVEL_THRESHOLDS = [
     { level: 100, xp: 20000 }
 ];
 
-/**
- * Gets prestige XP multiplier
- */
 function getPrestigeMultiplier(prestige) {
     if (!prestige || prestige <= 0) return 1.0;
     return Math.min(1.0 + (prestige * 0.10), 1.50);
 }
 
-/**
- * Calculates total XP for a member
- */
 function calculateMemberXP(member, stats) {
-    // Points contribution
     const pointsXP = (stats.totalPoints || 0) * 1.8;
 
-    // Badge XP with 20% diminishing returns per repeat type
     const badgeCounts = {};
     let badgeXP = 0;
 
@@ -264,16 +268,12 @@ function calculateMemberXP(member, stats) {
         badgeCounts[badge.type] = count + 1;
     });
 
-    // Prestige multiplier
     const prestige = member.prestige || 0;
     const multiplier = getPrestigeMultiplier(prestige);
 
     return Math.floor((pointsXP + badgeXP) * multiplier);
 }
 
-/**
- * Converts XP to level 1-100 using smooth interpolation
- */
 function xpToLevel(xp) {
     if (xp <= 0) return 1;
 
@@ -282,7 +282,6 @@ function xpToLevel(xp) {
         const next = LEVEL_THRESHOLDS[i + 1];
 
         if (xp >= current.xp && xp < next.xp) {
-            // Linear interpolation between thresholds
             const progress = (xp - current.xp) / (next.xp - current.xp);
             const levelRange = next.level - current.level;
             return Math.floor(current.level + (progress * levelRange));
@@ -292,23 +291,11 @@ function xpToLevel(xp) {
     return 100;
 }
 
-/**
- * Returns the title label for the card-level badge (top left)
- */
-function getLevel(points) {
-    if (points >= 500) return 'Legend';
-    if (points >= 200) return 'Champion';
-    if (points >= 100) return 'Elite';
-    if (points >= 50) return 'Rising Star';
-    return 'Member';
-}
-
 /* =============================================================================
    MEMBER SORTING
    ============================================================================= */
 
 function sortMembersByPoints() {
-    // All members go into HOF now — no team filter
     const zeroZeroMembers = members.filter(m => {
         const points = memberStats[m.name]?.totalPoints || 0;
         const badges = memberStats[m.name]?.badges?.length || 0;
@@ -330,7 +317,6 @@ function sortMembersByPoints() {
         return bBadges - aBadges;
     });
 
-    // Fisher-Yates shuffle for 0/0 members
     for (let i = zeroZeroMembers.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [zeroZeroMembers[i], zeroZeroMembers[j]] = [zeroZeroMembers[j], zeroZeroMembers[i]];
@@ -349,7 +335,6 @@ function generateNonFeaturedMembers() {
 
     wrapper.innerHTML = '';
 
-    // Desktop rows (6 per row)
     const desktopRowSize = 6;
     const desktopRows = Math.ceil(sortedMembers.length / desktopRowSize);
 
@@ -364,7 +349,6 @@ function generateNonFeaturedMembers() {
         wrapper.appendChild(rowDiv);
     }
 
-    // Mobile rows (4 per row)
     const mobileRowSize = 4;
     const mobileRows = Math.ceil(sortedMembers.length / mobileRowSize);
 
@@ -379,13 +363,11 @@ function generateNonFeaturedMembers() {
         wrapper.appendChild(rowDiv);
     }
 
-    // Inject HOF blurb below the grid, above the badge glossary
     const blurb = document.createElement('p');
     blurb.className = 'hof-blurb';
     blurb.textContent = 'Want your name in the $DEBT Hall of Fame? Hold strong, hit Spaces, drop memes, & recruit maniacs.';
     wrapper.appendChild(blurb);
 
-    // Wire up click listeners after generation
     document.querySelectorAll('.hof-member').forEach(memberEl => {
         memberEl.addEventListener('click', () => {
             currentCommunityIndex = parseInt(memberEl.dataset.index);
@@ -445,7 +427,6 @@ function updateCommunityCarousel() {
     pfpImg.src = memberData.img;
     pfpImg.alt = `${memberData.name} profile picture`;
 
-    // Dynamically adjust image height based on badge count
     const nonProfileBadges = (stats.badges || []).filter(b => b.type !== 'profile-pioneer');
     const pfpSquare = featuredCard.querySelector('.card-pfp-square');
     pfpSquare.style.height = nonProfileBadges.length >= 8 ? '155px' : '185px';
@@ -453,7 +434,6 @@ function updateCommunityCarousel() {
     const levelBadge = featuredCard.querySelector('.card-level');
     levelBadge.textContent = getLevel(stats.totalPoints);
 
-    // Calculate and display level in top right
     const memberXP = calculateMemberXP(memberData, stats);
     const memberLevel = xpToLevel(memberXP);
     const prestige = memberData.prestige || 0;
@@ -467,7 +447,6 @@ function updateCommunityCarousel() {
 
     featuredCard.querySelector('.hof-name').textContent = memberData.name;
 
-    // Add or update token rank line
     let rankEl = featuredCard.querySelector('.card-token-rank');
     if (!rankEl) {
         rankEl = document.createElement('p');
@@ -619,13 +598,11 @@ async function loadSeasonLeaderboard(seasonId) {
 
         if (error) throw error;
 
-        // Aggregate points per wallet
         const totals = {};
         data.forEach(row => {
             totals[row.wallet_address] = (totals[row.wallet_address] || 0) + row.points;
         });
 
-        // Resolve wallet addresses to usernames
         const usernameMap = await resolveUsernames(Object.keys(totals));
 
         const sorted = Object.entries(totals)
@@ -657,13 +634,11 @@ async function loadAllTimeLeaderboard() {
 
         if (error) throw error;
 
-        // Aggregate all points across all seasons
         const totals = {};
         data.forEach(row => {
             totals[row.wallet_address] = (totals[row.wallet_address] || 0) + row.points;
         });
 
-        // Resolve wallet addresses to usernames
         const usernameMap = await resolveUsernames(Object.keys(totals));
 
         const sorted = Object.entries(totals)
