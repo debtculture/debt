@@ -401,10 +401,10 @@ function showNotification(text, type = 'level') {
         // Add countdown
         const countdownEl = document.createElement('p');
         countdownEl.style.cssText = 'color:#fff; font-size:1.2rem; margin-top:10px;';
-        countdownEl.textContent = 'Resuming in 5...';
+        countdownEl.textContent = 'Resuming in 4...';
         popup.appendChild(countdownEl);
 
-        let count = 5;
+        let count = 4;
         const countInterval = setInterval(() => {
             count--;
             if (count > 0) {
@@ -420,7 +420,7 @@ function showNotification(text, type = 'level') {
             if (gameRunning) {
                 gamePaused = false;
             }
-        }, 5000);
+        }, 4000);
     }
     // Pause type stays on screen until manually dismissed
 }
