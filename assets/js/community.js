@@ -168,22 +168,10 @@ function assignBadges() {
         const stats = memberStats[member.name];
         const badges = [];
 
-        // 1. Monthly Winner Badges - exclude current month
-        if (stats.monthlyWins.length > 0) {
-            const completedWins = stats.monthlyWins.filter(w =>
-                !(w.year === currentYear && new Date(`${w.month} 1, ${w.year}`).getMonth() === currentMonth)
-            );
-
-            if (completedWins.length > 0) {
-                const firstPlaces = completedWins.filter(w => w.place === 1);
-                const secondPlaces = completedWins.filter(w => w.place === 2);
-                const thirdPlaces = completedWins.filter(w => w.place === 3);
-
-                if (firstPlaces.length > 0) badges.push({ type: 'monthly-first', count: firstPlaces.length, months: firstPlaces });
-                if (secondPlaces.length > 0) badges.push({ type: 'monthly-second', count: secondPlaces.length, months: secondPlaces });
-                if (thirdPlaces.length > 0) badges.push({ type: 'monthly-third', count: thirdPlaces.length, months: thirdPlaces });
-            }
-        }
+        // 1. Season Badges (highest priority — shown first)
+        if (member.season1Gold === true) badges.push({ type: 'season-1-gold' });
+        if (member.season1Silver === true) badges.push({ type: 'season-1-silver' });
+        if (member.season1Bronze === true) badges.push({ type: 'season-1-bronze' });
 
         // 2. Special Badges
         if (member.whaleAlert === true) badges.push({ type: 'whale-alert' });
@@ -204,11 +192,6 @@ function assignBadges() {
         else if (stats.totalPoints >= 250) badges.push({ type: 'milestone-250' });
         else if (stats.totalPoints >= 100) badges.push({ type: 'milestone-100' });
         else if (stats.totalPoints >= 50) badges.push({ type: 'milestone-50' });
-
-        // 4. Season Badges
-        if (member.season1Gold === true) badges.push({ type: 'season-1-gold' });
-        if (member.season1Silver === true) badges.push({ type: 'season-1-silver' });
-        if (member.season1Bronze === true) badges.push({ type: 'season-1-bronze' });
 
         stats.badges = badges;
         stats.hasProfile = (member.walletAddress !== 'WALLET_ADDRESS_HERE');
