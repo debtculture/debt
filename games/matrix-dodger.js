@@ -387,15 +387,22 @@ function showNotification(text, type = 'level') {
     
     if (type === 'life-lost') {
         popup.classList.add('life-lost');
-        gamePaused = true;
 
-        // Don't show countdown if game is already over
-        if (!gameRunning) return;
+        // If no lives left, just show briefly and let endGame handle it
+        if (lives <= 0) {
+            setTimeout(() => {
+                popup.classList.remove('active', 'life-lost');
+            }, 1000);
+            return;
+        }
+
+        gamePaused = true;
 
         // Add countdown
         const countdownEl = document.createElement('p');
         countdownEl.style.cssText = 'color:#fff; font-size:1.2rem; margin-top:10px;';
         countdownEl.textContent = 'Resuming in 5...';
+        popup.appendChild(countdownEl);
 
         let count = 5;
         const countInterval = setInterval(() => {
@@ -664,7 +671,7 @@ function checkCollisions() {
                 }, 200);
                 
                 if (lives <= 0) {
-                    endGame();
+                    setTimeout(() => endGame(), 100);
                 }
                 
                 break;
