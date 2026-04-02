@@ -451,20 +451,16 @@ async function restoreWalletSession() {
         const savedWallet = localStorage.getItem('walletType');
         
         if (savedAddress && savedWallet) {
-            console.log('🔄 Attempting to restore wallet session:', savedWallet);
             
             // Wait for wallet provider to load (max 3 seconds)
             const provider = await waitForWalletProvider(savedWallet, 3000);
             
             if (provider) {
-                console.log('✅ Wallet provider found:', savedWallet);
                 
                 try {
                     // Attempt silent reconnection
                     await provider.connect({ onlyIfTrusted: true });
                     const publicKey = provider.publicKey?.toString();
-                    
-                    console.log('🔑 Public key after connect:', publicKey);
                     
                     if (publicKey && publicKey === savedAddress) {
                         currentWalletAddress = publicKey;
@@ -483,24 +479,14 @@ async function restoreWalletSession() {
                         provider.on('accountChanged', handleAccountChange);
                         provider.on('disconnect', () => disconnectWallet());
                         
-                        console.log('✅ Wallet session fully restored!');
                     } else {
-                        console.log('⚠️ Wallet address mismatch or no public key');
                         disconnectWallet();
                     }
                 } catch (connectError) {
-                    console.log('⚠️ Silent reconnect failed:', connectError.message);
                     // User probably revoked permission - clear session
                     disconnectWallet();
                 }
-            } else {
-                console.log('⚠️ Wallet provider not available after waiting');
-            }
-        } else {
-            console.log('ℹ️ No saved wallet session found');
-        }
     } catch (error) {
-        console.error('❌ Error restoring wallet session:', error);
         disconnectWallet();
     }
 }
