@@ -1,285 +1,1408 @@
 /* =============================================================================
-   MATRIX DODGER - Game Logic v1.7 (FIXED FREEZE BUG)
-   Fixed: Level up notification properly unpauses game
+   MATRIX DODGER — Game Engine v2.0
+   A premium, modern dodging game built on the $DEBT / "Don't Ever Believe Them" brand.
+   Vanilla JS · Canvas API · Web Audio API
    ============================================================================= */
 
-// =================================================================================
-// --- GAME CONFIGURATION ---
-// =================================================================================
+// =============================================================================
+// CONFIG — Single source of truth for all tuning values
+// =============================================================================
 
 const CONFIG = {
-    canvas: {
-        width: 800,
-        height: 600
-    },
+    canvas: { width: 800, height: 600 },
+
     player: {
-        width: 35,
-        height: 45,
+        width: 32,
+        height: 44,
+        speed: 360,            // px/sec
+        jumpVelocity: -700,    // px/sec (negative = up)
+        gravity: 2400,         // px/sec²
         color: '#ff5555',
-        speed: 6,
-        jumpPower: 13,
-        gravity: 0.6,
-        customImage: null,
-        imageObj: null
+        trailLength: 8,
+        invincibilityTime: 1.5 // seconds after hit
     },
-    fallingCode: {
-        charWidth: 25,
-        charHeight: 30,
-        fontSize: 24,
-        characters: ['0', '1'],
-        color: '#ff5555',
-        columnLengths: {
-            level1: [2, 4],
-            level3: [3, 6],
-            level5: [4, 8],
-            level7: [5, 10]
-        },
-        speedVariance: 1.5
+
+    code: {
+        charWidth: 22,
+        charHeight: 26,
+        fontSize: 20,
+        chars: '01$DEBT'.split(''),
+        glowColor: '#ff5555',
+        speedVariance: 0.25    // ±25% of base speed
     },
+
     difficulty: {
-        level1: { baseSpeed: 2, spawnRate: 100, minColumns: 1, maxColumns: 1 },
-        level2: { baseSpeed: 2.5, spawnRate: 90, minColumns: 1, maxColumns: 2 },
-        level3: { baseSpeed: 3, spawnRate: 85, minColumns: 1, maxColumns: 2 },
-        level4: { baseSpeed: 3.5, spawnRate: 75, minColumns: 2, maxColumns: 3 },
-        level5: { baseSpeed: 4, spawnRate: 70, minColumns: 2, maxColumns: 3 },
-        level6: { baseSpeed: 4.5, spawnRate: 65, minColumns: 2, maxColumns: 4 },
-        level7: { baseSpeed: 5, spawnRate: 60, minColumns: 2, maxColumns: 4 },
-        level8: { baseSpeed: 5.5, spawnRate: 55, minColumns: 3, maxColumns: 5 },
-        level9: { baseSpeed: 6, spawnRate: 50, minColumns: 3, maxColumns: 5 },
-        level10: { baseSpeed: 7, spawnRate: 45, minColumns: 3, maxColumns: 5 }
+        //         speed(px/s) spawnInterval(s) minCol maxCol diagonalChance
+        1:  { speed: 120, interval: 1.8,  minCol: 1, maxCol: 1, diagonal: 0    },
+        2:  { speed: 145, interval: 1.6,  minCol: 1, maxCol: 2, diagonal: 0    },
+        3:  { speed: 170, interval: 1.4,  minCol: 1, maxCol: 2, diagonal: 0    },
+        4:  { speed: 195, interval: 1.25, minCol: 1, maxCol: 3, diagonal: 0.1  },
+        5:  { speed: 220, interval: 1.1,  minCol: 2, maxCol: 3, diagonal: 0.15 },
+        6:  { speed: 250, interval: 1.0,  minCol: 2, maxCol: 3, diagonal: 0.2  },
+        7:  { speed: 280, interval: 0.9,  minCol: 2, maxCol: 4, diagonal: 0.25 },
+        8:  { speed: 310, interval: 0.8,  minCol: 2, maxCol: 4, diagonal: 0.3  },
+        9:  { speed: 345, interval: 0.72, minCol: 3, maxCol: 5, diagonal: 0.35 },
+        10: { speed: 380, interval: 0.65, minCol: 3, maxCol: 5, diagonal: 0.4  }
     },
-    levelThresholds: [0, 100, 250, 500, 1000, 2000, 3500, 5500, 8000, 11000] // Score needed for each level
+
+    // Score needed to reach each level (index = level - 1)
+    levelThresholds: [0, 100, 250, 500, 1000, 2000, 3500, 5500, 8000, 11000],
+
+    combo: {
+        tiers: [
+            { min: 0,  mult: 1 },
+            { min: 5,  mult: 2 },
+            { min: 15, mult: 3 },
+            { min: 30, mult: 5 }
+        ]
+    },
+
+    nearMiss: {
+        margin: 14,       // px — how close counts as near miss
+        bonusPoints: 5
+    },
+
+    heart: {
+        firstLevel: 3,
+        interval: 2,      // every N levels
+        speed: 130,        // px/sec
+        size: 24
+    },
+
+    particles: { max: 300 },
+
+    shake: {
+        hitIntensity: 8,
+        hitDuration: 0.3   // seconds
+    },
+
+    levelUp: {
+        slowDuration: 0.8, // seconds of slow-mo
+        slowScale: 0.3     // timescale during slow-mo
+    },
+
+    audio: { masterVolume: 0.25 }
 };
 
-// =================================================================================
-// --- CUSTOM SPRITE LOADER ---
-// =================================================================================
+// =============================================================================
+// AUDIO ENGINE — Procedural Web Audio API sound design
+// =============================================================================
 
-function loadCustomSprite(imageUrl) {
-    const img = new Image();
-    img.onload = () => {
-        CONFIG.player.imageObj = img;
-        CONFIG.player.customImage = imageUrl;
-        console.log('Custom sprite loaded successfully!');
-    };
-    img.onerror = () => {
-        console.error('Failed to load custom sprite, using default');
-        CONFIG.player.imageObj = null;
-    };
-    img.src = imageUrl;
-}
+const Audio = {
+    ctx: null,
+    enabled: true,
 
-// Uncomment and add your Cloudinary URL here:
-// loadCustomSprite('YOUR_CLOUDINARY_URL_HERE');
+    init() {
+        try {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) {
+            this.enabled = false;
+        }
+    },
 
-// =================================================================================
-// --- GAME STATE ---
-// =================================================================================
+    resume() {
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    },
 
-let canvas, ctx;
-let gameRunning = false;
-let gamePaused = false;
-let score = 0;
-let level = 1;
-let lives = 3;
-let highScore = 0;
-let hearts = []; // Falling heart powerups
+    tone(freq, duration, type, vol, delay = 0) {
+        if (!this.ctx || !this.enabled) return;
+        const t = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(vol * CONFIG.audio.masterVolume, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + duration + 0.01);
+    },
 
-let player = {
-    x: 0,
-    y: 0,
-    velocityY: 0,
-    isJumping: false,
-    isCrouching: false,
-    groundY: 0
+    noise(duration, vol) {
+        if (!this.ctx || !this.enabled) return;
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, sr * duration, sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) {
+            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+        }
+        const src = this.ctx.createBufferSource();
+        const gain = this.ctx.createGain();
+        src.buffer = buf;
+        gain.gain.value = vol * CONFIG.audio.masterVolume;
+        src.connect(gain).connect(this.ctx.destination);
+        src.start();
+    },
+
+    play(sound, state) {
+        if (!this.ctx || !this.enabled) return;
+        switch (sound) {
+            case 'nearMiss':
+                this.tone(900, 0.06, 'sine', 0.18);
+                this.tone(1400, 0.06, 'sine', 0.12, 0.02);
+                break;
+            case 'hit':
+                this.noise(0.15, 0.35);
+                this.tone(90, 0.25, 'square', 0.2);
+                break;
+            case 'levelUp':
+                this.tone(523, 0.12, 'sine', 0.18);
+                this.tone(659, 0.12, 'sine', 0.18, 0.1);
+                this.tone(784, 0.12, 'sine', 0.18, 0.2);
+                this.tone(1047, 0.25, 'sine', 0.22, 0.3);
+                break;
+            case 'heart':
+                this.tone(587, 0.15, 'sine', 0.2);
+                this.tone(784, 0.2, 'sine', 0.22, 0.1);
+                break;
+            case 'gameOver':
+                this.tone(440, 0.3, 'sawtooth', 0.12);
+                this.tone(349, 0.3, 'sawtooth', 0.12, 0.25);
+                this.tone(261, 0.5, 'sawtooth', 0.15, 0.5);
+                break;
+            case 'combo':
+                const freq = 660 + (state ? state.combo : 0) * 30;
+                this.tone(Math.min(freq, 1800), 0.05, 'sine', 0.12);
+                break;
+            case 'start':
+                this.tone(523, 0.08, 'sine', 0.15);
+                this.tone(659, 0.08, 'sine', 0.15, 0.08);
+                this.tone(784, 0.15, 'sine', 0.18, 0.16);
+                break;
+        }
+    }
 };
 
-let fallingObjects = [];
-let keys = {};
-let frameCount = 0;
-let nextHeartLevel = 3; // First heart at level 3
-let heartDroppedThisLevel = false;
-let heartDropFrame = 0; // Random frame when heart will drop
+// =============================================================================
+// PARTICLE SYSTEM — Lightweight pooled particles
+// =============================================================================
 
-let mobileControls = {
-    left: false,
-    right: false,
-    jump: false,
-    crouch: false
-};
+class Particles {
+    constructor(max) {
+        this.pool = [];
+        this.max = max;
+    }
 
-// =================================================================================
-// --- INITIALIZATION ---
-// =================================================================================
+    emit(x, y, count, cfg) {
+        for (let i = 0; i < count && this.pool.length < this.max; i++) {
+            const angle = cfg.angle != null
+                ? cfg.angle + (Math.random() - 0.5) * (cfg.spread || Math.PI)
+                : Math.random() * Math.PI * 2;
+            const speed = (cfg.speed || 100) * (0.5 + Math.random() * 0.5);
+            this.pool.push({
+                x, y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                life: 1,
+                decay: 1 / ((cfg.life || 0.6) * 60),
+                size: cfg.size || 3,
+                color: cfg.color || '#ff5555',
+                gravity: cfg.gravity || 0,
+                shape: cfg.shape || 'rect'     // 'rect' | 'circle'
+            });
+        }
+    }
 
-document.addEventListener('DOMContentLoaded', () => {
-    canvas = document.getElementById('gameCanvas');
-    ctx = canvas.getContext('2d');
-    
-    canvas.width = CONFIG.canvas.width;
-    canvas.height = CONFIG.canvas.height;
-    
-    highScore = parseInt(localStorage.getItem('matrixDodgerHighScore')) || 0;
-    
-    player.x = CONFIG.canvas.width / 2 - CONFIG.player.width / 2;
-    player.groundY = CONFIG.canvas.height - CONFIG.player.height - 20;
-    player.y = player.groundY;
-    
-    setupEventListeners();
-    
-    document.getElementById('startBtn').addEventListener('click', startGame);
-    document.getElementById('restartBtn').addEventListener('click', restartGame);
-    document.getElementById('pauseBtn').addEventListener('click', togglePause);
-    document.getElementById('pauseBtnMobile').addEventListener('click', togglePause);
-});
-
-// =================================================================================
-// --- EVENT LISTENERS ---
-// =================================================================================
-
-function setupEventListeners() {
-    document.addEventListener('keydown', (e) => {
-        if (e.key.toLowerCase() === 'p' || e.key === 'Escape') {
-            if (gameRunning) {
-                e.preventDefault();
-                togglePause();
+    update() {
+        for (let i = this.pool.length - 1; i >= 0; i--) {
+            const p = this.pool[i];
+            p.vy += p.gravity;
+            p.x += p.vx / 60;
+            p.y += p.vy / 60;
+            p.life -= p.decay;
+            if (p.life <= 0) {
+                // Swap-remove for performance
+                this.pool[i] = this.pool[this.pool.length - 1];
+                this.pool.pop();
             }
-            return;
         }
-        
-        if (gamePaused) return;
-        
-        keys[e.key.toLowerCase()] = true;
-        
-        if ((e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') && !player.isJumping && gameRunning) {
-            e.preventDefault();
-            player.isJumping = true;
-            player.velocityY = -CONFIG.player.jumpPower;
-        }
-        
-        if ((e.key === 'Shift' || e.key === 'ArrowDown' || e.key === 's') && gameRunning) {
-            player.isCrouching = true;
-        }
-    });
-    
-    document.addEventListener('keyup', (e) => {
-        keys[e.key.toLowerCase()] = false;
-        
-        if (e.key === 'Shift' || e.key === 'ArrowDown' || e.key === 's') {
-            player.isCrouching = false;
-        }
-    });
-    
-    const leftBtn = document.getElementById('leftBtn');
-    const rightBtn = document.getElementById('rightBtn');
-    const jumpBtn = document.getElementById('jumpBtn');
-    const crouchBtn = document.getElementById('crouchBtn');
-    
-    leftBtn.addEventListener('touchstart', (e) => { e.preventDefault(); mobileControls.left = true; });
-    rightBtn.addEventListener('touchstart', (e) => { e.preventDefault(); mobileControls.right = true; });
-    jumpBtn.addEventListener('touchstart', (e) => { 
-        e.preventDefault(); 
-        if (!player.isJumping && gameRunning && !gamePaused) {
-            player.isJumping = true;
-            player.velocityY = -CONFIG.player.jumpPower;
-        }
-    });
-    crouchBtn.addEventListener('touchstart', (e) => { e.preventDefault(); mobileControls.crouch = true; player.isCrouching = true; });
-    
-    leftBtn.addEventListener('touchend', (e) => { e.preventDefault(); mobileControls.left = false; });
-    rightBtn.addEventListener('touchend', (e) => { e.preventDefault(); mobileControls.right = false; });
-    crouchBtn.addEventListener('touchend', (e) => { e.preventDefault(); mobileControls.crouch = false; player.isCrouching = false; });
-    
-    leftBtn.addEventListener('mousedown', () => mobileControls.left = true);
-    leftBtn.addEventListener('mouseup', () => mobileControls.left = false);
-    rightBtn.addEventListener('mousedown', () => mobileControls.right = true);
-    rightBtn.addEventListener('mouseup', () => mobileControls.right = false);
-    jumpBtn.addEventListener('mousedown', () => {
-        if (!player.isJumping && gameRunning && !gamePaused) {
-            player.isJumping = true;
-            player.velocityY = -CONFIG.player.jumpPower;
-        }
-    });
-    crouchBtn.addEventListener('mousedown', () => { mobileControls.crouch = true; player.isCrouching = true; });
-    crouchBtn.addEventListener('mouseup', () => { mobileControls.crouch = false; player.isCrouching = false; });
-}
-
-// =================================================================================
-// --- GAME CONTROL ---
-// =================================================================================
-
-function startGame() {
-    document.getElementById('startScreen').style.display = 'none';
-    document.getElementById('pauseBtn').style.display = 'block';
-    document.getElementById('pauseBtnMobile').style.display = 'block';
-    gameRunning = true;
-    gamePaused = false;
-    score = 0;
-    level = 1;
-    lives = 3;
-    fallingObjects = [];
-    hearts = [];
-    nextHeartLevel = 3; // First heart at level 3
-    heartDroppedThisLevel = false;
-    heartDropFrame = 0;
-    frameCount = 0;
-    updatePauseButton();
-    updateUI();
-    gameLoop();
-}
-
-function restartGame() {
-    document.getElementById('gameOverScreen').classList.remove('active');
-    startGame();
-}
-
-function togglePause() {
-    if (!gameRunning) return;
-    
-    gamePaused = !gamePaused;
-    updatePauseButton();
-    
-    if (gamePaused) {
-        showNotification('PAUSED\nPress P or ⏸ to Resume', 'pause');
-    } else {
-        document.getElementById('notificationPopup').classList.remove('active');
     }
-}
 
-function updatePauseButton() {
-    const pauseBtn = document.getElementById('pauseBtn');
-    const pauseBtnMobile = document.getElementById('pauseBtnMobile');
-    const text = gamePaused ? '▶ RESUME' : '⏸ PAUSE';
-    pauseBtn.textContent = text;
-    pauseBtnMobile.textContent = text;
-}
-
-function endGame() {
-    gameRunning = false;
-    document.getElementById('pauseBtn').style.display = 'none';
-    document.getElementById('pauseBtnMobile').style.display = 'none';
-    
-    if (score > highScore) {
-        highScore = score;
-        localStorage.setItem('matrixDodgerHighScore', highScore);
-        document.getElementById('highScoreNotice').textContent = `🏆 NEW HIGH SCORE! 🏆`;
-        document.getElementById('highScoreNotice').classList.add('active');
-    } else {
-        document.getElementById('highScoreNotice').classList.remove('active');
+    draw(ctx) {
+        for (let i = 0; i < this.pool.length; i++) {
+            const p = this.pool[i];
+            const a = Math.max(0, p.life);
+            const s = p.size * a;
+            ctx.globalAlpha = a * 0.9;
+            ctx.fillStyle = p.color;
+            if (p.shape === 'circle') {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+            }
+        }
+        ctx.globalAlpha = 1;
     }
-    
-    document.getElementById('finalScore').textContent = score;
-    document.getElementById('finalLevel').textContent = level;
-    document.getElementById('gameOverScreen').classList.add('active');
-    
-    // Setup gated score submission UI
-    setupScoreSubmissionUI();
+
+    clear() { this.pool.length = 0; }
 }
 
-async function setupScoreSubmissionUI() {
+// =============================================================================
+// INPUT MANAGER — Unified keyboard + touch handling
+// =============================================================================
+
+const Input = {
+    keys: {},
+    touch: { left: false, right: false, jump: false, crouch: false },
+    isMobile: false,
+
+    get left()   { return this.keys['arrowleft'] || this.keys['a'] || this.touch.left; },
+    get right()  { return this.keys['arrowright'] || this.keys['d'] || this.touch.right; },
+    get crouch() { return this.keys['shift'] || this.keys['arrowdown'] || this.keys['s'] || this.touch.crouch; },
+
+    init() {
+        this.isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+        // Keyboard
+        document.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            if (key === 'p' || key === 'escape') {
+                e.preventDefault();
+                if (Game.state.running) Game.togglePause();
+                return;
+            }
+            if (Game.state.paused) return;
+            this.keys[key] = true;
+            if ((key === ' ' || key === 'arrowup' || key === 'w') && Game.state.running) {
+                e.preventDefault();
+                Game.tryJump();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            this.keys[e.key.toLowerCase()] = false;
+        });
+
+        // Touch buttons
+        this._bindTouch('leftBtn',   'left');
+        this._bindTouch('rightBtn',  'right');
+        this._bindTouch('crouchBtn', 'crouch');
+
+        // Jump button (fires once per press, not continuous)
+        const jumpBtn = document.getElementById('jumpBtn');
+        if (jumpBtn) {
+            const jumpHandler = (e) => {
+                e.preventDefault();
+                if (Game.state.running && !Game.state.paused) Game.tryJump();
+            };
+            jumpBtn.addEventListener('touchstart', jumpHandler, { passive: false });
+            jumpBtn.addEventListener('mousedown', jumpHandler);
+        }
+    },
+
+    _bindTouch(id, prop) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const on  = (e) => { e.preventDefault(); this.touch[prop] = true; };
+        const off = (e) => { e.preventDefault(); this.touch[prop] = false; };
+        el.addEventListener('touchstart',  on,  { passive: false });
+        el.addEventListener('touchend',    off, { passive: false });
+        el.addEventListener('touchcancel', off, { passive: false });
+        el.addEventListener('mousedown', on);
+        el.addEventListener('mouseup',   off);
+        el.addEventListener('mouseleave', off);
+    },
+
+    reset() {
+        this.keys = {};
+        this.touch = { left: false, right: false, jump: false, crouch: false };
+    }
+};
+
+// =============================================================================
+// BACKGROUND RAIN — Subtle in-canvas matrix ambiance
+// =============================================================================
+
+const BgRain = {
+    columns: [],
+    COLUMN_GAP: 16,
+
+    init(canvasWidth, canvasHeight) {
+        this.columns = [];
+        const count = Math.floor(canvasWidth / this.COLUMN_GAP);
+        for (let i = 0; i < count; i++) {
+            this.columns.push({
+                x: i * this.COLUMN_GAP,
+                y: Math.random() * canvasHeight,
+                speed: 30 + Math.random() * 70,
+                length: 4 + Math.floor(Math.random() * 12),
+                opacity: 0.025 + Math.random() * 0.045,
+                chars: []
+            });
+            // Pre-generate chars
+            const col = this.columns[i];
+            for (let j = 0; j < col.length; j++) {
+                col.chars.push(CONFIG.code.chars[Math.floor(Math.random() * CONFIG.code.chars.length)]);
+            }
+        }
+    },
+
+    update(canvasHeight) {
+        for (const col of this.columns) {
+            col.y += col.speed / 60;
+            if (col.y > canvasHeight + col.length * 14) {
+                col.y = -col.length * 14;
+                // Re-randomize
+                for (let j = 0; j < col.chars.length; j++) {
+                    col.chars[j] = CONFIG.code.chars[Math.floor(Math.random() * CONFIG.code.chars.length)];
+                }
+            }
+        }
+    },
+
+    draw(ctx) {
+        ctx.font = '12px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (const col of this.columns) {
+            for (let j = 0; j < col.chars.length; j++) {
+                const cy = col.y + j * 14;
+                const brightness = (j + 1) / col.chars.length;
+                ctx.globalAlpha = col.opacity * brightness;
+                ctx.fillStyle = '#ff5555';
+                ctx.fillText(col.chars[j], col.x, cy);
+            }
+        }
+        ctx.globalAlpha = 1;
+    }
+};
+
+// =============================================================================
+// MAIN GAME OBJECT
+// =============================================================================
+
+const Game = {
+    canvas: null,
+    ctx: null,
+    particles: new Particles(CONFIG.particles.max),
+
+    // --- State ---
+    state: {
+        running: false,
+        paused: false,
+        score: 0,
+        displayScore: 0,
+        level: 1,
+        lives: 3,
+        combo: 0,
+        multiplier: 1,
+        highScore: 0,
+        ticks: 0,               // physics ticks (at 60/sec)
+        invincibility: 0,       // seconds remaining
+        slowMotion: 0,          // seconds remaining
+        timeScale: 1,
+        spawnTimer: 0,
+        heartSpawnTimer: 0,
+        heartReady: false,
+        nextHeartLevel: CONFIG.heart.firstLevel,
+        levelUpDisplay: 0,      // seconds remaining for level-up text
+        nearMissFlash: 0,
+        comboDisplay: 0
+    },
+
+    // --- Screen shake ---
+    shake: { timer: 0, duration: 0, intensity: 0, x: 0, y: 0 },
+
+    // --- Player ---
+    player: {
+        x: 0, y: 0,
+        velocityY: 0,
+        isJumping: false,
+        isCrouching: false,
+        trail: []
+    },
+
+    // --- Entities ---
+    fallingObjects: [],
+    hearts: [],
+
+    // --- HUD animation ---
+    hud: {
+        scoreFlash: 0,
+        livesFlash: 0,
+        comboScale: 1
+    },
+
+    // --- Level-up ring effect ---
+    levelRing: { active: false, radius: 0, alpha: 0 },
+
+    // ==========================================================================
+    // INITIALIZATION
+    // ==========================================================================
+
+    init() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.canvas.width = CONFIG.canvas.width;
+        this.canvas.height = CONFIG.canvas.height;
+
+        this.state.highScore = parseInt(localStorage.getItem('matrixDodgerHighScore')) || 0;
+
+        // Init systems
+        Audio.init();
+        Input.init();
+        BgRain.init(CONFIG.canvas.width, CONFIG.canvas.height);
+
+        // Reset player position
+        this.player.x = CONFIG.canvas.width / 2 - CONFIG.player.width / 2;
+        this.player.y = this._groundY();
+
+        // Button bindings
+        document.getElementById('startBtn').addEventListener('click', () => this.start());
+        document.getElementById('restartBtn').addEventListener('click', () => this.restart());
+        document.getElementById('pauseBtn').addEventListener('click', () => this.togglePause());
+        document.getElementById('pauseBtnMobile').addEventListener('click', () => this.togglePause());
+
+        // Handle resize
+        window.addEventListener('resize', () => this._resizeDisplay());
+        this._resizeDisplay();
+
+        // Start render loop (always runs for background animation)
+        this._renderLoop();
+    },
+
+    _groundY() {
+        return CONFIG.canvas.height - CONFIG.player.height - 16;
+    },
+
+    _resizeDisplay() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const ratio = CONFIG.canvas.width / CONFIG.canvas.height;
+
+        if (vw <= 768) {
+            const maxW = vw - 16;
+            const maxH = vh * 0.52;
+            let dw = maxW;
+            let dh = dw / ratio;
+            if (dh > maxH) { dh = maxH; dw = dh * ratio; }
+            this.canvas.style.width = dw + 'px';
+            this.canvas.style.height = dh + 'px';
+        } else {
+            this.canvas.style.width = '';
+            this.canvas.style.height = '';
+        }
+    },
+
+    // ==========================================================================
+    // GAME CONTROL
+    // ==========================================================================
+
+    start() {
+        document.getElementById('startScreen').style.display = 'none';
+        document.getElementById('pauseBtn').style.display = 'block';
+
+        Audio.resume();
+        Audio.play('start');
+
+        this.state.running = true;
+        this.state.paused = false;
+        this.state.score = 0;
+        this.state.displayScore = 0;
+        this.state.level = 1;
+        this.state.lives = 3;
+        this.state.combo = 0;
+        this.state.multiplier = 1;
+        this.state.ticks = 0;
+        this.state.invincibility = 0;
+        this.state.slowMotion = 0;
+        this.state.timeScale = 1;
+        this.state.spawnTimer = 0;
+        this.state.heartReady = false;
+        this.state.heartSpawnTimer = 0;
+        this.state.nextHeartLevel = CONFIG.heart.firstLevel;
+        this.state.levelUpDisplay = 0;
+        this.state.nearMissFlash = 0;
+        this.state.comboDisplay = 0;
+
+        this.fallingObjects = [];
+        this.hearts = [];
+        this.particles.clear();
+
+        this.player.x = CONFIG.canvas.width / 2 - CONFIG.player.width / 2;
+        this.player.y = this._groundY();
+        this.player.velocityY = 0;
+        this.player.isJumping = false;
+        this.player.isCrouching = false;
+        this.player.trail = [];
+
+        this.shake = { timer: 0, duration: 0, intensity: 0, x: 0, y: 0 };
+        this.levelRing = { active: false, radius: 0, alpha: 0 };
+
+        Input.reset();
+        this._updateUI();
+        this._updatePauseButton();
+
+        // Start fixed-step update loop
+        if (!this._loopRunning) this._startLoop();
+    },
+
+    restart() {
+        document.getElementById('gameOverScreen').classList.remove('active');
+        this.start();
+    },
+
+    togglePause() {
+        if (!this.state.running) return;
+        this.state.paused = !this.state.paused;
+        this._updatePauseButton();
+    },
+
+    _updatePauseButton() {
+        const text = this.state.paused ? '▶ RESUME' : '⏸ PAUSE';
+        const btn = document.getElementById('pauseBtn');
+        const btnM = document.getElementById('pauseBtnMobile');
+        if (btn) btn.textContent = text;
+        if (btnM) btnM.textContent = text;
+    },
+
+    tryJump() {
+        if (this.player.isJumping || !this.state.running || this.state.paused) return;
+        this.player.isJumping = true;
+        this.player.velocityY = CONFIG.player.jumpVelocity;
+    },
+
+    endGame() {
+        this.state.running = false;
+        document.getElementById('pauseBtn').style.display = 'none';
+        Audio.play('gameOver');
+
+        // Screen flash
+        this._flashCanvas('#ff0000', 0.4);
+
+        if (this.state.score > this.state.highScore) {
+            this.state.highScore = this.state.score;
+            localStorage.setItem('matrixDodgerHighScore', this.state.highScore);
+            document.getElementById('highScoreNotice').textContent = '🏆 NEW HIGH SCORE! 🏆';
+            document.getElementById('highScoreNotice').classList.add('active');
+        } else {
+            document.getElementById('highScoreNotice').classList.remove('active');
+        }
+
+        document.getElementById('finalScore').textContent = this.state.score;
+        document.getElementById('finalLevel').textContent = this.state.level;
+
+        // Brief delay so the player sees the final moment
+        setTimeout(() => {
+            document.getElementById('gameOverScreen').classList.add('active');
+            setupScoreSubmissionUI(this.state.score);
+        }, 600);
+    },
+
+    // ==========================================================================
+    // FIXED-STEP UPDATE LOOP (60 updates/sec, decoupled from render)
+    // ==========================================================================
+
+    _loopRunning: false,
+    _lastTime: 0,
+    _accumulator: 0,
+
+    _startLoop() {
+        this._loopRunning = true;
+        this._lastTime = performance.now();
+        this._accumulator = 0;
+    },
+
+    _renderLoop(now) {
+        requestAnimationFrame((t) => this._renderLoop(t));
+
+        if (!now) return;
+
+        // --- Fixed-step updates ---
+        if (this.state.running && !this.state.paused) {
+            let dt = (now - this._lastTime) / 1000;
+            if (dt > 0.25) dt = 0.25; // Prevent spiral of death
+            this._accumulator += dt;
+
+            const STEP = 1 / 60;
+            const effStep = STEP * this.state.timeScale;
+
+            while (this._accumulator >= STEP) {
+                this._update(effStep);
+                this._accumulator -= STEP;
+                this.state.ticks++;
+            }
+        }
+        this._lastTime = now;
+
+        // Always update background rain and particles for visual continuity
+        BgRain.update(CONFIG.canvas.height);
+        if (!this.state.paused) this.particles.update();
+
+        // --- Render ---
+        this._render();
+    },
+
+    // ==========================================================================
+    // UPDATE (called at fixed 60/sec)
+    // ==========================================================================
+
+    _update(dt) {
+        this._updatePlayer(dt);
+        this._updateFallingObjects(dt);
+        this._updateHearts(dt);
+        this._spawnFallingObjects(dt);
+        this._spawnHeart(dt);
+        this._checkCollisions();
+        this._checkHeartCollection();
+        this._updateShake(dt);
+        this._updateTimers(dt);
+        this._updateHUD(dt);
+        this._updateUI();
+    },
+
+    // --- Player ---
+    _updatePlayer(dt) {
+        const p = this.player;
+        const spd = CONFIG.player.speed * dt;
+
+        if (Input.left)  p.x -= spd;
+        if (Input.right) p.x += spd;
+
+        // Clamp to canvas
+        if (p.x < 0) p.x = 0;
+        if (p.x > CONFIG.canvas.width - CONFIG.player.width) {
+            p.x = CONFIG.canvas.width - CONFIG.player.width;
+        }
+
+        // Crouching (can be used mid-air to shrink hitbox)
+        p.isCrouching = Input.crouch;
+
+        // Jumping / Gravity
+        if (p.isJumping) {
+            p.velocityY += CONFIG.player.gravity * dt;
+            p.y += p.velocityY * dt;
+
+            if (p.y >= this._groundY()) {
+                p.y = this._groundY();
+                p.velocityY = 0;
+                p.isJumping = false;
+            }
+        }
+
+        // Trail
+        p.trail.unshift({ x: p.x, y: p.y, crouch: p.isCrouching });
+        if (p.trail.length > CONFIG.player.trailLength) p.trail.pop();
+    },
+
+    // --- Falling Objects ---
+    _getDifficulty() {
+        const lvl = Math.min(this.state.level, 10);
+        const d = CONFIG.difficulty[lvl];
+        // Smooth scaling past level 10
+        if (this.state.level > 10) {
+            const extra = this.state.level - 10;
+            return {
+                speed: d.speed + extra * 20,
+                interval: Math.max(0.3, d.interval - extra * 0.03),
+                minCol: d.minCol,
+                maxCol: Math.min(6, d.maxCol + Math.floor(extra / 3)),
+                diagonal: Math.min(0.6, d.diagonal + extra * 0.02)
+            };
+        }
+        return { ...d };
+    },
+
+    _getColumnLength() {
+        const lvl = this.state.level;
+        if (lvl >= 7) return 4 + Math.floor(Math.random() * 6);
+        if (lvl >= 5) return 3 + Math.floor(Math.random() * 5);
+        if (lvl >= 3) return 2 + Math.floor(Math.random() * 4);
+        return 2 + Math.floor(Math.random() * 3);
+    },
+
+    _spawnFallingObjects(dt) {
+        const diff = this._getDifficulty();
+        this.state.spawnTimer -= dt;
+        if (this.state.spawnTimer > 0) return;
+
+        this.state.spawnTimer = diff.interval * (0.8 + Math.random() * 0.4);
+
+        const numCols = diff.minCol + Math.floor(Math.random() * (diff.maxCol - diff.minCol + 1));
+        const sectionW = CONFIG.canvas.width / numCols;
+
+        for (let i = 0; i < numCols; i++) {
+            const len = this._getColumnLength();
+            const chars = [];
+            for (let j = 0; j < len; j++) {
+                chars.push(CONFIG.code.chars[Math.floor(Math.random() * CONFIG.code.chars.length)]);
+            }
+
+            const sx = i * sectionW;
+            const ex = (i + 1) * sectionW - CONFIG.code.charWidth;
+            const x = sx + Math.random() * Math.max(0, ex - sx);
+
+            // Diagonal movement
+            let vx = 0;
+            if (Math.random() < diff.diagonal) {
+                vx = (Math.random() < 0.5 ? -1 : 1) * (40 + Math.random() * 60);
+            }
+
+            const speedVar = 1 + (Math.random() - 0.5) * CONFIG.code.speedVariance * 2;
+
+            this.fallingObjects.push({
+                x,
+                y: -len * CONFIG.code.charHeight,
+                vx,
+                vy: diff.speed * speedVar,
+                chars,
+                nearMissed: false,
+                passedPlayer: false
+            });
+        }
+    },
+
+    _updateFallingObjects(dt) {
+        let leveledUp = false;
+        let newLevel = this.state.level;
+
+        for (let i = this.fallingObjects.length - 1; i >= 0; i--) {
+            const obj = this.fallingObjects[i];
+            obj.x += obj.vx * dt;
+            obj.y += obj.vy * dt;
+
+            // Bounce off walls for diagonal objects
+            if (obj.vx !== 0) {
+                if (obj.x < 0) { obj.x = 0; obj.vx *= -1; }
+                if (obj.x > CONFIG.canvas.width - CONFIG.code.charWidth) {
+                    obj.x = CONFIG.canvas.width - CONFIG.code.charWidth;
+                    obj.vx *= -1;
+                }
+            }
+
+            // Cycle random chars occasionally
+            if (Math.random() < 0.02) {
+                const ci = Math.floor(Math.random() * obj.chars.length);
+                obj.chars[ci] = CONFIG.code.chars[Math.floor(Math.random() * CONFIG.code.chars.length)];
+            }
+
+            // Near-miss check (when object passes player level)
+            if (!obj.nearMissed && !obj.passedPlayer) {
+                const objBottom = obj.y + obj.chars.length * CONFIG.code.charHeight;
+                const playerTop = this._playerY();
+                if (objBottom > playerTop) {
+                    obj.passedPlayer = true;
+                    // Will be evaluated in collision check
+                }
+            }
+
+            // Off-screen — award points
+            if (obj.y > CONFIG.canvas.height) {
+                const pts = obj.chars.length * this.state.multiplier;
+                this.state.score += pts;
+                this.state.combo++;
+                this._updateMultiplier();
+
+                // Splash particles at bottom
+                this.particles.emit(
+                    obj.x + CONFIG.code.charWidth / 2,
+                    CONFIG.canvas.height,
+                    3,
+                    { color: '#ff555580', speed: 40, life: 0.3, size: 2, angle: -Math.PI / 2, spread: Math.PI / 3 }
+                );
+
+                // Swap-remove
+                this.fallingObjects[i] = this.fallingObjects[this.fallingObjects.length - 1];
+                this.fallingObjects.pop();
+
+                // Check level
+                const nl = this._getLevelFromScore(this.state.score);
+                if (nl > newLevel) { newLevel = nl; leveledUp = true; }
+                continue;
+            }
+        }
+
+        if (leveledUp) {
+            this.state.level = newLevel;
+            this.fallingObjects = [];
+            this._onLevelUp();
+        }
+    },
+
+    _getLevelFromScore(s) {
+        const t = CONFIG.levelThresholds;
+        for (let i = t.length - 1; i >= 0; i--) {
+            if (s >= t[i]) return i + 1;
+        }
+        return 1;
+    },
+
+    _updateMultiplier() {
+        const tiers = CONFIG.combo.tiers;
+        let mult = 1;
+        for (const tier of tiers) {
+            if (this.state.combo >= tier.min) mult = tier.mult;
+        }
+        if (mult > this.state.multiplier) {
+            this.state.comboDisplay = 1.5;
+            Audio.play('combo', this.state);
+        }
+        this.state.multiplier = mult;
+    },
+
+    // --- Level Up ---
+    _onLevelUp() {
+        Audio.play('levelUp');
+        this.state.levelUpDisplay = 1.8;
+
+        // Slow-motion effect
+        this.state.slowMotion = CONFIG.levelUp.slowDuration;
+        this.state.timeScale = CONFIG.levelUp.slowScale;
+
+        // Ring effect
+        this.levelRing = { active: true, radius: 0, alpha: 1 };
+
+        // Burst particles
+        const cx = CONFIG.canvas.width / 2;
+        const cy = CONFIG.canvas.height / 2;
+        this.particles.emit(cx, cy, 40, {
+            color: '#ffcc00',
+            speed: 200,
+            life: 1.0,
+            size: 4,
+            shape: 'circle'
+        });
+
+        // Heart readiness
+        if (this.state.level === this.state.nextHeartLevel) {
+            this.state.heartReady = true;
+            this.state.heartSpawnTimer = 2 + Math.random() * 4;
+        }
+    },
+
+    // --- Hearts ---
+    _spawnHeart(dt) {
+        if (!this.state.heartReady) return;
+        this.state.heartSpawnTimer -= dt;
+        if (this.state.heartSpawnTimer > 0) return;
+
+        const x = 30 + Math.random() * (CONFIG.canvas.width - 60);
+        this.hearts.push({
+            x, y: -30,
+            speed: CONFIG.heart.speed,
+            size: CONFIG.heart.size,
+            pulse: 0
+        });
+        this.state.heartReady = false;
+        this.state.nextHeartLevel += CONFIG.heart.interval;
+    },
+
+    _updateHearts(dt) {
+        for (let i = this.hearts.length - 1; i >= 0; i--) {
+            const h = this.hearts[i];
+            h.y += h.speed * dt;
+            h.pulse += 0.1;
+            if (h.y > CONFIG.canvas.height + 40) {
+                this.hearts.splice(i, 1);
+            }
+        }
+    },
+
+    _checkHeartCollection() {
+        const pH = this._playerHeight();
+        const pY = this._playerY();
+
+        for (let i = this.hearts.length - 1; i >= 0; i--) {
+            const h = this.hearts[i];
+            if (
+                this.player.x < h.x + h.size &&
+                this.player.x + CONFIG.player.width > h.x - h.size &&
+                pY < h.y + h.size &&
+                pY + pH > h.y - h.size
+            ) {
+                this.hearts.splice(i, 1);
+                if (this.state.lives < 5) {
+                    this.state.lives++;
+                    Audio.play('heart');
+                    this.hud.livesFlash = 0.5;
+
+                    // Healing particles
+                    this.particles.emit(
+                        this.player.x + CONFIG.player.width / 2,
+                        pY + pH / 2,
+                        20,
+                        { color: '#ff6b9d', speed: 100, life: 0.7, size: 3, shape: 'circle' }
+                    );
+                }
+            }
+        }
+    },
+
+    // --- Collisions & Near Miss ---
+    _playerY() {
+        return this.player.isCrouching
+            ? this.player.y + CONFIG.player.height / 2
+            : this.player.y;
+    },
+
+    _playerHeight() {
+        return this.player.isCrouching ? CONFIG.player.height / 2 : CONFIG.player.height;
+    },
+
+    _checkCollisions() {
+        if (this.state.invincibility > 0) return;
+
+        const pY = this._playerY();
+        const pH = this._playerHeight();
+        const pX = this.player.x;
+        const pW = CONFIG.player.width;
+        const cW = CONFIG.code.charWidth;
+        const cH = CONFIG.code.charHeight;
+        const nm = CONFIG.nearMiss.margin;
+
+        for (let i = this.fallingObjects.length - 1; i >= 0; i--) {
+            const obj = this.fallingObjects[i];
+            let hit = false;
+            let nearMiss = false;
+
+            for (let j = 0; j < obj.chars.length; j++) {
+                const cy = obj.y + j * cH;
+
+                // Actual collision (tight hitbox — 80% of visual size)
+                const insetX = pW * 0.1;
+                const insetY = pH * 0.1;
+                if (
+                    pX + insetX < obj.x + cW &&
+                    pX + pW - insetX > obj.x &&
+                    pY + insetY < cy + cH &&
+                    pY + pH - insetY > cy
+                ) {
+                    hit = true;
+                    break;
+                }
+
+                // Near miss (expanded hitbox)
+                if (!obj.nearMissed &&
+                    pX - nm < obj.x + cW &&
+                    pX + pW + nm > obj.x &&
+                    pY - nm < cy + cH &&
+                    pY + pH + nm > cy
+                ) {
+                    nearMiss = true;
+                }
+            }
+
+            if (hit) {
+                this._onHit(i);
+                return; // Process one hit per frame
+            }
+
+            if (nearMiss && !obj.nearMissed) {
+                obj.nearMissed = true;
+                this._onNearMiss(obj);
+            }
+        }
+    },
+
+    _onHit(objIndex) {
+        // Remove the object
+        this.fallingObjects.splice(objIndex, 1);
+
+        this.state.lives--;
+        this.state.combo = 0;
+        this.state.multiplier = 1;
+        this.state.invincibility = CONFIG.player.invincibilityTime;
+        this.hud.livesFlash = 0.5;
+
+        Audio.play('hit');
+        this._triggerShake(CONFIG.shake.hitIntensity, CONFIG.shake.hitDuration);
+        this._flashCanvas('#ff0000', 0.3);
+
+        // Explosion particles
+        this.particles.emit(
+            this.player.x + CONFIG.player.width / 2,
+            this._playerY() + this._playerHeight() / 2,
+            25,
+            { color: '#ff3333', speed: 180, life: 0.5, size: 4 }
+        );
+
+        if (this.state.lives <= 0) {
+            // Brief delay before game over
+            setTimeout(() => this.endGame(), 400);
+        }
+    },
+
+    _onNearMiss(obj) {
+        const bonus = CONFIG.nearMiss.bonusPoints * this.state.multiplier;
+        this.state.score += bonus;
+        this.state.nearMissFlash = 0.6;
+
+        Audio.play('nearMiss');
+
+        // Spark particles
+        const cx = this.player.x + CONFIG.player.width / 2;
+        const cy = this._playerY();
+        this.particles.emit(cx, cy, 8, {
+            color: '#ffdd44',
+            speed: 120,
+            life: 0.4,
+            size: 2,
+            shape: 'circle'
+        });
+    },
+
+    // --- Screen Shake ---
+    _triggerShake(intensity, duration) {
+        this.shake.intensity = intensity;
+        this.shake.duration = duration;
+        this.shake.timer = duration;
+    },
+
+    _updateShake(dt) {
+        if (this.shake.timer > 0) {
+            this.shake.timer -= dt / this.state.timeScale; // Shake in real-time even during slow-mo
+            const progress = this.shake.timer / this.shake.duration;
+            const ci = this.shake.intensity * progress;
+            this.shake.x = (Math.random() - 0.5) * ci * 2;
+            this.shake.y = (Math.random() - 0.5) * ci * 2;
+        } else {
+            this.shake.x = 0;
+            this.shake.y = 0;
+        }
+    },
+
+    // --- Timers ---
+    _updateTimers(dt) {
+        // Invincibility
+        if (this.state.invincibility > 0) {
+            this.state.invincibility -= dt / this.state.timeScale;
+        }
+
+        // Slow motion
+        if (this.state.slowMotion > 0) {
+            this.state.slowMotion -= 1 / 60; // Real-time, not game-time
+            if (this.state.slowMotion <= 0) {
+                this.state.slowMotion = 0;
+                this.state.timeScale = 1;
+            }
+        }
+
+        // Level up display
+        if (this.state.levelUpDisplay > 0) {
+            this.state.levelUpDisplay -= 1 / 60;
+        }
+
+        // Near miss flash
+        if (this.state.nearMissFlash > 0) {
+            this.state.nearMissFlash -= 1 / 60;
+        }
+
+        // Combo display
+        if (this.state.comboDisplay > 0) {
+            this.state.comboDisplay -= 1 / 60;
+        }
+
+        // Level ring
+        if (this.levelRing.active) {
+            this.levelRing.radius += 6;
+            this.levelRing.alpha -= 0.015;
+            if (this.levelRing.alpha <= 0) this.levelRing.active = false;
+        }
+    },
+
+    // --- HUD ---
+    _updateHUD(dt) {
+        // Smooth score counter
+        if (this.state.displayScore < this.state.score) {
+            const diff = this.state.score - this.state.displayScore;
+            this.state.displayScore += Math.ceil(diff * 0.15);
+        }
+
+        if (this.hud.livesFlash > 0) this.hud.livesFlash -= 1 / 60;
+    },
+
+    _updateUI() {
+        document.getElementById('score').textContent = this.state.displayScore;
+        document.getElementById('level').textContent = this.state.level;
+
+        const heartStr = '❤️'.repeat(this.state.lives);
+        document.getElementById('lives').textContent = heartStr || '💀';
+    },
+
+    // ==========================================================================
+    // RENDERING
+    // ==========================================================================
+
+    _flashAlpha: 0,
+    _flashColor: '#ff0000',
+
+    _flashCanvas(color, alpha) {
+        this._flashColor = color;
+        this._flashAlpha = alpha;
+    },
+
+    _render() {
+        const ctx = this.ctx;
+        const W = CONFIG.canvas.width;
+        const H = CONFIG.canvas.height;
+
+        // Clear
+        ctx.fillStyle = '#050508';
+        ctx.fillRect(0, 0, W, H);
+
+        // Background rain
+        BgRain.draw(ctx);
+
+        // Apply screen shake
+        ctx.save();
+        ctx.translate(this.shake.x, this.shake.y);
+
+        // Falling objects
+        this._drawFallingObjects(ctx);
+
+        // Hearts
+        this._drawHearts(ctx);
+
+        // Player
+        this._drawPlayer(ctx);
+
+        // Particles
+        this.particles.draw(ctx);
+
+        // Level ring
+        if (this.levelRing.active) {
+            ctx.strokeStyle = `rgba(255, 204, 0, ${this.levelRing.alpha})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(W / 2, H / 2, this.levelRing.radius, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        ctx.restore(); // End shake transform
+
+        // --- Overlay effects (not affected by shake) ---
+
+        // Screen flash
+        if (this._flashAlpha > 0) {
+            ctx.fillStyle = this._flashColor;
+            ctx.globalAlpha = this._flashAlpha;
+            ctx.fillRect(0, 0, W, H);
+            ctx.globalAlpha = 1;
+            this._flashAlpha *= 0.88;
+            if (this._flashAlpha < 0.01) this._flashAlpha = 0;
+        }
+
+        // On-canvas HUD overlays
+        this._drawHUDOverlays(ctx);
+
+        // Pause overlay
+        if (this.state.paused && this.state.running) {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 48px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('PAUSED', W / 2, H / 2 - 20);
+            ctx.font = '18px "Inter", sans-serif';
+            ctx.fillStyle = '#aaa';
+            ctx.fillText('Press P or tap Resume', W / 2, H / 2 + 25);
+        }
+    },
+
+    // --- Draw Player ---
+    _drawPlayer(ctx) {
+        const p = this.player;
+        const pH = this._playerHeight();
+        const pY = this._playerY();
+        const cx = p.x + CONFIG.player.width / 2;
+        const cy = pY + pH / 2;
+        const halfW = CONFIG.player.width / 2;
+        const halfH = pH / 2;
+
+        // Blinking during invincibility
+        if (this.state.invincibility > 0) {
+            if (Math.floor(this.state.ticks / 4) % 2 === 0) return;
+        }
+
+        // Trail
+        for (let i = 0; i < p.trail.length; i++) {
+            const t = p.trail[i];
+            const tH = t.crouch ? CONFIG.player.height / 2 : CONFIG.player.height;
+            const tY = t.crouch ? t.y + CONFIG.player.height / 2 : t.y;
+            const tcx = t.x + CONFIG.player.width / 2;
+            const tcy = tY + tH / 2;
+            const a = (1 - i / p.trail.length) * 0.12;
+
+            ctx.globalAlpha = a;
+            ctx.fillStyle = CONFIG.player.color;
+            this._drawDiamond(ctx, tcx, tcy, halfW * 0.9, tH / 2 * 0.9);
+        }
+        ctx.globalAlpha = 1;
+
+        // Glow
+        const pulse = 0.6 + Math.sin(this.state.ticks * 0.08) * 0.4;
+        const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, pH * 0.9);
+        glow.addColorStop(0, `rgba(255, 85, 85, ${0.25 * pulse})`);
+        glow.addColorStop(1, 'rgba(255, 85, 85, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(cx - pH, cy - pH, pH * 2, pH * 2);
+
+        // Main body — diamond
+        ctx.fillStyle = CONFIG.player.color;
+        this._drawDiamond(ctx, cx, cy, halfW, halfH);
+
+        // Inner core
+        ctx.fillStyle = `rgba(255, 180, 180, ${0.5 + pulse * 0.3})`;
+        this._drawDiamond(ctx, cx, cy, halfW * 0.4, halfH * 0.4);
+
+        // Edge highlight
+        ctx.strokeStyle = `rgba(255, 200, 200, ${0.3 + pulse * 0.2})`;
+        ctx.lineWidth = 1.5;
+        this._strokeDiamond(ctx, cx, cy, halfW, halfH);
+    },
+
+    _drawDiamond(ctx, cx, cy, hw, hh) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - hh);
+        ctx.lineTo(cx + hw, cy);
+        ctx.lineTo(cx, cy + hh);
+        ctx.lineTo(cx - hw, cy);
+        ctx.closePath();
+        ctx.fill();
+    },
+
+    _strokeDiamond(ctx, cx, cy, hw, hh) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - hh);
+        ctx.lineTo(cx + hw, cy);
+        ctx.lineTo(cx, cy + hh);
+        ctx.lineTo(cx - hw, cy);
+        ctx.closePath();
+        ctx.stroke();
+    },
+
+    // --- Draw Falling Objects ---
+    _drawFallingObjects(ctx) {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+
+        for (const obj of this.fallingObjects) {
+            const len = obj.chars.length;
+            for (let j = 0; j < len; j++) {
+                const cy = obj.y + j * CONFIG.code.charHeight;
+                if (cy < -CONFIG.code.charHeight || cy > CONFIG.canvas.height) continue;
+
+                const cx = obj.x + CONFIG.code.charWidth / 2;
+                const brightness = (j + 1) / len;
+                const isLead = j === len - 1;
+
+                // Glow on leading char
+                if (isLead) {
+                    ctx.shadowColor = '#ff5555';
+                    ctx.shadowBlur = 12;
+                }
+
+                // Color gradient: dim at top, bright at bottom
+                const r = Math.floor(100 + 155 * brightness);
+                const g = Math.floor(20 + 30 * brightness);
+                const b = Math.floor(20 + 30 * brightness);
+                ctx.fillStyle = isLead ? '#ffaaaa' : `rgb(${r},${g},${b})`;
+                ctx.globalAlpha = 0.3 + brightness * 0.7;
+
+                ctx.font = `bold ${CONFIG.code.fontSize}px monospace`;
+                ctx.fillText(obj.chars[j], cx, cy);
+
+                ctx.shadowBlur = 0;
+            }
+        }
+        ctx.globalAlpha = 1;
+    },
+
+    // --- Draw Hearts ---
+    _drawHearts(ctx) {
+        for (const h of this.hearts) {
+            const cx = h.x;
+            const cy = h.y;
+            const s = h.size * (1 + Math.sin(h.pulse) * 0.15);
+
+            // Glow
+            ctx.shadowColor = '#ff6b9d';
+            ctx.shadowBlur = 15;
+
+            // Draw heart shape
+            ctx.fillStyle = '#ff4477';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy + s * 0.35);
+            ctx.bezierCurveTo(cx, cy - s * 0.2, cx - s, cy - s * 0.2, cx - s, cy + s * 0.1);
+            ctx.bezierCurveTo(cx - s, cy + s * 0.55, cx, cy + s * 0.8, cx, cy + s);
+            ctx.bezierCurveTo(cx, cy + s * 0.8, cx + s, cy + s * 0.55, cx + s, cy + s * 0.1);
+            ctx.bezierCurveTo(cx + s, cy - s * 0.2, cx, cy - s * 0.2, cx, cy + s * 0.35);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+        }
+    },
+
+    // --- HUD Overlays (on-canvas) ---
+    _drawHUDOverlays(ctx) {
+        const W = CONFIG.canvas.width;
+        const H = CONFIG.canvas.height;
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Combo / Multiplier display
+        if (this.state.multiplier > 1 && this.state.running) {
+            const scale = this.state.comboDisplay > 0
+                ? 1 + Math.sin(this.state.comboDisplay * Math.PI) * 0.3
+                : 1;
+            ctx.save();
+            ctx.translate(W - 70, 40);
+            ctx.scale(scale, scale);
+            ctx.font = 'bold 28px "Inter", sans-serif';
+            ctx.fillStyle = '#ffcc00';
+            ctx.globalAlpha = 0.9;
+            ctx.fillText(`×${this.state.multiplier}`, 0, 0);
+            ctx.font = '12px "Inter", sans-serif';
+            ctx.fillStyle = '#ffcc0099';
+            ctx.fillText(`${this.state.combo} combo`, 0, 18);
+            ctx.restore();
+            ctx.globalAlpha = 1;
+        }
+
+        // Near miss flash text
+        if (this.state.nearMissFlash > 0) {
+            ctx.globalAlpha = this.state.nearMissFlash;
+            ctx.font = 'bold 20px "Inter", sans-serif';
+            ctx.fillStyle = '#ffdd44';
+            ctx.fillText('NEAR MISS!', W / 2, H * 0.25);
+            ctx.globalAlpha = 1;
+        }
+
+        // Level up display
+        if (this.state.levelUpDisplay > 0) {
+            const progress = this.state.levelUpDisplay / 1.8;
+            const scale = 0.5 + progress * 0.5;
+            ctx.save();
+            ctx.translate(W / 2, H * 0.4);
+            ctx.scale(scale, scale);
+            ctx.globalAlpha = Math.min(1, this.state.levelUpDisplay * 2);
+            ctx.font = 'bold 52px "Inter", sans-serif';
+            ctx.fillStyle = '#ffcc00';
+            ctx.fillText(`LEVEL ${this.state.level}`, 0, 0);
+            ctx.font = '18px "Inter", sans-serif';
+            ctx.fillStyle = '#fff';
+            ctx.fillText("DON'T EVER BELIEVE THEM", 0, 35);
+            ctx.restore();
+            ctx.globalAlpha = 1;
+        }
+    }
+};
+
+// =============================================================================
+// SCORE SUBMISSION UI — Preserved from original (unchanged logic)
+// =============================================================================
+
+async function setupScoreSubmissionUI(finalScore) {
     const container = document.getElementById('scoreSubmitContainer');
     if (!container) return;
-    
+
     // Check wallet connection
     const walletAddress = localStorage.getItem('walletAddress');
     if (!walletAddress) {
@@ -293,7 +1416,7 @@ async function setupScoreSubmissionUI() {
         `;
         return;
     }
-    
+
     // Check for profile
     try {
         const supabaseClient = window.getSupabaseClient();
@@ -302,7 +1425,7 @@ async function setupScoreSubmissionUI() {
             .select('id, username')
             .eq('wallet_address', walletAddress)
             .single();
-        
+
         if (!profile) {
             container.innerHTML = `
                 <div class="score-gate-message">
@@ -314,7 +1437,7 @@ async function setupScoreSubmissionUI() {
             `;
             return;
         }
-        
+
         // Check token balance
         const balance = await window.fetchTokenBalance();
         if (balance < GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) {
@@ -326,7 +1449,7 @@ async function setupScoreSubmissionUI() {
             `;
             return;
         }
-        
+
         // Render submit button
         container.innerHTML = `
             <div class="score-submit-form">
@@ -336,19 +1459,19 @@ async function setupScoreSubmissionUI() {
                 <p class="submit-status" id="submitStatus"></p>
             </div>
         `;
-        
+
         // Setup submit handler
         const submitBtn = document.getElementById('submitScoreBtn');
         const statusEl = document.getElementById('submitStatus');
-        
+
         submitBtn.onclick = async () => {
             submitBtn.disabled = true;
             submitBtn.textContent = 'Submitting...';
             statusEl.textContent = '';
-            
+
             try {
-                const success = await window.submitScore('matrix-dodger', score);
-                
+                const success = await window.submitScore('matrix-dodger', finalScore);
+
                 if (success) {
                     statusEl.textContent = '✅ Score submitted successfully!';
                     statusEl.className = 'submit-status success';
@@ -367,7 +1490,7 @@ async function setupScoreSubmissionUI() {
                 submitBtn.textContent = '📊 Try Again';
             }
         };
-        
+
     } catch (error) {
         console.error('Error setting up score submission:', error);
         container.innerHTML = `
@@ -378,386 +1501,10 @@ async function setupScoreSubmissionUI() {
     }
 }
 
-function showNotification(text, type = 'level') {
-    const popup = document.getElementById('notificationPopup');
-    const textEl = document.getElementById('notificationText');
-    
-    textEl.textContent = text;
-    popup.className = 'notification-popup active';
-    
-    if (type === 'life-lost') {
-        popup.classList.add('life-lost');
+// =============================================================================
+// BOOT
+// =============================================================================
 
-        // If no lives left, just show briefly and let endGame handle it
-        if (lives <= 0) {
-            setTimeout(() => {
-                popup.classList.remove('active', 'life-lost');
-            }, 1000);
-            return;
-        }
-
-        gamePaused = true;
-
-        // Add countdown
-        const countdownEl = document.createElement('p');
-        countdownEl.style.cssText = 'color:#fff; font-size:1.2rem; margin-top:10px;';
-        countdownEl.textContent = 'Resuming in 4...';
-        popup.appendChild(countdownEl);
-
-        let count = 4;
-        const countInterval = setInterval(() => {
-            count--;
-            if (count > 0) {
-                countdownEl.textContent = `Resuming in ${count}...`;
-            } else {
-                clearInterval(countInterval);
-            }
-        }, 1000);
-
-        setTimeout(() => {
-            popup.classList.remove('active', 'life-lost');
-            if (popup.contains(countdownEl)) popup.removeChild(countdownEl);
-            if (gameRunning) {
-                gamePaused = false;
-            }
-        }, 4000);
-    }
-    // Pause type stays on screen until manually dismissed
-}
-
-// =================================================================================
-// --- GAME LOOP ---
-// =================================================================================
-
-function gameLoop() {
-    if (!gameRunning) return;
-    
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.9)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    
-    if (!gamePaused) {
-        frameCount++;
-        updatePlayer();
-        updateFallingObjects();
-        updateHearts();
-        spawnFallingObjects();
-        spawnHeart();
-        checkCollisions();
-        checkHeartCollection();
-        updateUI();
-    }
-    
-    drawPlayer();
-    drawFallingObjects();
-    drawHearts();
-    
-    requestAnimationFrame(gameLoop);
-}
-
-// =================================================================================
-// --- PLAYER LOGIC ---
-// =================================================================================
-
-function updatePlayer() {
-    if (keys['arrowleft'] || keys['a'] || mobileControls.left) {
-        player.x -= CONFIG.player.speed;
-    }
-    if (keys['arrowright'] || keys['d'] || mobileControls.right) {
-        player.x += CONFIG.player.speed;
-    }
-    
-    if (player.x < 0) player.x = 0;
-    if (player.x > canvas.width - CONFIG.player.width) {
-        player.x = canvas.width - CONFIG.player.width;
-    }
-    
-    if (player.isJumping) {
-        player.velocityY += CONFIG.player.gravity;
-        player.y += player.velocityY;
-        
-        if (player.y >= player.groundY) {
-            player.y = player.groundY;
-            player.velocityY = 0;
-            player.isJumping = false;
-        }
-    }
-}
-
-function drawPlayer() {
-    const playerHeight = player.isCrouching ? CONFIG.player.height / 2 : CONFIG.player.height;
-    const playerY = player.isCrouching ? player.y + CONFIG.player.height / 2 : player.y;
-    
-    if (CONFIG.player.imageObj) {
-        ctx.drawImage(
-            CONFIG.player.imageObj,
-            player.x,
-            playerY,
-            CONFIG.player.width,
-            playerHeight
-        );
-        return;
-    }
-    
-    ctx.fillStyle = CONFIG.player.color;
-    
-    ctx.beginPath();
-    ctx.moveTo(player.x + CONFIG.player.width / 2, playerY);
-    ctx.lineTo(player.x, playerY + playerHeight * 0.4);
-    ctx.lineTo(player.x + CONFIG.player.width, playerY + playerHeight * 0.4);
-    ctx.closePath();
-    ctx.fill();
-    
-    ctx.fillRect(
-        player.x + CONFIG.player.width * 0.2, 
-        playerY + playerHeight * 0.35, 
-        CONFIG.player.width * 0.6, 
-        playerHeight * 0.65
-    );
-    
-    ctx.fillStyle = '#fff';
-    const eyeY = playerY + playerHeight * 0.25;
-    ctx.fillRect(player.x + CONFIG.player.width * 0.35, eyeY, 3, 3);
-    ctx.fillRect(player.x + CONFIG.player.width * 0.62, eyeY, 3, 3);
-}
-
-// =================================================================================
-// --- FALLING OBJECTS ---
-// =================================================================================
-
-function getColumnLength() {
-    if (level >= 7) return Math.floor(Math.random() * 6) + 5;
-    if (level >= 5) return Math.floor(Math.random() * 5) + 4;
-    if (level >= 3) return Math.floor(Math.random() * 4) + 3;
-    return Math.floor(Math.random() * 3) + 2;
-}
-
-function getVariedSpeed(baseSpeed) {
-    const variance = (Math.random() - 0.5) * CONFIG.fallingCode.speedVariance;
-    return baseSpeed + variance;
-}
-
-function spawnFallingObjects() {
-    const difficulty = getDifficultySettings();
-    
-    if (frameCount % difficulty.spawnRate !== 0) return;
-    
-    const numColumns = Math.floor(Math.random() * (difficulty.maxColumns - difficulty.minColumns + 1)) + difficulty.minColumns;
-    const sectionWidth = canvas.width / numColumns;
-    
-    for (let i = 0; i < numColumns; i++) {
-        const columnLength = getColumnLength();
-        
-        const column = [];
-        for (let j = 0; j < columnLength; j++) {
-            column.push(CONFIG.fallingCode.characters[Math.floor(Math.random() * CONFIG.fallingCode.characters.length)]);
-        }
-        
-        const sectionStart = i * sectionWidth;
-        const sectionEnd = (i + 1) * sectionWidth - CONFIG.fallingCode.charWidth;
-        const x = sectionStart + Math.random() * (sectionEnd - sectionStart);
-        
-        fallingObjects.push({
-            x: x,
-            y: -columnLength * CONFIG.fallingCode.charHeight,
-            column: column,
-            speed: getVariedSpeed(difficulty.baseSpeed)
-        });
-    }
-}
-
-function updateFallingObjects() {
-    let leveledUp = false;
-    let newLevel = level;
-    
-    for (let i = fallingObjects.length - 1; i >= 0; i--) {
-        const obj = fallingObjects[i];
-        
-        obj.y += obj.speed;
-        
-        if (obj.y > canvas.height) {
-            fallingObjects.splice(i, 1);
-            // Award points per character in the strand!
-            score += obj.column.length;
-            
-            // Calculate new level based on score thresholds
-            newLevel = getLevelFromScore(score);
-            
-            if (newLevel > level && !leveledUp) {
-                leveledUp = true;
-            }
-        }
-    }
-    
-    // Handle level up AFTER iteration completes
-    if (leveledUp) {
-        level = newLevel;
-        fallingObjects = []; // Safe to clear now
-        animateLevelUp();
-        heartDroppedThisLevel = false;
-        
-        // If this is a heart level, set random frame when it will drop
-        if (level === nextHeartLevel) {
-            heartDropFrame = frameCount + Math.floor(Math.random() * 600) + 200;
-        }
-    }
-}
-
-function animateLevelUp() {
-    const levelEl = document.getElementById('level');
-    // Flash animation
-    levelEl.style.transform = 'scale(1.5)';
-    levelEl.style.color = '#ffff00'; // Yellow flash
-    
-    setTimeout(() => {
-        levelEl.style.transform = 'scale(1)';
-        levelEl.style.color = '#ff5555';
-    }, 500);
-}
-
-function getLevelFromScore(currentScore) {
-    const thresholds = CONFIG.levelThresholds;
-    for (let i = thresholds.length - 1; i >= 0; i--) {
-        if (currentScore >= thresholds[i]) {
-            return i + 1; // Levels are 1-indexed
-        }
-    }
-    return 1;
-}
-
-function drawFallingObjects() {
-    ctx.font = `${CONFIG.fallingCode.fontSize}px monospace`;
-    ctx.fillStyle = CONFIG.fallingCode.color;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    
-    fallingObjects.forEach(obj => {
-        obj.column.forEach((char, index) => {
-            const charY = obj.y + (index * CONFIG.fallingCode.charHeight);
-            const charX = obj.x + CONFIG.fallingCode.charWidth / 2;
-            
-            ctx.fillText(char, charX, charY);
-        });
-    });
-}
-
-// =================================================================================
-// --- COLLISION DETECTION ---
-// =================================================================================
-
-function checkCollisions() {
-    const playerHeight = player.isCrouching ? CONFIG.player.height / 2 : CONFIG.player.height;
-    const playerY = player.isCrouching ? player.y + CONFIG.player.height / 2 : player.y;
-    
-    for (let i = fallingObjects.length - 1; i >= 0; i--) {
-        const obj = fallingObjects[i];
-        
-        for (let j = 0; j < obj.column.length; j++) {
-            const charY = obj.y + (j * CONFIG.fallingCode.charHeight);
-            
-            if (
-                player.x < obj.x + CONFIG.fallingCode.charWidth &&
-                player.x + CONFIG.player.width > obj.x &&
-                playerY < charY + CONFIG.fallingCode.charHeight &&
-                playerY + playerHeight > charY
-            ) {
-                fallingObjects.splice(i, 1);
-                lives--;
-                
-                showNotification(`LIFE LOST! ${lives} LEFT`, 'life-lost');
-                
-                canvas.style.border = '5px solid red';
-                setTimeout(() => {
-                    canvas.style.border = '3px solid #ff5555';
-                }, 200);
-                
-                if (lives <= 0) {
-                    setTimeout(() => endGame(), 100);
-                }
-                
-                break;
-            }
-        }
-    }
-}
-
-function getDifficultySettings() {
-    const difficultyKey = `level${Math.min(level, 10)}`;
-    return CONFIG.difficulty[difficultyKey] || CONFIG.difficulty.level10;
-}
-
-function updateUI() {
-    document.getElementById('score').textContent = score;
-    document.getElementById('level').textContent = level;
-    
-    const hearts = '❤️'.repeat(lives);
-    document.getElementById('lives').textContent = hearts || '💀';
-}
-
-// =================================================================================
-// --- HEART POWERUP SYSTEM ---
-// =================================================================================
-
-function spawnHeart() {
-    // Drop heart at random frame during designated heart levels (every 2 levels)
-    if (level === nextHeartLevel && !heartDroppedThisLevel && hearts.length === 0 && frameCount >= heartDropFrame) {
-        const x = Math.random() * (canvas.width - 30);
-        hearts.push({
-            x: x,
-            y: -40,
-            width: 30,
-            height: 30,
-            speed: 2
-        });
-        heartDroppedThisLevel = true;
-        nextHeartLevel += 2; // Next heart in 2 levels (e.g., 3, 5, 7, 9...)
-    }
-}
-
-function updateHearts() {
-    for (let i = hearts.length - 1; i >= 0; i--) {
-        hearts[i].y += hearts[i].speed;
-        
-        // Remove if off screen
-        if (hearts[i].y > canvas.height) {
-            hearts.splice(i, 1);
-        }
-    }
-}
-
-function drawHearts() {
-    ctx.font = '30px Arial';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    
-    hearts.forEach(heart => {
-        ctx.fillText('❤️', heart.x + heart.width / 2, heart.y);
-    });
-}
-
-function checkHeartCollection() {
-    const playerHeight = player.isCrouching ? CONFIG.player.height / 2 : CONFIG.player.height;
-    const playerY = player.isCrouching ? player.y + CONFIG.player.height / 2 : player.y;
-    
-    for (let i = hearts.length - 1; i >= 0; i--) {
-        const heart = hearts[i];
-        
-        if (
-            player.x < heart.x + heart.width &&
-            player.x + CONFIG.player.width > heart.x &&
-            playerY < heart.y + heart.height &&
-            playerY + playerHeight > heart.y
-        ) {
-            // Caught heart!
-            hearts.splice(i, 1);
-            if (lives < 5) { // Cap at 5 lives
-                lives++;
-                
-                // Show notification
-                canvas.style.border = '5px solid gold';
-                setTimeout(() => {
-                    canvas.style.border = '3px solid #ff5555';
-                }, 300);
-            }
-        }
-    }
-}
+document.addEventListener('DOMContentLoaded', () => {
+    Game.init();
+});
