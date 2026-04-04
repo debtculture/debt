@@ -416,7 +416,8 @@ const Game = {
         nearMissFlash:0, comboDisplay:0,
         headlineDisplay:0, headlineText:'', phaseDisplay:0,
         dangerPulse:0, fedWarning:0, fedActive:false,
-        nextLifeScore:CONFIG.collectibles.extraLifeScore, highScore:0
+        nextLifeScore:CONFIG.collectibles.extraLifeScore, highScore:0,
+        bestCombo:0, peakMultiplier:1, nearMissCount:0, phaseSlowMo:0
     },
 
     player:{lane:1,screenX:0,animFrame:0,stepTimer:0},
@@ -458,10 +459,11 @@ const Game = {
             closestCall:Infinity,closestCallMs:999,invincTimer:0,storedPowerUp:null,
             offGridTimer:0,insiderInfoTimer:0,nearMissFlash:0,comboDisplay:0,
             headlineDisplay:0,headlineText:'',phaseDisplay:0,dangerPulse:0,
-            fedWarning:0,fedActive:false,nextLifeScore:CONFIG.collectibles.extraLifeScore});
+            fedWarning:0,fedActive:false,nextLifeScore:CONFIG.collectibles.extraLifeScore,
+            bestCombo:0,peakMultiplier:1,nearMissCount:0,phaseSlowMo:0});
         this.player={lane:1,screenX:Perspective.getLaneCenters()[1],animFrame:0,stepTimer:0};
         this.obstacles=[]; this.collectibles=[]; this.floatingTexts=[];
-        this.spawnTimer=1.5; this.collectSpawnTimer=0.5;
+        this.spawnTimer=0.8; this.collectSpawnTimer=0.3;
         this.particles.clear();
         this.shake={timer:0,duration:0,intensity:0,x:0,y:0}; this.flashAlpha=0;
         Input.flush();
@@ -488,8 +490,38 @@ const Game = {
         document.getElementById('finalTokens').textContent=s.totalTokens;
         document.getElementById('finalDodged').textContent=s.obstaclesDodged;
         document.getElementById('finalClosest').textContent=s.closestCallMs<999?s.closestCallMs+'ms':'—';
+        document.getElementById('finalNearMisses').textContent=s.nearMissCount;
+        document.getElementById('finalPeakMult').textContent='×'+s.peakMultiplier;
         const dd=s.obstaclesDodged*250_000_000;
         document.getElementById('finalDebtDodged').textContent=dd>=1e12?'$'+(dd/1e12).toFixed(1)+'T':dd>=1e9?'$'+(dd/1e9).toFixed(1)+'B':'$'+(dd/1e6).toFixed(0)+'M';
+
+        // "Almost" messaging — show proximity to next phase
+        const almostEl=document.getElementById('almostMessage');
+        if(almostEl){
+            const nextPhaseIdx=Math.min(s.phase+1,CONFIG.phases.length-1);
+            if(nextPhaseIdx>s.phase){
+                const nextScore=CONFIG.phases[nextPhaseIdx].score;
+                const gap=nextScore-s.score;
+                const prevScore=CONFIG.phases[s.phase].score;
+                const progress=(s.score-prevScore)/(nextScore-prevScore);
+                if(progress>=0.6){
+                    almostEl.textContent='🔥 '+gap.toLocaleString()+' points from '+CONFIG.phases[nextPhaseIdx].name+' — you were so close';
+                    almostEl.style.display='block';
+                } else if(s.closestCallMs<20){
+                    almostEl.textContent='⚡ '+s.closestCallMs+'ms from death — that was insane';
+                    almostEl.style.display='block';
+                } else if(s.nearMissCount>=5){
+                    almostEl.textContent='🎯 '+s.nearMissCount+' near misses — you live on the edge';
+                    almostEl.style.display='block';
+                } else {
+                    almostEl.style.display='none';
+                }
+            } else {
+                almostEl.textContent='💀 You reached SYSTEM COLLAPSE — respect';
+                almostEl.style.display='block';
+            }
+        }
+
         setTimeout(()=>{document.getElementById('gameOverScreen').classList.add('active');setupScoreSubmissionUI(s.score);},CONFIG.fx.gameOverDelay);
     },
 
@@ -509,7 +541,7 @@ const Game = {
     // --- Update ---
     _update() {
         const DT=1/60, s=this.state;
-        let ts=1; if(s.insiderInfoTimer>0)ts=0.5;
+        let ts=1; if(s.insiderInfoTimer>0)ts=0.5; if(s.phaseSlowMo>0)ts=0.4;
         const eDT=DT*ts; s.gameTime+=eDT;
 
         const input=Input.flush();
@@ -539,6 +571,7 @@ const Game = {
         s.comboDisplay=Math.max(0,s.comboDisplay-DT);
         s.headlineDisplay=Math.max(0,s.headlineDisplay-DT);
         s.phaseDisplay=Math.max(0,s.phaseDisplay-DT);
+        s.phaseSlowMo=Math.max(0,s.phaseSlowMo-DT);
         if(s.fedWarning>0)s.fedWarning-=DT;
         if(s.lives===1)s.dangerPulse+=DT*CONFIG.fx.dangerPulseSpeed; else s.dangerPulse=0;
 
@@ -612,7 +645,7 @@ const Game = {
 
     _onNearMiss(ob) {
         const s=this.state, bonus=CONFIG.scoring.nearMissBonus*s.tokenMultiplier;
-        s.score+=bonus; s.nearMissFlash=CONFIG.fx.nearMissFlashDur;
+        s.score+=bonus; s.nearMissFlash=CONFIG.fx.nearMissFlashDur; s.nearMissCount++;
         const ms=Math.max(1,Math.round(Math.abs(ob.z-CONFIG.perspective.playerZ)/s.speed*1000));
         if(ms<s.closestCallMs)s.closestCallMs=ms;
         Audio.play('nearMiss');
@@ -646,7 +679,7 @@ const Game = {
             case 'token':
                 s.score+=CONFIG.scoring.tokenBase*s.tokenMultiplier; s.totalTokens++; s.tokensInCombo++;
                 Audio.play('token',s.tokensInCombo);
-                if(s.tokensInCombo>=CONFIG.scoring.comboLength){const cb=CONFIG.scoring.comboBonus*s.tokenMultiplier;s.score+=cb;s.tokensInCombo=0;s.comboDisplay=CONFIG.fx.comboDisplayDur;Audio.play('combo');this.floatingTexts.push({x:proj.x,y:proj.y-30,text:'COMBO! +'+cb,color:'#ffcc00',life:1});this.particles.emit(proj.x,proj.y,CONFIG.fx.comboParticles,{color:'#ffcc00',speed:140,life:0.5,size:3});}
+                if(s.tokensInCombo>=CONFIG.scoring.comboLength){const cb=CONFIG.scoring.comboBonus*s.tokenMultiplier;s.score+=cb;if(s.tokensInCombo>s.bestCombo)s.bestCombo=s.tokensInCombo;s.tokensInCombo=0;s.comboDisplay=CONFIG.fx.comboDisplayDur;Audio.play('combo');this.floatingTexts.push({x:proj.x,y:proj.y-30,text:'COMBO! +'+cb,color:'#ffcc00',life:1});this.particles.emit(proj.x,proj.y,CONFIG.fx.comboParticles,{color:'#ffcc00',speed:140,life:0.5,size:3});}
                 this._updateMult(); this.particles.emit(proj.x,proj.y,CONFIG.fx.tokenParticles,{color:'#ff3333',speed:80,life:0.3,size:2}); break;
             case 'goldCoin': s.score+=50*s.tokenMultiplier;Audio.play('goldCoin');this.floatingTexts.push({x:proj.x,y:proj.y-30,text:'+'+(50*s.tokenMultiplier),color:'#ffcc00',life:0.8});break;
             case 'extraLife': if(s.lives<CONFIG.lives.max){s.lives++;Audio.play('powerUp');}break;
@@ -659,13 +692,18 @@ const Game = {
     _activatePowerUp() {
         const s=this.state,pu=s.storedPowerUp; if(!pu)return; s.storedPowerUp=null; Audio.play('usePowerUp');
         switch(pu){
-            case 'offGrid':s.offGridTimer=CONFIG.powerUps.offGrid.duration;this.flashAlpha=0.12;this.flashColor='#33ff88';break;
-            case 'burnNotice':Audio.play('burnNotice');for(const ob of this.obstacles){const p=Perspective.project(ob.z,ob.lane);this.particles.emit(p.x,p.y,6,{color:'#ff8833',speed:120,life:0.3,size:3});}this.obstacles=[];this.flashAlpha=0.15;this.flashColor='#ff8833';break;
-            case 'insiderInfo':s.insiderInfoTimer=CONFIG.powerUps.insiderInfo.duration;this.flashAlpha=0.08;this.flashColor='#3388ff';break;
+            case 'offGrid':s.offGridTimer=CONFIG.powerUps.offGrid.duration;this.flashAlpha=0.18;this.flashColor='#33ff88';
+                this.particles.emit(this.player.screenX,CONFIG.player.y-20,12,{color:'#33ff88',speed:120,life:0.5,size:3});break;
+            case 'burnNotice':Audio.play('burnNotice');
+                for(const ob of this.obstacles){const p=Perspective.project(ob.z,ob.lane);this.particles.emit(p.x,p.y,10,{color:'#ff8833',speed:160,life:0.4,size:4});}
+                this.obstacles=[];this.flashAlpha=0.25;this.flashColor='#ff8833';
+                this.shake.intensity=6;this.shake.duration=0.2;this.shake.timer=0.2;break;
+            case 'insiderInfo':s.insiderInfoTimer=CONFIG.powerUps.insiderInfo.duration;this.flashAlpha=0.12;this.flashColor='#3388ff';
+                this.particles.emit(this.player.screenX,CONFIG.player.y-20,8,{color:'#3388ff',speed:100,life:0.4,size:3});break;
         }
     },
 
-    _updateMult() { let m=1;for(const t of CONFIG.scoring.multiplierTiers)if(this.state.totalTokens>=t.min)m=t.mult;this.state.tokenMultiplier=m; },
+    _updateMult() { let m=1;for(const t of CONFIG.scoring.multiplierTiers)if(this.state.totalTokens>=t.min)m=t.mult;this.state.tokenMultiplier=m;if(m>this.state.peakMultiplier)this.state.peakMultiplier=m; },
 
     _checkPhase() {
         const s=this.state; let np=0;
@@ -674,7 +712,10 @@ const Game = {
             s.phase=np;const ph=CONFIG.phases[np];
             s.headlineText=ph.hl||HEADLINES[Math.floor(Math.random()*HEADLINES.length)];
             s.headlineDisplay=CONFIG.fx.levelUpDisplayDur;s.phaseDisplay=0.5;
+            s.phaseSlowMo=0.5; // Brief slow-mo on phase change
             Audio.play('phaseUp');Road._skylinePhase=-1;
+            this.flashAlpha=0.15;this.flashColor='#ff3333';
+            this.shake.intensity=4;this.shake.duration=0.15;this.shake.timer=0.15;
             this.particles.emit(CONFIG.canvas.width/2,CONFIG.canvas.height/2,CONFIG.fx.phaseParticles,{color:'#ff3333',speed:200,life:0.8,size:4});
         }
     },
@@ -704,6 +745,25 @@ const Game = {
         ctx.font='bold 10px "Inter",sans-serif';ctx.textAlign='right';ctx.fillStyle='#ff5555';
         ctx.fillText(CONFIG.phases[phase].name,W-10,13);
         if(s.storedPowerUp){const pu=CONFIG.powerUps[s.storedPowerUp];ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(W-95,H-28,90,23);ctx.strokeStyle=pu.color+'60';ctx.lineWidth=1;ctx.strokeRect(W-95,H-28,90,23);ctx.font='bold 9px "Inter",sans-serif';ctx.fillStyle=pu.color;ctx.textAlign='center';ctx.fillText('[SPACE] '+pu.name,W-50,H-16);}
+
+        // Next phase progress bar
+        if(s.running && s.phase < CONFIG.phases.length - 1) {
+            const nextIdx = s.phase + 1;
+            const prevScore = CONFIG.phases[s.phase].score;
+            const nextScore = CONFIG.phases[nextIdx].score;
+            const progress = Math.min(1, (s.score - prevScore) / (nextScore - prevScore));
+            const barW = 80, barH = 3, barX = W - barW - 10, barY = 22;
+            ctx.fillStyle = 'rgba(255,255,255,0.08)';
+            ctx.fillRect(barX, barY, barW, barH);
+            ctx.fillStyle = progress > 0.7 ? '#ffcc00' : '#ff555555';
+            ctx.fillRect(barX, barY, barW * progress, barH);
+            if (progress > 0.7) {
+                ctx.font = '7px "Inter",sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#ffcc0088';
+                ctx.fillText(CONFIG.phases[nextIdx].name + ' →', W - 10, barY + 11);
+            }
+        }
 
         // Overlays
         if(this.flashAlpha>0){ctx.fillStyle=this.flashColor;ctx.globalAlpha=this.flashAlpha;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;this.flashAlpha*=CONFIG.fx.flashDecay;if(this.flashAlpha<0.005)this.flashAlpha=0;}
