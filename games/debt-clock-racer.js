@@ -63,6 +63,36 @@ const CONFIG = {
 
     freeze: { duration: 1.5 },
     shake: { hitIntensity: 7, hitDuration: 0.25 },
+    hitStop: { perfectFrames: 3 },  // ~50ms freeze on Perfect hits
+
+    flash: {
+        perfect: { color: '#00ff88', alpha: 0.12 },
+        good:    { color: '#ffffff', alpha: 0.06 },
+        miss:    { color: '#ff0000', alpha: 0.2 },
+        trap:    { color: '#3388ff', alpha: 0.25 },
+        freeze:  { color: '#aa00ff', alpha: 0.3 },
+        gameOver:{ color: '#ff0000', alpha: 0.5 },
+        levelUp: { color: '#ff3333', alpha: 0.15 }
+    },
+
+    floatingText: {
+        riseSpeed: 1.2,
+        decayRate: 1.3,
+        defaultLife: 1.0
+    },
+
+    fx: {
+        perfectParticles: 20,
+        goodParticles: 8,
+        missParticles: 0,
+        trapParticles: 15,
+        levelUpParticles: 35,
+        streakParticles: 30,
+        freezeNoiseLines: 200,
+        dangerPulseSpeed: 4,
+        scoreSmoothing: 0.12,
+        flashDecay: 0.88
+    },
 
     audio: { master: 0.22 },
 
@@ -439,6 +469,7 @@ const Game = {
         dangerPulse: 0,     // For last-life visual effect
         tickTimer: 0,        // Clock tick audio timer
         laneFlash: [0, 0, 0],
+        hitStopFrames: 0,   // Frame-freeze on Perfect hits
     },
 
     milestones: [],
@@ -537,6 +568,7 @@ const Game = {
         s.dangerPulse = 0;
         s.tickTimer = 0;
         s.laneFlash = [0, 0, 0];
+        s.hitStopFrames = 0;
 
         this.milestones = [];
         this.floatingTexts = [];
@@ -567,8 +599,8 @@ const Game = {
         this.state.running = false;
         document.getElementById('pauseBtn').style.display = 'none';
         Audio.play('gameOver');
-        this.flashAlpha = 0.5;
-        this.flashColor = '#ff0000';
+        this.flashAlpha = CONFIG.flash.gameOver.alpha;
+        this.flashColor = CONFIG.flash.gameOver.color;
 
         if (this.state.score > this.state.highScore) {
             this.state.highScore = this.state.score;
@@ -676,6 +708,13 @@ const Game = {
 
             const STEP = 1 / 60;
             while (this._accumulator >= STEP) {
+                // Hit-stop: skip physics but still consume time
+                if (this.state.hitStopFrames > 0) {
+                    this.state.hitStopFrames--;
+                    this._accumulator -= STEP;
+                    this.state.ticks++;
+                    continue;
+                }
                 this._update();
                 this._accumulator -= STEP;
                 this.state.ticks++;
@@ -742,20 +781,20 @@ const Game = {
 
         // Smooth score display
         if (s.displayScore < s.score) {
-            s.displayScore += Math.ceil((s.score - s.displayScore) * 0.12);
+            s.displayScore += Math.ceil((s.score - s.displayScore) * CONFIG.fx.scoreSmoothing);
         }
 
         // Floating texts
         for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
             const ft = this.floatingTexts[i];
-            ft.y -= 1.2;
-            ft.life -= DT * 1.3;
+            ft.y -= CONFIG.floatingText.riseSpeed;
+            ft.life -= DT * CONFIG.floatingText.decayRate;
             if (ft.life <= 0) this.floatingTexts.splice(i, 1);
         }
 
         // Danger pulse
         if (s.lives === 1) {
-            s.dangerPulse += DT * 4;
+            s.dangerPulse += DT * CONFIG.fx.dangerPulseSpeed;
         } else {
             s.dangerPulse = 0;
         }
@@ -857,13 +896,13 @@ const Game = {
             s.multiplier = 1;
             Audio.play('trap');
             this._triggerShake(5, 0.2);
-            this.flashAlpha = 0.25;
-            this.flashColor = '#3388ff';
+            this.flashAlpha = CONFIG.flash.trap.alpha;
+            this.flashColor = CONFIG.flash.trap.color;
             this.floatingTexts.push({
                 x: lp.cx, y: CONFIG.layout.interceptY - 20,
-                text: 'LIES!', color: '#3388ff', life: 1
+                text: 'LIES!', color: '#3388ff', life: CONFIG.floatingText.defaultLife
             });
-            this.particles.emit(lp.cx, CONFIG.layout.interceptY, 15, {
+            this.particles.emit(lp.cx, CONFIG.layout.interceptY, CONFIG.fx.trapParticles, {
                 color: '#3388ff', speed: 150, life: 0.5, size: 4
             });
             s.debtSurge += 300_000_000;
@@ -877,8 +916,8 @@ const Game = {
             s.streak = 0;
             s.multiplier = 1;
             Audio.play('freeze');
-            this.flashAlpha = 0.3;
-            this.flashColor = '#aa00ff';
+            this.flashAlpha = CONFIG.flash.freeze.alpha;
+            this.flashColor = CONFIG.flash.freeze.color;
             this.floatingTexts.push({
                 x: lp.cx, y: CONFIG.layout.interceptY - 20,
                 text: 'FROZEN!', color: '#ffffff', life: 1.5
@@ -891,12 +930,13 @@ const Game = {
         const speedMult = this._getLevelConfig().speedMult;
 
         if (bestDiff <= CONFIG.timing.perfect) {
-            // PERFECT
+            // PERFECT — frame freeze + big feedback
             const pts = Math.round(100 * s.multiplier * speedMult);
             s.score += pts;
             s.streak++;
             if (s.streak > s.bestStreak) s.bestStreak = s.streak;
             s.perfectHits++;
+            s.hitStopFrames = CONFIG.hitStop.perfectFrames;
             this._updateMultiplier();
 
             const interceptAmt = (200 + s.level * 50) * 1_000_000;
@@ -904,14 +944,14 @@ const Game = {
             s.debtPushback += interceptAmt;
 
             Audio.play('perfect', s.streak);
-            this.flashAlpha = 0.12;
-            this.flashColor = '#00ff88';
+            this.flashAlpha = CONFIG.flash.perfect.alpha;
+            this.flashColor = CONFIG.flash.perfect.color;
 
             this.floatingTexts.push({
                 x: lp.cx, y: CONFIG.layout.interceptY - 20,
-                text: 'PERFECT! +' + pts, color: '#ffcc00', life: 1
+                text: 'PERFECT! +' + pts, color: '#ffcc00', life: CONFIG.floatingText.defaultLife
             });
-            this.particles.emit(lp.cx, CONFIG.layout.interceptY, 20, {
+            this.particles.emit(lp.cx, CONFIG.layout.interceptY, CONFIG.fx.perfectParticles, {
                 color: '#ffcc00', speed: 180, life: 0.6, size: 4, angle: -Math.PI / 2, spread: Math.PI * 0.6
             });
         } else {
@@ -924,11 +964,13 @@ const Game = {
             s.debtPushback += interceptAmt * 0.5;
 
             Audio.play('good');
+            this.flashAlpha = CONFIG.flash.good.alpha;
+            this.flashColor = CONFIG.flash.good.color;
             this.floatingTexts.push({
                 x: lp.cx, y: CONFIG.layout.interceptY - 20,
                 text: 'GOOD +' + pts, color: '#ffffff', life: 0.8
             });
-            this.particles.emit(lp.cx, CONFIG.layout.interceptY, 8, {
+            this.particles.emit(lp.cx, CONFIG.layout.interceptY, CONFIG.fx.goodParticles, {
                 color: '#ffffff', speed: 100, life: 0.4, size: 3, angle: -Math.PI / 2, spread: Math.PI * 0.4
             });
         }
@@ -959,8 +1001,8 @@ const Game = {
                         s.multiplier = 1;
                         Audio.play('miss');
                         this._triggerShake(CONFIG.shake.hitIntensity, CONFIG.shake.hitDuration);
-                        this.flashAlpha = 0.2;
-                        this.flashColor = '#ff0000';
+                        this.flashAlpha = CONFIG.flash.miss.alpha;
+                        this.flashColor = CONFIG.flash.miss.color;
                         s.debtSurge += 500_000_000;
 
                         const lanes = this._getLanePositions();
@@ -990,7 +1032,7 @@ const Game = {
 
         if (mult > oldMult && mult >= 5) {
             Audio.play('streakMilestone');
-            this.particles.emit(CONFIG.canvas.width / 2, CONFIG.canvas.height / 2, 30, {
+            this.particles.emit(CONFIG.canvas.width / 2, CONFIG.canvas.height / 2, CONFIG.fx.streakParticles, {
                 color: '#ffcc00', speed: 200, life: 0.8, size: 5
             });
         }
@@ -1016,7 +1058,7 @@ const Game = {
             s.levelUpDisplay = 2.0;
             s.levelUpTimer = 1.2; // Brief spawn pause
             Audio.play('levelUp');
-            this.particles.emit(CONFIG.canvas.width / 2, CONFIG.canvas.height / 2, 35, {
+            this.particles.emit(CONFIG.canvas.width / 2, CONFIG.canvas.height / 2, CONFIG.fx.levelUpParticles, {
                 color: '#ff3333', speed: 180, life: 0.9, size: 4
             });
             this._updateMobileLanes();
@@ -1095,7 +1137,7 @@ const Game = {
             ctx.globalAlpha = this.flashAlpha;
             ctx.fillRect(0, 0, W, H);
             ctx.globalAlpha = 1;
-            this.flashAlpha *= 0.88;
+            this.flashAlpha *= CONFIG.fx.flashDecay;
             if (this.flashAlpha < 0.005) this.flashAlpha = 0;
         }
 
@@ -1442,7 +1484,7 @@ const Game = {
 
         // Static noise
         ctx.globalAlpha = 0.08;
-        for (let i = 0; i < 200; i++) {
+        for (let i = 0; i < CONFIG.fx.freezeNoiseLines; i++) {
             const v = Math.random() > 0.5 ? 255 : 0;
             ctx.fillStyle = `rgb(${v},${v},${v})`;
             ctx.fillRect(
@@ -1542,6 +1584,7 @@ async function setupScoreSubmissionUI(finalScore) {
     const container = document.getElementById('scoreSubmitContainer');
     if (!container) return;
 
+    // Guard: wallet address
     const walletAddress = localStorage.getItem('walletAddress');
     if (!walletAddress) {
         container.innerHTML = `
@@ -1554,8 +1597,19 @@ async function setupScoreSubmissionUI(finalScore) {
         return;
     }
 
+    // Guard: check external functions exist before calling
+    if (typeof window.getSupabaseClient !== 'function') {
+        container.innerHTML = `<p style="color:#888;font-size:0.9rem;">Score submission unavailable</p>`;
+        return;
+    }
+
     try {
         const supabaseClient = window.getSupabaseClient();
+        if (!supabaseClient) {
+            container.innerHTML = `<p style="color:#888;font-size:0.9rem;">Score submission unavailable</p>`;
+            return;
+        }
+
         const { data: profile } = await supabaseClient
             .from('profiles').select('id, username').eq('wallet_address', walletAddress).single();
 
@@ -1570,11 +1624,18 @@ async function setupScoreSubmissionUI(finalScore) {
             return;
         }
 
+        // Guard: balance check
+        if (typeof window.fetchTokenBalance !== 'function') {
+            container.innerHTML = `<p style="color:#888;font-size:0.9rem;">Balance check unavailable</p>`;
+            return;
+        }
+
         const balance = await window.fetchTokenBalance();
-        if (balance < GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) {
+        const minBalance = (typeof GATING_CONFIG !== 'undefined' && GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) || 0;
+        if (balance < minBalance) {
             container.innerHTML = `
                 <div class="score-gate-message">
-                    <p style="color:#ff5555;font-size:0.95rem;">⚠️ Requires ${GATING_CONFIG.GAME_SCORE_SUBMIT_MIN.toLocaleString()} $DEBT</p>
+                    <p style="color:#ff5555;font-size:0.95rem;">⚠️ Requires ${minBalance.toLocaleString()} $DEBT</p>
                     <p style="color:#666;font-size:0.85rem;">Balance: ${balance.toLocaleString()} $DEBT</p>
                 </div>`;
             return;
@@ -1593,6 +1654,9 @@ async function setupScoreSubmissionUI(finalScore) {
             btn.textContent = 'Submitting...';
             status.textContent = '';
             try {
+                if (typeof window.submitScore !== 'function') {
+                    throw new Error('submitScore not available');
+                }
                 const success = await window.submitScore('debt-clock', finalScore);
                 if (success) {
                     status.textContent = '✅ Score submitted!';
@@ -1614,7 +1678,7 @@ async function setupScoreSubmissionUI(finalScore) {
         };
     } catch (err) {
         console.error('Score submission UI error:', err);
-        container.innerHTML = `<p style="color:#888;font-size:0.9rem;">Error loading submission UI</p>`;
+        container.innerHTML = `<p style="color:#888;font-size:0.9rem;">Score submission unavailable</p>`;
     }
 }
 
