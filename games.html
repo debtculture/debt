@@ -153,20 +153,24 @@
                     <a href="games/debt-clock-racer.html" class="game-btn">Play Now</a>
                 </div>
 
-                <!-- Game Card 3: Coming Soon -->
-                <div class="game-card locked">
-                    <div class="game-icon">🔒</div>
-                    <h3 class="game-title">Coming Soon</h3>
+                <!-- Game Card 3: Debt Runner -->
+                <div class="game-card available">
+                    <div class="game-icon">🏃</div>
+                    <h3 class="game-title">Debt Runner</h3>
                     <p class="game-description">
-                        More rebellion-themed games are in development. Stay tuned!
+                        Run from debt collectors, repo men, and IRS agents through a collapsing city. Switch lanes to survive. Never stop running.
                     </p>
                     <div class="game-stats">
                         <div class="stat">
-                            <span class="stat-label">Status:</span>
-                            <span class="stat-value">In Development</span>
+                            <span class="stat-label">High Score:</span>
+                            <span class="stat-value" id="debt-runner-high-score">0</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">Difficulty:</span>
+                            <span class="stat-value">⭐⭐⭐</span>
                         </div>
                     </div>
-                    <button class="game-btn disabled" disabled>Locked</button>
+                    <a href="games/debt-runner.html" class="game-btn">Play Now</a>
                 </div>
             </div>
         </section>
@@ -178,7 +182,7 @@
             <div class="leaderboard-tabs">
                 <button class="leaderboard-tab active" data-game="matrix-dodger">Matrix Dodger</button>
                 <button class="leaderboard-tab" data-game="debt-clock">Debt Clock Racer</button>
-                <button class="leaderboard-tab disabled" disabled>Coming Soon</button>
+                <button class="leaderboard-tab" data-game="debt-runner">Debt Runner</button>
             </div>
 
             <div class="leaderboard-container">
