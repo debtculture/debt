@@ -81,7 +81,43 @@ const CONFIG = {
         slowScale: 0.3     // timescale during slow-mo
     },
 
-    audio: { masterVolume: 0.25 }
+    audio: { masterVolume: 0.25 },
+
+    flash: {
+        hit:      { color: '#ff0000', alpha: 0.3 },
+        nearMiss: { color: '#ffdd44', alpha: 0 },     // no screen flash, just text
+        gameOver: { color: '#ff0000', alpha: 0.4 },
+        heart:    { color: '#ff6b9d', alpha: 0 },
+        levelUp:  { color: '#ffcc00', alpha: 0.08 },
+        decay: 0.88
+    },
+
+    fx: {
+        hitParticles: 25,
+        nearMissParticles: 8,
+        splashParticles: 3,
+        heartParticles: 20,
+        levelUpParticles: 40,
+        scoreSmoothing: 0.15,
+        nearMissFlashDuration: 0.6,
+        comboDisplayDuration: 1.5,
+        levelUpDisplayDuration: 1.8,
+        livesFlashDuration: 0.5,
+        levelRingSpeed: 6,
+        levelRingDecay: 0.015,
+        charCycleChance: 0.02,
+        gameOverDelay: 400
+    },
+
+    // Named phases for milestone moments
+    phases: [
+        { level: 1,  name: 'INITIALIZATION',   headline: '' },
+        { level: 3,  name: 'SYSTEM BREACH',     headline: 'THE CODE IS WATCHING' },
+        { level: 5,  name: 'FIREWALL DOWN',     headline: 'DONT EVER BELIEVE THEM' },
+        { level: 7,  name: 'DEEP STATE',        headline: 'THEY CANT STOP THE SIGNAL' },
+        { level: 9,  name: 'TOTAL AWARENESS',   headline: 'THE MATRIX HAS YOU' },
+        { level: 10, name: 'SYSTEM COLLAPSE',   headline: '$DEBT IS THE ONLY WAY OUT' }
+    ]
 };
 
 // =============================================================================
@@ -401,7 +437,10 @@ const Game = {
         nextHeartLevel: CONFIG.heart.firstLevel,
         levelUpDisplay: 0,      // seconds remaining for level-up text
         nearMissFlash: 0,
-        comboDisplay: 0
+        comboDisplay: 0,
+        currentPhase: 0,
+        phaseDisplay: 0,
+        phaseHeadline: ''
     },
 
     // --- Screen shake ---
@@ -518,6 +557,9 @@ const Game = {
         this.state.levelUpDisplay = 0;
         this.state.nearMissFlash = 0;
         this.state.comboDisplay = 0;
+        this.state.currentPhase = 0;
+        this.state.phaseDisplay = 0;
+        this.state.phaseHeadline = '';
 
         this.fallingObjects = [];
         this.hearts = [];
@@ -572,7 +614,7 @@ const Game = {
         Audio.play('gameOver');
 
         // Screen flash
-        this._flashCanvas('#ff0000', 0.4);
+        this._flashCanvas(CONFIG.flash.gameOver.color, CONFIG.flash.gameOver.alpha);
 
         if (this.state.score > this.state.highScore) {
             this.state.highScore = this.state.score;
@@ -775,7 +817,7 @@ const Game = {
             }
 
             // Cycle random chars occasionally
-            if (Math.random() < 0.02) {
+            if (Math.random() < CONFIG.fx.charCycleChance) {
                 const ci = Math.floor(Math.random() * obj.chars.length);
                 obj.chars[ci] = CONFIG.code.chars[Math.floor(Math.random() * CONFIG.code.chars.length)];
             }
@@ -801,7 +843,7 @@ const Game = {
                 this.particles.emit(
                     obj.x + CONFIG.code.charWidth / 2,
                     CONFIG.canvas.height,
-                    3,
+                    CONFIG.fx.splashParticles,
                     { color: '#ff555580', speed: 40, life: 0.3, size: 2, angle: -Math.PI / 2, spread: Math.PI / 3 }
                 );
 
@@ -838,7 +880,7 @@ const Game = {
             if (this.state.combo >= tier.min) mult = tier.mult;
         }
         if (mult > this.state.multiplier) {
-            this.state.comboDisplay = 1.5;
+            this.state.comboDisplay = CONFIG.fx.comboDisplayDuration;
             Audio.play('combo', this.state);
         }
         this.state.multiplier = mult;
@@ -847,7 +889,7 @@ const Game = {
     // --- Level Up ---
     _onLevelUp() {
         Audio.play('levelUp');
-        this.state.levelUpDisplay = 1.8;
+        this.state.levelUpDisplay = CONFIG.fx.levelUpDisplayDuration;
 
         // Slow-motion effect
         this.state.slowMotion = CONFIG.levelUp.slowDuration;
@@ -859,13 +901,26 @@ const Game = {
         // Burst particles
         const cx = CONFIG.canvas.width / 2;
         const cy = CONFIG.canvas.height / 2;
-        this.particles.emit(cx, cy, 40, {
+        this.particles.emit(cx, cy, CONFIG.fx.levelUpParticles, {
             color: '#ffcc00',
             speed: 200,
             life: 1.0,
             size: 4,
             shape: 'circle'
         });
+
+        // Check for phase transition
+        const phases = CONFIG.phases;
+        for (let i = phases.length - 1; i >= 0; i--) {
+            if (this.state.level >= phases[i].level && i > this.state.currentPhase) {
+                this.state.currentPhase = i;
+                if (phases[i].headline) {
+                    this.state.phaseHeadline = phases[i].headline;
+                    this.state.phaseDisplay = 2.5;
+                }
+                break;
+            }
+        }
 
         // Heart readiness
         if (this.state.level === this.state.nextHeartLevel) {
@@ -918,13 +973,13 @@ const Game = {
                 if (this.state.lives < 5) {
                     this.state.lives++;
                     Audio.play('heart');
-                    this.hud.livesFlash = 0.5;
+                    this.hud.livesFlash = CONFIG.fx.livesFlashDuration;
 
                     // Healing particles
                     this.particles.emit(
                         this.player.x + CONFIG.player.width / 2,
                         pY + pH / 2,
-                        20,
+                        CONFIG.fx.heartParticles,
                         { color: '#ff6b9d', speed: 100, life: 0.7, size: 3, shape: 'circle' }
                     );
                 }
@@ -1006,37 +1061,36 @@ const Game = {
         this.state.combo = 0;
         this.state.multiplier = 1;
         this.state.invincibility = CONFIG.player.invincibilityTime;
-        this.hud.livesFlash = 0.5;
+        this.hud.livesFlash = CONFIG.fx.livesFlashDuration;
 
         Audio.play('hit');
         this._triggerShake(CONFIG.shake.hitIntensity, CONFIG.shake.hitDuration);
-        this._flashCanvas('#ff0000', 0.3);
+        this._flashCanvas(CONFIG.flash.hit.color, CONFIG.flash.hit.alpha);
 
         // Explosion particles
         this.particles.emit(
             this.player.x + CONFIG.player.width / 2,
             this._playerY() + this._playerHeight() / 2,
-            25,
+            CONFIG.fx.hitParticles,
             { color: '#ff3333', speed: 180, life: 0.5, size: 4 }
         );
 
         if (this.state.lives <= 0) {
-            // Brief delay before game over
-            setTimeout(() => this.endGame(), 400);
+            setTimeout(() => this.endGame(), CONFIG.fx.gameOverDelay);
         }
     },
 
     _onNearMiss(obj) {
         const bonus = CONFIG.nearMiss.bonusPoints * this.state.multiplier;
         this.state.score += bonus;
-        this.state.nearMissFlash = 0.6;
+        this.state.nearMissFlash = CONFIG.fx.nearMissFlashDuration;
 
         Audio.play('nearMiss');
 
         // Spark particles
         const cx = this.player.x + CONFIG.player.width / 2;
         const cy = this._playerY();
-        this.particles.emit(cx, cy, 8, {
+        this.particles.emit(cx, cy, CONFIG.fx.nearMissParticles, {
             color: '#ffdd44',
             speed: 120,
             life: 0.4,
@@ -1098,9 +1152,14 @@ const Game = {
 
         // Level ring
         if (this.levelRing.active) {
-            this.levelRing.radius += 6;
-            this.levelRing.alpha -= 0.015;
+            this.levelRing.radius += CONFIG.fx.levelRingSpeed;
+            this.levelRing.alpha -= CONFIG.fx.levelRingDecay;
             if (this.levelRing.alpha <= 0) this.levelRing.active = false;
+        }
+
+        // Phase display
+        if (this.state.phaseDisplay > 0) {
+            this.state.phaseDisplay -= 1 / 60;
         }
     },
 
@@ -1109,7 +1168,7 @@ const Game = {
         // Smooth score counter
         if (this.state.displayScore < this.state.score) {
             const diff = this.state.score - this.state.displayScore;
-            this.state.displayScore += Math.ceil(diff * 0.15);
+            this.state.displayScore += Math.ceil(diff * CONFIG.fx.scoreSmoothing);
         }
 
         if (this.hud.livesFlash > 0) this.hud.livesFlash -= 1 / 60;
@@ -1182,7 +1241,7 @@ const Game = {
             ctx.globalAlpha = this._flashAlpha;
             ctx.fillRect(0, 0, W, H);
             ctx.globalAlpha = 1;
-            this._flashAlpha *= 0.88;
+            this._flashAlpha *= CONFIG.flash.decay;
             if (this._flashAlpha < 0.01) this._flashAlpha = 0;
         }
 
@@ -1377,7 +1436,7 @@ const Game = {
 
         // Level up display
         if (this.state.levelUpDisplay > 0) {
-            const progress = this.state.levelUpDisplay / 1.8;
+            const progress = this.state.levelUpDisplay / CONFIG.fx.levelUpDisplayDuration;
             const scale = 0.5 + progress * 0.5;
             ctx.save();
             ctx.translate(W / 2, H * 0.4);
@@ -1386,10 +1445,25 @@ const Game = {
             ctx.font = 'bold 52px "Inter", sans-serif';
             ctx.fillStyle = '#ffcc00';
             ctx.fillText(`LEVEL ${this.state.level}`, 0, 0);
-            ctx.font = '18px "Inter", sans-serif';
-            ctx.fillStyle = '#fff';
-            ctx.fillText("DON'T EVER BELIEVE THEM", 0, 35);
+            // Show phase name if there is one
+            const phases = CONFIG.phases;
+            let phaseName = '';
+            for (let i = phases.length - 1; i >= 0; i--) {
+                if (this.state.level >= phases[i].level) { phaseName = phases[i].name; break; }
+            }
+            ctx.font = '14px "Inter", sans-serif';
+            ctx.fillStyle = '#ff8888';
+            ctx.fillText(phaseName || "DON'T EVER BELIEVE THEM", 0, 30);
             ctx.restore();
+            ctx.globalAlpha = 1;
+        }
+
+        // Phase headline flash
+        if (this.state.phaseDisplay > 0) {
+            ctx.globalAlpha = Math.min(1, this.state.phaseDisplay * 1.2);
+            ctx.font = 'bold 18px "Courier New", monospace';
+            ctx.fillStyle = '#ff5555';
+            ctx.fillText(this.state.phaseHeadline, W / 2, H * 0.55);
             ctx.globalAlpha = 1;
         }
     }
@@ -1403,7 +1477,6 @@ async function setupScoreSubmissionUI(finalScore) {
     const container = document.getElementById('scoreSubmitContainer');
     if (!container) return;
 
-    // Check wallet connection
     const walletAddress = localStorage.getItem('walletAddress');
     if (!walletAddress) {
         container.innerHTML = `
@@ -1412,14 +1485,22 @@ async function setupScoreSubmissionUI(finalScore) {
                 <button class="game-btn" onclick="document.getElementById('wallet-connect-btn')?.click()" style="padding: 10px 20px; font-size: 0.9rem;">
                     Connect Wallet
                 </button>
-            </div>
-        `;
+            </div>`;
         return;
     }
 
-    // Check for profile
+    if (typeof window.getSupabaseClient !== 'function') {
+        container.innerHTML = `<p style="color:#888;font-size:0.9rem;">Score submission unavailable</p>`;
+        return;
+    }
+
     try {
         const supabaseClient = window.getSupabaseClient();
+        if (!supabaseClient) {
+            container.innerHTML = `<p style="color:#888;font-size:0.9rem;">Score submission unavailable</p>`;
+            return;
+        }
+
         const { data: profile } = await supabaseClient
             .from('profiles')
             .select('id, username')
@@ -1433,34 +1514,34 @@ async function setupScoreSubmissionUI(finalScore) {
                     <button class="game-btn" onclick="window.location.href='profile.html?user=' + localStorage.getItem('walletAddress')" style="padding: 10px 20px; font-size: 0.9rem;">
                         Create Profile
                     </button>
-                </div>
-            `;
+                </div>`;
             return;
         }
 
-        // Check token balance
+        if (typeof window.fetchTokenBalance !== 'function') {
+            container.innerHTML = `<p style="color:#888;font-size:0.9rem;">Balance check unavailable</p>`;
+            return;
+        }
+
         const balance = await window.fetchTokenBalance();
-        if (balance < GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) {
+        const minBalance = (typeof GATING_CONFIG !== 'undefined' && GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) || 0;
+        if (balance < minBalance) {
             container.innerHTML = `
                 <div class="score-gate-message">
-                    <p style="color: #ff5555; font-size: 0.95rem;">⚠️ Score submission requires ${GATING_CONFIG.GAME_SCORE_SUBMIT_MIN.toLocaleString()} $DEBT</p>
+                    <p style="color: #ff5555; font-size: 0.95rem;">⚠️ Score submission requires ${minBalance.toLocaleString()} $DEBT</p>
                     <p style="color: #666; font-size: 0.85rem;">Current balance: ${balance.toLocaleString()} $DEBT</p>
-                </div>
-            `;
+                </div>`;
             return;
         }
 
-        // Render submit button
         container.innerHTML = `
             <div class="score-submit-form">
                 <button class="game-btn submit-score-btn" id="submitScoreBtn">
                     📊 Submit Score to Leaderboard
                 </button>
                 <p class="submit-status" id="submitStatus"></p>
-            </div>
-        `;
+            </div>`;
 
-        // Setup submit handler
         const submitBtn = document.getElementById('submitScoreBtn');
         const statusEl = document.getElementById('submitStatus');
 
@@ -1470,6 +1551,9 @@ async function setupScoreSubmissionUI(finalScore) {
             statusEl.textContent = '';
 
             try {
+                if (typeof window.submitScore !== 'function') {
+                    throw new Error('submitScore not available');
+                }
                 const success = await window.submitScore('matrix-dodger', finalScore);
 
                 if (success) {
@@ -1492,12 +1576,8 @@ async function setupScoreSubmissionUI(finalScore) {
         };
 
     } catch (error) {
-        console.error('Error setting up score submission:', error);
-        container.innerHTML = `
-            <div class="score-gate-message">
-                <p style="color: #888; font-size: 0.95rem;">Error loading submission UI</p>
-            </div>
-        `;
+        console.error('Score submission UI error:', error);
+        container.innerHTML = `<p style="color:#888;font-size:0.9rem;">Score submission unavailable</p>`;
     }
 }
 
