@@ -53,7 +53,9 @@ const CONFIG = {
             { min: 0,  mult: 1 },
             { min: 5,  mult: 2 },
             { min: 15, mult: 3 },
-            { min: 30, mult: 5 }
+            { min: 30, mult: 5 },
+            { min: 40, mult: 7 },
+            { min: 50, mult: 10 }
         ]
     },
 
@@ -67,6 +69,13 @@ const CONFIG = {
         interval: 2,      // every N levels
         speed: 130,        // px/sec
         size: 24
+    },
+
+    shield: {
+        firstLevel: 4,
+        interval: 3,      // every N levels after first
+        speed: 110,
+        size: 20
     },
 
     particles: { max: 300 },
@@ -106,7 +115,10 @@ const CONFIG = {
         levelRingSpeed: 6,
         levelRingDecay: 0.015,
         charCycleChance: 0.02,
-        gameOverDelay: 400
+        gameOverDelay: 400,
+        comboBreakDuration: 0.8,
+        shieldParticles: 15,
+        shieldBreakParticles: 20
     },
 
     // Named phases for milestone moments
@@ -192,6 +204,20 @@ const Audio = {
             case 'heart':
                 this.tone(587, 0.15, 'sine', 0.2);
                 this.tone(784, 0.2, 'sine', 0.22, 0.1);
+                break;
+            case 'shield':
+                this.tone(440, 0.1, 'sine', 0.15);
+                this.tone(660, 0.1, 'sine', 0.15, 0.06);
+                this.tone(880, 0.15, 'sine', 0.18, 0.12);
+                break;
+            case 'shieldBreak':
+                this.noise(0.1, 0.2);
+                this.tone(300, 0.15, 'sine', 0.15);
+                this.tone(200, 0.1, 'sine', 0.1, 0.08);
+                break;
+            case 'comboBreak':
+                this.tone(250, 0.12, 'sawtooth', 0.1);
+                this.tone(180, 0.15, 'sawtooth', 0.08, 0.06);
                 break;
             case 'gameOver':
                 this.tone(440, 0.3, 'sawtooth', 0.12);
@@ -377,9 +403,10 @@ const BgRain = {
         }
     },
 
-    update(canvasHeight) {
+    update(canvasHeight, levelMult) {
+        const speedScale = 1 + (levelMult || 0) * 0.08; // 8% faster per level
         for (const col of this.columns) {
-            col.y += col.speed / 60;
+            col.y += (col.speed * speedScale) / 60;
             if (col.y > canvasHeight + col.length * 14) {
                 col.y = -col.length * 14;
                 // Re-randomize
@@ -427,17 +454,22 @@ const Game = {
         combo: 0,
         multiplier: 1,
         highScore: 0,
-        ticks: 0,               // physics ticks (at 60/sec)
-        invincibility: 0,       // seconds remaining
-        slowMotion: 0,          // seconds remaining
+        ticks: 0,
+        invincibility: 0,
+        slowMotion: 0,
         timeScale: 1,
         spawnTimer: 0,
         heartSpawnTimer: 0,
         heartReady: false,
         nextHeartLevel: CONFIG.heart.firstLevel,
-        levelUpDisplay: 0,      // seconds remaining for level-up text
+        shieldSpawnTimer: 0,
+        shieldReady: false,
+        nextShieldLevel: CONFIG.shield.firstLevel,
+        hasShield: false,          // active shield absorb
+        levelUpDisplay: 0,
         nearMissFlash: 0,
         comboDisplay: 0,
+        comboBreakDisplay: 0,
         currentPhase: 0,
         phaseDisplay: 0,
         phaseHeadline: ''
@@ -458,6 +490,10 @@ const Game = {
     // --- Entities ---
     fallingObjects: [],
     hearts: [],
+    shields: [],
+
+    // --- Cached DOM refs (set in init) ---
+    _dom: { score: null, level: null, lives: null },
 
     // --- HUD animation ---
     hud: {
@@ -480,6 +516,11 @@ const Game = {
         this.canvas.height = CONFIG.canvas.height;
 
         this.state.highScore = parseInt(localStorage.getItem('matrixDodgerHighScore')) || 0;
+
+        // Cache DOM refs for 60fps updates
+        this._dom.score = document.getElementById('score');
+        this._dom.level = document.getElementById('level');
+        this._dom.lives = document.getElementById('lives');
 
         // Init systems
         Audio.init();
@@ -513,9 +554,10 @@ const Game = {
         const vh = window.innerHeight;
         const ratio = CONFIG.canvas.width / CONFIG.canvas.height;
 
-        if (vw <= 768) {
+        // Mobile portrait OR landscape (small screen)
+        if (vw <= 768 || (vh <= 500 && vw <= 1024)) {
             const maxW = vw - 16;
-            const maxH = vh * 0.52;
+            const maxH = vh * (vh <= 500 ? 0.72 : 0.52); // More vertical space in landscape
             let dw = maxW;
             let dh = dw / ratio;
             if (dh > maxH) { dh = maxH; dw = dh * ratio; }
@@ -554,15 +596,21 @@ const Game = {
         this.state.heartReady = false;
         this.state.heartSpawnTimer = 0;
         this.state.nextHeartLevel = CONFIG.heart.firstLevel;
+        this.state.shieldReady = false;
+        this.state.shieldSpawnTimer = 0;
+        this.state.nextShieldLevel = CONFIG.shield.firstLevel;
+        this.state.hasShield = false;
         this.state.levelUpDisplay = 0;
         this.state.nearMissFlash = 0;
         this.state.comboDisplay = 0;
+        this.state.comboBreakDisplay = 0;
         this.state.currentPhase = 0;
         this.state.phaseDisplay = 0;
         this.state.phaseHeadline = '';
 
         this.fallingObjects = [];
         this.hearts = [];
+        this.shields = [];
         this.particles.clear();
 
         this.player.x = CONFIG.canvas.width / 2 - CONFIG.player.width / 2;
@@ -672,7 +720,7 @@ const Game = {
         this._lastTime = now;
 
         // Always update background rain and particles for visual continuity
-        BgRain.update(CONFIG.canvas.height);
+        BgRain.update(CONFIG.canvas.height, this.state.level);
         if (!this.state.paused) this.particles.update();
 
         // --- Render ---
@@ -687,10 +735,13 @@ const Game = {
         this._updatePlayer(dt);
         this._updateFallingObjects(dt);
         this._updateHearts(dt);
+        this._updateShields(dt);
         this._spawnFallingObjects(dt);
         this._spawnHeart(dt);
+        this._spawnShield(dt);
         this._checkCollisions();
         this._checkHeartCollection();
+        this._checkShieldCollection();
         this._updateShake(dt);
         this._updateTimers(dt);
         this._updateHUD(dt);
@@ -927,6 +978,12 @@ const Game = {
             this.state.heartReady = true;
             this.state.heartSpawnTimer = 2 + Math.random() * 4;
         }
+
+        // Shield readiness
+        if (this.state.level === this.state.nextShieldLevel && !this.state.hasShield) {
+            this.state.shieldReady = true;
+            this.state.shieldSpawnTimer = 3 + Math.random() * 5;
+        }
     },
 
     // --- Hearts ---
@@ -984,6 +1041,94 @@ const Game = {
                     );
                 }
             }
+        }
+    },
+
+    // --- Shields ---
+    _spawnShield(dt) {
+        if (!this.state.shieldReady) return;
+        this.state.shieldSpawnTimer -= dt;
+        if (this.state.shieldSpawnTimer > 0) return;
+
+        const x = 30 + Math.random() * (CONFIG.canvas.width - 60);
+        this.shields.push({
+            x, y: -30,
+            speed: CONFIG.shield.speed,
+            size: CONFIG.shield.size,
+            pulse: 0
+        });
+        this.state.shieldReady = false;
+        this.state.nextShieldLevel += CONFIG.shield.interval;
+    },
+
+    _updateShields(dt) {
+        for (let i = this.shields.length - 1; i >= 0; i--) {
+            const s = this.shields[i];
+            s.y += s.speed * dt;
+            s.pulse += 0.08;
+            if (s.y > CONFIG.canvas.height + 40) {
+                this.shields.splice(i, 1);
+            }
+        }
+    },
+
+    _checkShieldCollection() {
+        if (this.state.hasShield) return; // Already have one
+        const pH = this._playerHeight();
+        const pY = this._playerY();
+
+        for (let i = this.shields.length - 1; i >= 0; i--) {
+            const s = this.shields[i];
+            if (
+                this.player.x < s.x + s.size &&
+                this.player.x + CONFIG.player.width > s.x - s.size &&
+                pY < s.y + s.size &&
+                pY + pH > s.y - s.size
+            ) {
+                this.shields.splice(i, 1);
+                this.state.hasShield = true;
+                Audio.play('shield');
+
+                this.particles.emit(
+                    this.player.x + CONFIG.player.width / 2,
+                    pY + pH / 2,
+                    CONFIG.fx.shieldParticles,
+                    { color: '#3388ff', speed: 100, life: 0.6, size: 3, shape: 'circle' }
+                );
+            }
+        }
+    },
+
+    _drawShields(ctx) {
+        for (const s of this.shields) {
+            const cx = s.x;
+            const cy = s.y;
+            const sz = s.size * (1 + Math.sin(s.pulse) * 0.12);
+
+            ctx.shadowColor = '#3388ff';
+            ctx.shadowBlur = 12;
+
+            // Shield diamond shape
+            ctx.fillStyle = '#3388ff';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - sz);
+            ctx.lineTo(cx + sz * 0.7, cy);
+            ctx.lineTo(cx, cy + sz * 0.7);
+            ctx.lineTo(cx - sz * 0.7, cy);
+            ctx.closePath();
+            ctx.fill();
+
+            // Inner glow
+            ctx.fillStyle = '#88bbff';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - sz * 0.5);
+            ctx.lineTo(cx + sz * 0.35, cy);
+            ctx.lineTo(cx, cy + sz * 0.35);
+            ctx.lineTo(cx - sz * 0.35, cy);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
         }
     },
 
@@ -1056,6 +1201,34 @@ const Game = {
     _onHit(objIndex) {
         // Remove the object
         this.fallingObjects.splice(objIndex, 1);
+
+        // Shield absorb — takes the hit instead of losing a life
+        if (this.state.hasShield) {
+            this.state.hasShield = false;
+            Audio.play('shieldBreak');
+            this._triggerShake(3, 0.15);
+            this._flashCanvas('#3388ff', 0.15);
+            this.particles.emit(
+                this.player.x + CONFIG.player.width / 2,
+                this._playerY() + this._playerHeight() / 2,
+                CONFIG.fx.shieldBreakParticles,
+                { color: '#3388ff', speed: 150, life: 0.4, size: 3, shape: 'circle' }
+            );
+            // Still break combo
+            if (this.state.combo > 0) {
+                this.state.comboBreakDisplay = CONFIG.fx.comboBreakDuration;
+                Audio.play('comboBreak');
+            }
+            this.state.combo = 0;
+            this.state.multiplier = 1;
+            return;
+        }
+
+        // Combo break feedback
+        if (this.state.combo > 0) {
+            this.state.comboBreakDisplay = CONFIG.fx.comboBreakDuration;
+            Audio.play('comboBreak');
+        }
 
         this.state.lives--;
         this.state.combo = 0;
@@ -1150,6 +1323,11 @@ const Game = {
             this.state.comboDisplay -= 1 / 60;
         }
 
+        // Combo break display
+        if (this.state.comboBreakDisplay > 0) {
+            this.state.comboBreakDisplay -= 1 / 60;
+        }
+
         // Level ring
         if (this.levelRing.active) {
             this.levelRing.radius += CONFIG.fx.levelRingSpeed;
@@ -1175,11 +1353,12 @@ const Game = {
     },
 
     _updateUI() {
-        document.getElementById('score').textContent = this.state.displayScore;
-        document.getElementById('level').textContent = this.state.level;
+        this._dom.score.textContent = this.state.displayScore;
+        this._dom.level.textContent = this.state.level;
 
-        const heartStr = '❤️'.repeat(this.state.lives);
-        document.getElementById('lives').textContent = heartStr || '💀';
+        let statusStr = '❤️'.repeat(this.state.lives);
+        if (this.state.hasShield) statusStr += '🛡️';
+        this._dom.lives.textContent = statusStr || '💀';
     },
 
     // ==========================================================================
@@ -1215,6 +1394,9 @@ const Game = {
 
         // Hearts
         this._drawHearts(ctx);
+
+        // Shields
+        this._drawShields(ctx);
 
         // Player
         this._drawPlayer(ctx);
@@ -1313,6 +1495,21 @@ const Game = {
         ctx.strokeStyle = `rgba(255, 200, 200, ${0.3 + pulse * 0.2})`;
         ctx.lineWidth = 1.5;
         this._strokeDiamond(ctx, cx, cy, halfW, halfH);
+
+        // Shield aura when active
+        if (this.state.hasShield) {
+            const sPulse = 0.5 + Math.sin(this.state.ticks * 0.1) * 0.3;
+            ctx.strokeStyle = `rgba(51, 136, 255, ${0.3 + sPulse * 0.3})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, Math.max(halfW, halfH) + 6, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.strokeStyle = `rgba(51, 136, 255, ${0.1 + sPulse * 0.1})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(cx, cy, Math.max(halfW, halfH) + 10, 0, Math.PI * 2);
+            ctx.stroke();
+        }
     },
 
     _drawDiamond(ctx, cx, cy, hw, hh) {
@@ -1465,6 +1662,24 @@ const Game = {
             ctx.fillStyle = '#ff5555';
             ctx.fillText(this.state.phaseHeadline, W / 2, H * 0.55);
             ctx.globalAlpha = 1;
+        }
+
+        // Combo break flash
+        if (this.state.comboBreakDisplay > 0) {
+            ctx.globalAlpha = Math.min(1, this.state.comboBreakDisplay * 1.5);
+            ctx.font = 'bold 22px "Inter", sans-serif';
+            ctx.fillStyle = '#ff4444';
+            ctx.fillText('COMBO LOST', W / 2, H * 0.65);
+            ctx.globalAlpha = 1;
+        }
+
+        // High score display (top-left, below DOM HUD)
+        if (this.state.running && this.state.highScore > 0) {
+            const beating = this.state.score >= this.state.highScore;
+            ctx.font = '11px "Inter", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = beating ? '#ffcc00' : '#ffffff40';
+            ctx.fillText(beating ? '★ NEW BEST' : 'HI: ' + this.state.highScore, 10, 22);
         }
     }
 };
