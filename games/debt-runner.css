@@ -120,6 +120,13 @@ body {
 .hero-stat { font-size: 1.4rem; font-weight: 900; color: #ffcc00; text-shadow: 0 0 15px rgba(255,200,0,0.3); margin: 12px 0 4px; }
 .hero-stat-sub { font-size: 0.7rem; color: #ff888866; margin-bottom: 12px; }
 
+.almost-message {
+    font-size: 0.85rem; color: #ffcc00; font-weight: 700;
+    padding: 8px 14px; margin: 8px 0 4px;
+    background: rgba(255,200,0,0.06); border: 1px solid rgba(255,200,0,0.2);
+    border-radius: 6px; font-style: italic;
+}
+
 .game-over-buttons { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
 
 .game-btn {
