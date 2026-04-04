@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Debt Runner — Outrun the system in this endless runner from Debt Culture.">
+    <title>Debt Runner — Debt Culture</title>
+
+    <!-- Preconnect -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/png" sizes="16x16" href="https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/w_16,h_16/v1748445162/d53de7cc-4e1a-4f44-99c0-4442b755faed_oylcn6.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/w_32,h_32/v1748445162/d53de7cc-4e1a-4f44-99c0-4442b755faed_oylcn6.png">
+    <link rel="icon" type="image/png" sizes="64x64" href="https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/w_64,h_64/v1748445162/d53de7cc-4e1a-4f44-99c0-4442b755faed_oylcn6.png">
+    <link rel="apple-touch-icon" href="https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/w_180,h_180/v1748445162/d53de7cc-4e1a-4f44-99c0-4442b755faed_oylcn6.png">
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="../assets/css/shared-styles.css">
+    <link rel="stylesheet" href="debt-runner.css">
+
+    <!-- Feature Configuration -->
+    <script src="../assets/js/feature-config.js"></script>
+    <script src="../assets/js/gating-config.js"></script>
+</head>
+<body>
+    <!-- Matrix Background -->
+    <canvas id="matrix-bg" aria-hidden="true"></canvas>
+
+    <!-- Hidden elements for shared scripts -->
+    <div class="nav-actions"></div>
+    <div id="leaderboard-content"></div>
+
+    <!-- Game Container -->
+    <div class="game-container">
+
+        <!-- Header -->
+        <div class="game-header">
+            <a href="../games.html" class="back-btn">← Back to Games</a>
+            <h1 class="game-title">DEBT RUNNER</h1>
+            <p class="game-subtitle">The system is rigged. Keep running.</p>
+        </div>
+
+        <!-- Game Canvas -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Pause Button (Desktop) -->
+        <button class="pause-btn" id="pauseBtn">⏸ PAUSE</button>
+
+        <!-- Mobile Controls -->
+        <div class="mobile-controls" id="mobileControls">
+            <div class="mobile-pause-row">
+                <button class="mobile-pause-btn" id="pauseBtnMobile">⏸ PAUSE</button>
+            </div>
+            <p class="mobile-hint">TAP TOP HALF = TOP LANE · TAP BOTTOM HALF = BOTTOM LANE</p>
+        </div>
+
+        <!-- Desktop Instructions -->
+        <div class="desktop-instructions">
+            <p>↑/W = Top Lane · ↓/S = Bottom Lane · Space = Use Power-Up · P = Pause</p>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div class="game-over-screen" id="gameOverScreen">
+            <div class="game-over-content">
+                <h2 class="game-over-title">BUSTED</h2>
+
+                <p class="final-stat">Score: <span id="finalScore">0</span></p>
+                <p class="final-stat">Phase: <span id="finalPhase">DAY SHIFT</span></p>
+
+                <div class="closest-call-hero" id="finalClosest">—</div>
+                <div class="closest-call-sub">CLOSEST CALL</div>
+
+                <div class="vanity-stats">
+                    <div class="vanity-stat">
+                        <span class="vanity-label">Distance</span>
+                        <span class="vanity-value"><span id="finalDistance">0</span> blocks</span>
+                    </div>
+                    <div class="vanity-stat">
+                        <span class="vanity-label">$DEBT Tokens</span>
+                        <span class="vanity-value" id="finalTokens">0</span>
+                    </div>
+                    <div class="vanity-stat">
+                        <span class="vanity-label">Dodged</span>
+                        <span class="vanity-value" id="finalDodged">0</span>
+                    </div>
+                </div>
+
+                <!-- Score Submission -->
+                <div class="score-submit-container" id="scoreSubmitContainer"></div>
+
+                <div class="game-over-buttons">
+                    <button class="game-btn" id="restartBtn">Run Again</button>
+                    <a href="../games.html" class="game-btn secondary">Back to Games</a>
+                </div>
+                <div class="high-score-notice" id="highScoreNotice"></div>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div class="start-screen" id="startScreen">
+            <div class="start-content">
+                <h2 class="start-title">DEBT RUNNER</h2>
+                <p class="start-tagline">Don't Ever Believe Them</p>
+
+                <p class="start-description">
+                    The system has caught up with you.<br>
+                    Debt collectors, repo men, and IRS agents are closing in.<br>
+                    Switch between two lanes to survive.
+                </p>
+
+                <div class="start-mechanics">
+                    <strong>↑↓</strong> Switch between top and bottom lanes<br>
+                    <strong>$DEBT tokens</strong> — collect for points and multipliers<br>
+                    <strong>Power-ups</strong> — stored until you activate with Space<br>
+                    <strong>⚠️ Rate Hike Walls</strong> — instant death unless invincible<br>
+                    <strong>💀 The Fed</strong> — dodge into the safe lane or die<br>
+                    <strong>Near misses</strong> — bonus points for close calls
+                </div>
+
+                <p class="start-flavor">The city gets darker. The debt gets faster. You never stop running.</p>
+
+                <button class="game-btn start-btn" id="startBtn">START RUNNING</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../assets/js/wallet-manager.js"></script>
+    <script src="../assets/js/games.js"></script>
+    <script src="debt-runner.js"></script>
+</body>
+</html>
