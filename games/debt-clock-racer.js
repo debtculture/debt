@@ -26,9 +26,10 @@ const CONFIG = {
     },
 
     timing: {
-        perfect: 0.065,   // ±65ms
-        good: 0.155,      // ±155ms
-        expire: 0.22      // removal grace
+        perfect: 0.065,        // ±65ms desktop
+        perfectMobile: 0.085,  // ±85ms on touch devices
+        good: 0.155,           // ±155ms
+        expire: 0.22           // removal grace
     },
 
     lives: { start: 4, max: 5 },
@@ -91,7 +92,10 @@ const CONFIG = {
         freezeNoiseLines: 200,
         dangerPulseSpeed: 4,
         scoreSmoothing: 0.12,
-        flashDecay: 0.88
+        flashDecay: 0.88,
+        streakBreakDuration: 1.2,
+        streakTierDuration: 1.0,
+        tickerSpeedScale: 0.05     // per level
     },
 
     audio: { master: 0.22 },
@@ -469,7 +473,12 @@ const Game = {
         dangerPulse: 0,     // For last-life visual effect
         tickTimer: 0,        // Clock tick audio timer
         laneFlash: [0, 0, 0],
-        hitStopFrames: 0,   // Frame-freeze on Perfect hits
+        hitStopFrames: 0,
+        streakBreakDisplay: 0,
+        streakBreakText: '',
+        streakTierDisplay: 0,
+        streakTierText: '',
+        isMobile: false
     },
 
     milestones: [],
@@ -520,9 +529,9 @@ const Game = {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const ratio = CONFIG.canvas.width / CONFIG.canvas.height;
-        if (vw <= 768) {
+        if (vw <= 768 || (vh <= 500 && vw <= 1024)) {
             const maxW = vw - 12;
-            const maxH = vh * 0.58;
+            const maxH = vh * (vh <= 500 ? 0.75 : 0.58);
             let dw = maxW, dh = dw / ratio;
             if (dh > maxH) { dh = maxH; dw = dh * ratio; }
             this.canvas.style.width = dw + 'px';
@@ -569,6 +578,11 @@ const Game = {
         s.tickTimer = 0;
         s.laneFlash = [0, 0, 0];
         s.hitStopFrames = 0;
+        s.streakBreakDisplay = 0;
+        s.streakBreakText = '';
+        s.streakTierDisplay = 0;
+        s.streakTierText = '';
+        s.isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
         this.milestones = [];
         this.floatingTexts = [];
@@ -724,7 +738,7 @@ const Game = {
 
         // Always update visual-only systems
         if (!this.state.paused) this.particles.update();
-        this.ticker.offset -= this.ticker.speed / 60;
+        this.ticker.offset -= (this.ticker.speed * (1 + this.state.level * CONFIG.fx.tickerSpeedScale)) / 60;
 
         this._render();
     },
@@ -757,6 +771,8 @@ const Game = {
         s.freezeTimer = Math.max(0, s.freezeTimer - DT);
         s.levelUpTimer = Math.max(0, s.levelUpTimer - DT);
         if (s.levelUpDisplay > 0) s.levelUpDisplay -= DT;
+        if (s.streakBreakDisplay > 0) s.streakBreakDisplay -= DT;
+        if (s.streakTierDisplay > 0) s.streakTierDisplay -= DT;
         s.debtPushback *= CONFIG.debt.pushbackDecay;
         s.debtSurge *= CONFIG.debt.surgeDecay;
         if (s.debtPushback < 1000) s.debtPushback = 0;
@@ -891,6 +907,11 @@ const Game = {
 
         // --- TRAP: Blue (propaganda) ---
         if (best.type === 'blue') {
+            // Streak break feedback
+            if (s.multiplier > 1) {
+                s.streakBreakDisplay = CONFIG.fx.streakBreakDuration;
+                s.streakBreakText = '×' + s.multiplier + ' → ×1 STREAK LOST';
+            }
             s.lives--;
             s.streak = 0;
             s.multiplier = 1;
@@ -912,6 +933,10 @@ const Game = {
 
         // --- TRAP: Black (Fed intervention) ---
         if (best.type === 'black') {
+            if (s.multiplier > 1) {
+                s.streakBreakDisplay = CONFIG.fx.streakBreakDuration;
+                s.streakBreakText = '×' + s.multiplier + ' → ×1 STREAK LOST';
+            }
             s.freezeTimer = CONFIG.freeze.duration;
             s.streak = 0;
             s.multiplier = 1;
@@ -928,8 +953,9 @@ const Game = {
         // --- RED: Score! ---
         s.totalHits++;
         const speedMult = this._getLevelConfig().speedMult;
+        const perfectWindow = s.isMobile ? CONFIG.timing.perfectMobile : CONFIG.timing.perfect;
 
-        if (bestDiff <= CONFIG.timing.perfect) {
+        if (bestDiff <= perfectWindow) {
             // PERFECT — frame freeze + big feedback
             const pts = Math.round(100 * s.multiplier * speedMult);
             s.score += pts;
@@ -996,6 +1022,11 @@ const Game = {
                 if (m.type === 'red') {
                     // Red milestone passed — MISS (lose life unless frozen)
                     if (s.freezeTimer <= 0) {
+                        // Streak break feedback
+                        if (s.multiplier > 1) {
+                            s.streakBreakDisplay = CONFIG.fx.streakBreakDuration;
+                            s.streakBreakText = '×' + s.multiplier + ' → ×1 STREAK LOST';
+                        }
                         s.lives--;
                         s.streak = 0;
                         s.multiplier = 1;
@@ -1030,11 +1061,17 @@ const Game = {
         }
         this.state.multiplier = mult;
 
-        if (mult > oldMult && mult >= 5) {
-            Audio.play('streakMilestone');
-            this.particles.emit(CONFIG.canvas.width / 2, CONFIG.canvas.height / 2, CONFIG.fx.streakParticles, {
-                color: '#ffcc00', speed: 200, life: 0.8, size: 5
-            });
+        if (mult > oldMult && mult >= 3) {
+            // Streak tier announcement
+            this.state.streakTierDisplay = CONFIG.fx.streakTierDuration;
+            this.state.streakTierText = '×' + mult + ' STREAK!';
+
+            if (mult >= 5) {
+                Audio.play('streakMilestone');
+                this.particles.emit(CONFIG.canvas.width / 2, CONFIG.canvas.height / 2, CONFIG.fx.streakParticles, {
+                    color: '#ffcc00', speed: 200, life: 0.8, size: 5
+                });
+            }
         }
     },
 
@@ -1151,6 +1188,31 @@ const Game = {
             this._drawLevelUpOverlay(ctx);
         }
 
+        // Streak tier announcement
+        if (this.state.streakTierDisplay > 0) {
+            ctx.globalAlpha = Math.min(1, this.state.streakTierDisplay * 2);
+            ctx.font = 'bold 24px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#ffcc00';
+            ctx.shadowColor = '#ffcc00';
+            ctx.shadowBlur = 12;
+            ctx.fillText(this.state.streakTierText, W / 2, H * 0.32);
+            ctx.shadowBlur = 0;
+            ctx.globalAlpha = 1;
+        }
+
+        // Streak break display
+        if (this.state.streakBreakDisplay > 0) {
+            ctx.globalAlpha = Math.min(1, this.state.streakBreakDisplay);
+            ctx.font = 'bold 20px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#ff4444';
+            ctx.fillText(this.state.streakBreakText, W / 2, H * 0.62);
+            ctx.globalAlpha = 1;
+        }
+
         // Pause overlay
         if (this.state.paused && this.state.running) {
             ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
@@ -1227,23 +1289,30 @@ const Game = {
             }
             ctx.globalAlpha = alpha;
 
+            // Timing proximity — intensify glow as milestone approaches intercept
+            const timeDiff = Math.abs(this.state.gameTime - m.targetTime);
+            const inGoodWindow = !m.hit && !m.missed && timeDiff <= CONFIG.timing.good;
+            const perfectWindow = this.state.isMobile ? CONFIG.timing.perfectMobile : CONFIG.timing.perfect;
+            const inPerfectWindow = !m.hit && !m.missed && timeDiff <= perfectWindow;
+            const proximityGlow = inGoodWindow ? (1 - timeDiff / CONFIG.timing.good) : 0;
+
             // Card background + glow
             const r = CONFIG.milestone.cornerRadius;
+            const baseBlur = 10 + proximityGlow * 16;
             if (m.type === 'red') {
                 ctx.shadowColor = '#ff3333';
-                ctx.shadowBlur = 10;
-                ctx.fillStyle = m.hit ? '#1a3320' : '#3a1111';
+                ctx.shadowBlur = baseBlur;
+                ctx.fillStyle = m.hit ? '#1a3320' : (inPerfectWindow ? '#4a1515' : '#3a1111');
             } else if (m.type === 'blue') {
                 ctx.shadowColor = '#3388ff';
-                ctx.shadowBlur = 10;
+                ctx.shadowBlur = baseBlur;
                 ctx.fillStyle = m.hit ? '#331111' : '#0d1a33';
-            } else { // black
-                ctx.shadowColor = '#aa00ff';
-                ctx.shadowBlur = 8;
-                ctx.fillStyle = m.hit ? '#220033' : '#0a0a12';
-                // Glitch effect on black milestones
+            } else { // black — darker, more ominous
+                ctx.shadowColor = '#550066';
+                ctx.shadowBlur = 4 + proximityGlow * 8;
+                ctx.fillStyle = m.hit ? '#110018' : '#050508';
                 if (!m.hit && Math.random() < 0.1) {
-                    ctx.fillStyle = '#1a0a2e';
+                    ctx.fillStyle = '#0c0514';
                 }
             }
 
@@ -1255,22 +1324,22 @@ const Game = {
             // Border
             ctx.strokeStyle = m.type === 'red' ? '#ff4444'
                             : m.type === 'blue' ? '#4499ff'
-                            : '#8800cc';
-            ctx.lineWidth = 1.5;
+                            : '#440066';
+            ctx.lineWidth = 1.5 + proximityGlow * 1.5;
             this._roundRect(ctx, mx, my, mW, mH, r);
             ctx.stroke();
 
             // Type indicator stripe at left
             ctx.fillStyle = m.type === 'red' ? '#ff3333'
                           : m.type === 'blue' ? '#3388ff'
-                          : '#8800cc';
+                          : '#330055';
             ctx.fillRect(mx, my + 4, 4, mH - 8);
 
             // Label text
             ctx.font = 'bold 13px "Courier New", monospace';
             ctx.fillStyle = m.type === 'red' ? '#ffcccc'
                           : m.type === 'blue' ? '#aaccff'
-                          : '#cc99ff';
+                          : '#9966aa';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
 
@@ -1288,23 +1357,37 @@ const Game = {
         const W = CONFIG.canvas.width;
         const y = L.interceptY;
 
-        // Timing zone glow
+        // Check if any milestone is in timing window
+        let closestProximity = 0;
+        for (const m of this.milestones) {
+            if (m.hit || m.missed) continue;
+            const diff = Math.abs(this.state.gameTime - m.targetTime);
+            if (diff <= CONFIG.timing.good) {
+                const prox = 1 - diff / CONFIG.timing.good;
+                if (prox > closestProximity) closestProximity = prox;
+            }
+        }
+
+        // Timing zone glow — intensifies when milestones are in range
         const zoneH = 30;
+        const baseGlow = 0.06 + closestProximity * 0.12;
+        const peakGlow = 0.12 + closestProximity * 0.2;
         const grad = ctx.createLinearGradient(0, y - zoneH, 0, y + zoneH);
         grad.addColorStop(0, 'rgba(255, 50, 50, 0)');
-        grad.addColorStop(0.4, 'rgba(255, 50, 50, 0.06)');
-        grad.addColorStop(0.5, 'rgba(255, 50, 50, 0.12)');
-        grad.addColorStop(0.6, 'rgba(255, 50, 50, 0.06)');
+        grad.addColorStop(0.4, `rgba(255, 50, 50, ${baseGlow})`);
+        grad.addColorStop(0.5, `rgba(255, 50, 50, ${peakGlow})`);
+        grad.addColorStop(0.6, `rgba(255, 50, 50, ${baseGlow})`);
         grad.addColorStop(1, 'rgba(255, 50, 50, 0)');
         ctx.fillStyle = grad;
         ctx.fillRect(40, y - zoneH, W - 80, zoneH * 2);
 
-        // Line
+        // Line — pulses brighter when milestones are close
         const pulse = 0.6 + Math.sin(this.state.ticks * 0.05) * 0.4;
-        ctx.strokeStyle = `rgba(255, 60, 60, ${0.5 + pulse * 0.3})`;
-        ctx.lineWidth = 2;
+        const lineAlpha = 0.5 + pulse * 0.3 + closestProximity * 0.2;
+        ctx.strokeStyle = `rgba(255, 60, 60, ${Math.min(1, lineAlpha)})`;
+        ctx.lineWidth = 2 + closestProximity * 1.5;
         ctx.shadowColor = '#ff3333';
-        ctx.shadowBlur = 8 * pulse;
+        ctx.shadowBlur = 8 * pulse + closestProximity * 12;
         ctx.beginPath();
         ctx.moveTo(40, y);
         ctx.lineTo(W - 40, y);
@@ -1376,6 +1459,14 @@ const Game = {
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#ffffff';
         ctx.fillText('SCORE: ' + s.displayScore.toLocaleString(), 14, y);
+
+        // High score (below score text)
+        if (s.highScore > 0) {
+            const beating = s.score >= s.highScore && s.score > 0;
+            ctx.font = '9px "Inter", sans-serif';
+            ctx.fillStyle = beating ? '#ffcc00' : '#ffffff35';
+            ctx.fillText(beating ? '★ NEW BEST' : 'HI: ' + s.highScore.toLocaleString(), 14, y + 10);
+        }
 
         // Lives (center)
         ctx.textAlign = 'center';
