@@ -86,7 +86,28 @@ const CONFIG = {
         insiderInfo: { duration: 4.0, name: 'INSIDER INFO', color: '#3388ff' }
     },
 
-    theFed: { firstPhase: 3, chance: 0.03 },
+    theFed: { firstPhase: 3, chance: 0.03, warningTime: 2.0 },
+
+    clutchSave: {
+        zRange: 0.06,       // wider pre-detection zone
+        timeScale: 0.35,
+        duration: 0.12
+    },
+
+    deathSlowMo: {
+        timeScale: 0.25,
+        duration: 0.3
+    },
+
+    patterns: {
+        firstPhase: 2,
+        chance: 0.15,       // per spawn cycle at eligible phases
+        types: ['zigzag', 'gauntlet', 'corridor']
+    },
+
+    nearMissStreak: {
+        maxMultiplier: 3    // consecutive near miss bonus cap
+    },
 
     phases: [
         { name: 'DAY SHIFT',       score: 0,     skyTop: '#2a3a5a', skyBot: '#5a7090', road: '#1a1a22', line: '#ffffff20', hl: '' },
@@ -521,22 +542,26 @@ const ObstacleRenderer = {
             ctx.arc(proj.x, proj.y - fh * 0.65, fw * 0.08, 0, Math.PI * 2);
             ctx.fill();
 
-            // Safe gap — BRIGHT and pulsing (#8: Fed gap visibility)
+            // Safe gap — BRIGHT and pulsing
             if (ob.gapLane !== undefined) {
                 const gp = Perspective.project(ob.z, ob.gapLane);
-                const pulse = 0.4 + Math.sin(Date.now() * 0.008) * 0.15;
-                ctx.fillStyle = `rgba(51, 255, 136, ${pulse * 0.25})`;
-                ctx.fillRect(gp.x - w * 0.6, proj.y - fh, w * 1.2, fh);
-                // Green border on gap
-                ctx.strokeStyle = `rgba(51, 255, 136, ${pulse * 0.6})`;
-                ctx.lineWidth = 2;
-                ctx.strokeRect(gp.x - w * 0.6, proj.y - fh, w * 1.2, fh);
-                // "SAFE" label
-                if (proj.scale > 0.2) {
-                    ctx.font = `bold ${Math.max(8, Math.floor(12 * proj.scale))}px "Courier New"`;
-                    ctx.fillStyle = `rgba(51, 255, 136, ${pulse * 0.7})`;
+                const pulse = 0.5 + Math.sin(Date.now() * 0.008) * 0.2;
+
+                // Bright green column
+                ctx.fillStyle = `rgba(51, 255, 136, ${pulse * 0.4})`;
+                ctx.fillRect(gp.x - w * 0.7, proj.y - fh, w * 1.4, fh);
+
+                // Strong green border
+                ctx.strokeStyle = `rgba(51, 255, 136, ${pulse * 0.8})`;
+                ctx.lineWidth = 2.5;
+                ctx.strokeRect(gp.x - w * 0.7, proj.y - fh, w * 1.4, fh);
+
+                // "SAFE" label — large and bright
+                if (proj.scale > 0.15) {
+                    ctx.font = `bold ${Math.max(10, Math.floor(16 * proj.scale))}px "Courier New"`;
+                    ctx.fillStyle = `rgba(51, 255, 136, ${pulse * 0.9})`;
                     ctx.textAlign = 'center';
-                    ctx.fillText('SAFE', gp.x, proj.y - fh * 0.5);
+                    ctx.fillText('▼ SAFE ▼', gp.x, proj.y - fh * 0.5);
                 }
             }
             ctx.globalAlpha = 1;
@@ -782,9 +807,17 @@ const Game = {
         highScore: 0,
         bestCombo: 0,
         peakMultiplier: 1,
+        prevMultiplier: 1,
         nearMissCount: 0,
+        nearMissStreak: 0,
         phaseSlowMo: 0,
-        laneIndicatorFlash: 0,   // -1 = left, 1 = right
+        clutchSaveTimer: 0,
+        deathSlowMoTimer: 0,
+        multTierDisplay: 0,
+        multTierText: '',
+        fedSpawnPause: false,
+        patternQueue: [],
+        laneIndicatorFlash: 0,
         laneIndicatorTimer: 0
     },
 
@@ -867,7 +900,11 @@ const Game = {
             headlineDisplay: 0, headlineText: '', phaseDisplay: 0,
             dangerPulse: 0, fedWarning: 0, fedActive: false,
             nextLifeScore: CONFIG.collectibles.extraLifeScore,
-            bestCombo: 0, peakMultiplier: 1, nearMissCount: 0, phaseSlowMo: 0,
+            bestCombo: 0, peakMultiplier: 1, prevMultiplier: 1,
+            nearMissCount: 0, nearMissStreak: 0, phaseSlowMo: 0,
+            clutchSaveTimer: 0, deathSlowMoTimer: 0,
+            multTierDisplay: 0, multTierText: '',
+            fedSpawnPause: false, patternQueue: [],
             laneIndicatorFlash: 0, laneIndicatorTimer: 0
         });
 
@@ -939,27 +976,53 @@ const Game = {
         // "Almost" messaging
         const almostEl = document.getElementById('almostMessage');
         if (almostEl) {
+            let msg = '';
             const nextPhaseIdx = Math.min(s.phase + 1, CONFIG.phases.length - 1);
+
             if (nextPhaseIdx > s.phase) {
                 const nextScore = CONFIG.phases[nextPhaseIdx].score;
                 const gap = nextScore - s.score;
                 const prevScore = CONFIG.phases[s.phase].score;
                 const progress = (s.score - prevScore) / (nextScore - prevScore);
                 if (progress >= 0.6) {
-                    almostEl.textContent = '🔥 ' + gap.toLocaleString() + ' points from ' + CONFIG.phases[nextPhaseIdx].name + ' — you were so close';
-                    almostEl.style.display = 'block';
-                } else if (s.closestCallMs < 20) {
-                    almostEl.textContent = '⚡ ' + s.closestCallMs + 'ms from death — that was insane';
-                    almostEl.style.display = 'block';
-                } else if (s.nearMissCount >= 5) {
-                    almostEl.textContent = '🎯 ' + s.nearMissCount + ' near misses — you live on the edge';
-                    almostEl.style.display = 'block';
-                } else {
-                    almostEl.style.display = 'none';
+                    msg = '🔥 ' + gap.toLocaleString() + ' points from ' + CONFIG.phases[nextPhaseIdx].name + ' — you were so close';
                 }
             } else {
-                almostEl.textContent = '💀 You reached SYSTEM COLLAPSE — respect';
+                msg = '💀 You reached SYSTEM COLLAPSE — respect';
+            }
+
+            // #9: Multiplier tier proximity
+            if (!msg) {
+                const tiers = CONFIG.scoring.multiplierTiers;
+                for (let i = tiers.length - 1; i >= 0; i--) {
+                    if (s.totalTokens < tiers[i].min && s.totalTokens >= tiers[i].min - 5) {
+                        const needed = tiers[i].min - s.totalTokens;
+                        msg = '💰 ' + needed + ' more tokens for ×' + tiers[i].mult + ' — so close';
+                        break;
+                    }
+                }
+            }
+
+            // Closest call
+            if (!msg && s.closestCallMs < 20) {
+                msg = '⚡ ' + s.closestCallMs + 'ms from death — that was insane';
+            }
+
+            // Near miss count
+            if (!msg && s.nearMissCount >= 5) {
+                msg = '🎯 ' + s.nearMissCount + ' near misses — you live on the edge';
+            }
+
+            // Best combo chain
+            if (!msg && s.bestCombo >= 3) {
+                msg = '🔗 ' + s.bestCombo + ' token combo chain — keep chasing them';
+            }
+
+            if (msg) {
+                almostEl.textContent = msg;
                 almostEl.style.display = 'block';
+            } else {
+                almostEl.style.display = 'none';
             }
         }
 
@@ -1005,6 +1068,8 @@ const Game = {
         let ts = 1;
         if (s.insiderInfoTimer > 0) ts = 0.5;
         if (s.phaseSlowMo > 0) ts = 0.4;
+        if (s.clutchSaveTimer > 0) ts = CONFIG.clutchSave.timeScale;
+        if (s.deathSlowMoTimer > 0) ts = CONFIG.deathSlowMo.timeScale;
         const eDT = DT * ts;
         s.gameTime += eDT;
 
@@ -1065,8 +1130,18 @@ const Game = {
         s.headlineDisplay = Math.max(0, s.headlineDisplay - DT);
         s.phaseDisplay = Math.max(0, s.phaseDisplay - DT);
         s.phaseSlowMo = Math.max(0, s.phaseSlowMo - DT);
+        s.clutchSaveTimer = Math.max(0, s.clutchSaveTimer - DT);
+        s.multTierDisplay = Math.max(0, s.multTierDisplay - DT);
         s.laneIndicatorTimer = Math.max(0, s.laneIndicatorTimer - DT);
         if (s.fedWarning > 0) s.fedWarning -= DT;
+
+        // Death slow-mo — countdown then endGame
+        if (s.deathSlowMoTimer > 0) {
+            s.deathSlowMoTimer -= DT;
+            if (s.deathSlowMoTimer <= 0) {
+                this.endGame();
+            }
+        }
 
         // Danger pulse
         if (s.lives === 1) {
@@ -1106,6 +1181,20 @@ const Game = {
     // --- Obstacle Spawning ---
     _spawnObstacles(dt) {
         const s = this.state;
+
+        // #8: Pause spawning during Fed warning
+        if (s.fedSpawnPause) return;
+
+        // #4: Process pattern queue first
+        if (s.patternQueue.length > 0) {
+            this.spawnTimer -= dt;
+            if (this.spawnTimer > 0) return;
+            const next = s.patternQueue.shift();
+            this.spawnTimer = next.delay || 0.35;
+            this._spawnSingleObstacle(next.lane, next.type);
+            return;
+        }
+
         this.spawnTimer -= dt;
         if (this.spawnTimer > 0) return;
 
@@ -1113,6 +1202,17 @@ const Game = {
         const interval = Math.max(CONFIG.obstacles.minInterval,
             CONFIG.obstacles.baseInterval - phase * 0.25 - s.speed * 0.5);
         this.spawnTimer = interval * (0.8 + Math.random() * 0.4);
+
+        // #3: Guarantee first obstacle within 1.2s
+        if (s.gameTime < 0.5 && s.obstaclesDodged === 0 && this.obstacles.length === 0) {
+            this.spawnTimer = 0;
+        }
+
+        // #4: Occasionally trigger patterns at phase 2+
+        if (phase >= CONFIG.patterns.firstPhase && Math.random() < CONFIG.patterns.chance) {
+            this._queuePattern(phase);
+            return;
+        }
 
         const avail = CONFIG.obstacles.types.filter(t => phase >= t.phase);
         if (!avail.length) return;
@@ -1143,13 +1243,15 @@ const Game = {
             nearMissed: false
         });
 
-        // The Fed spawn
+        // #8: Enhanced Fed spawn — pause normal spawns during warning
         if (phase >= CONFIG.theFed.firstPhase && Math.random() < CONFIG.theFed.chance && !s.fedActive) {
-            s.fedWarning = 1.5;
+            s.fedWarning = CONFIG.theFed.warningTime;
             s.fedActive = true;
+            s.fedSpawnPause = true;
             Audio.play('fedWarning');
             setTimeout(() => {
                 if (!s.running) return;
+                s.fedSpawnPause = false;
                 const gl = Math.floor(Math.random() * 3);
                 this.obstacles.push({
                     type: 'The Fed',
@@ -1165,7 +1267,63 @@ const Game = {
                     nearMissed: false
                 });
                 setTimeout(() => { s.fedActive = false; }, 4000);
-            }, 1500);
+            }, CONFIG.theFed.warningTime * 1000);
+        }
+    },
+
+    // #4: Pattern queue helper — spawns a single obstacle by lane index
+    _spawnSingleObstacle(laneIdx, typeName) {
+        const phase = Math.min(this.state.phase, CONFIG.phases.length - 1);
+        const avail = CONFIG.obstacles.types.filter(t => phase >= t.phase && t.lanes === 1);
+        const chosen = typeName
+            ? avail.find(t => t.name === typeName) || avail[0]
+            : avail[Math.floor(Math.random() * avail.length)];
+        if (!chosen) return;
+
+        this.obstacles.push({
+            type: chosen.name,
+            z: CONFIG.perspective.spawnZ,
+            lane: laneIdx - 1,
+            tw: chosen.w,
+            th: chosen.h,
+            lanes: 1,
+            occupiedLanes: [laneIdx],
+            color: chosen.color,
+            death: chosen.death || false,
+            passed: false,
+            nearMissed: false
+        });
+    },
+
+    // #4: Queue a named pattern
+    _queuePattern(phase) {
+        const type = CONFIG.patterns.types[Math.floor(Math.random() * CONFIG.patterns.types.length)];
+        const q = this.state.patternQueue;
+        const spd = Math.max(0.2, 0.4 - phase * 0.03); // faster spacing at higher phases
+
+        switch (type) {
+            case 'zigzag':
+                // Alternating lanes: left, right, left
+                q.push({ lane: 0, delay: spd });
+                q.push({ lane: 2, delay: spd });
+                q.push({ lane: 0, delay: spd });
+                break;
+            case 'gauntlet':
+                // 3 single-lane obstacles with clear gaps
+                const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
+                q.push({ lane: lanes[0], delay: spd });
+                q.push({ lane: lanes[1], delay: spd });
+                q.push({ lane: lanes[2], delay: spd });
+                break;
+            case 'corridor':
+                // Two adjacent lanes blocked, one escape — repeated twice
+                const escape = Math.floor(Math.random() * 3);
+                const blocked = [0, 1, 2].filter(l => l !== escape);
+                q.push({ lane: blocked[0], delay: 0.05 }); // near-simultaneous
+                q.push({ lane: blocked[1], delay: spd * 1.5 });
+                q.push({ lane: blocked[0], delay: 0.05 });
+                q.push({ lane: blocked[1], delay: spd });
+                break;
         }
     },
 
@@ -1191,6 +1349,15 @@ const Game = {
             if (ob.passed) continue;
 
             const inv = s.offGridTimer > 0 || s.invincTimer > 0;
+
+            // #1: Clutch save — wider pre-detection zone triggers slow-mo
+            const clutchRange = CONFIG.clutchSave.zRange;
+            if (!inv && s.clutchSaveTimer <= 0 && s.deathSlowMoTimer <= 0 &&
+                Math.abs(ob.z - pZ) < clutchRange && Math.abs(ob.z - pZ) >= 0.035) {
+                if (ob.occupiedLanes.includes(this.player.lane)) {
+                    s.clutchSaveTimer = CONFIG.clutchSave.duration;
+                }
+            }
 
             // Collision zone
             if (Math.abs(ob.z - pZ) < 0.035) {
@@ -1225,6 +1392,8 @@ const Game = {
             if (ob.z < pZ - 0.04 && !ob.passed) {
                 ob.passed = true;
                 s.obstaclesDodged++;
+                // Reset near miss streak if this wasn't a near miss
+                if (!ob.nearMissed) s.nearMissStreak = 0;
             }
         }
     },
@@ -1256,6 +1425,7 @@ const Game = {
 
         s.invincTimer = CONFIG.player.invincTime;
         s.tokensInCombo = 0;
+        s.nearMissStreak = 0;
 
         this.shake.intensity = CONFIG.shake.hitIntensity;
         this.shake.duration = CONFIG.shake.hitDuration;
@@ -1269,14 +1439,20 @@ const Game = {
         );
 
         if (s.lives <= 0) {
-            setTimeout(() => this.endGame(), CONFIG.fx.gameOverDelay);
+            // #5: Cinematic death slow-mo before game over
+            s.deathSlowMoTimer = CONFIG.deathSlowMo.duration;
         }
     },
 
     // --- Near Miss ---
     _onNearMiss(ob) {
         const s = this.state;
-        const bonus = CONFIG.scoring.nearMissBonus * s.tokenMultiplier;
+
+        // #7: Consecutive near miss streak — escalating bonus
+        s.nearMissStreak++;
+        const streakMult = Math.min(s.nearMissStreak, CONFIG.nearMissStreak.maxMultiplier);
+        const bonus = CONFIG.scoring.nearMissBonus * s.tokenMultiplier * streakMult;
+
         s.score += bonus;
         s.nearMissFlash = CONFIG.fx.nearMissFlashDur;
         s.nearMissCount++;
@@ -1286,16 +1462,17 @@ const Game = {
 
         Audio.play('nearMiss');
 
+        const streakLabel = streakMult > 1 ? ' (×' + streakMult + ' STREAK)' : '';
         this.floatingTexts.push({
             x: this.player.screenX,
             y: CONFIG.player.y - 60,
-            text: 'NEAR MISS! +' + bonus,
-            color: '#ffdd44',
+            text: 'NEAR MISS! +' + bonus + streakLabel,
+            color: streakMult >= 3 ? '#ffaa00' : '#ffdd44',
             life: 1
         });
         this.particles.emit(this.player.screenX, CONFIG.player.y - 30,
-            CONFIG.fx.nearMissParticles,
-            { color: '#ffdd44', speed: 140, life: 0.4, size: 3 }
+            CONFIG.fx.nearMissParticles + streakMult * 3,
+            { color: streakMult >= 3 ? '#ffaa00' : '#ffdd44', speed: 140 + streakMult * 20, life: 0.4, size: 3 }
         );
     },
 
@@ -1471,12 +1648,30 @@ const Game = {
 
     // --- Multiplier ---
     _updateMult() {
+        const s = this.state;
+        const prevMult = s.tokenMultiplier;
         let m = 1;
         for (const t of CONFIG.scoring.multiplierTiers) {
-            if (this.state.totalTokens >= t.min) m = t.mult;
+            if (s.totalTokens >= t.min) m = t.mult;
         }
-        this.state.tokenMultiplier = m;
-        if (m > this.state.peakMultiplier) this.state.peakMultiplier = m;
+        s.tokenMultiplier = m;
+        if (m > s.peakMultiplier) s.peakMultiplier = m;
+
+        // #2 & #10: Visual feedback on genuine multiplier increase (not reset)
+        if (m > prevMult && prevMult >= 1 && s.running) {
+            s.multTierDisplay = 1.0;
+            s.multTierText = '×' + m + '!';
+            this.floatingTexts.push({
+                x: this.player.screenX,
+                y: CONFIG.player.y - 80,
+                text: '×' + m + ' MULTIPLIER!',
+                color: '#ffcc00',
+                life: 1.0
+            });
+            this.particles.emit(this.player.screenX, CONFIG.player.y - 40, 12, {
+                color: '#ffcc00', speed: 120, life: 0.5, size: 3
+            });
+        }
     },
 
     // --- Phase Check ---
@@ -1675,14 +1870,30 @@ const Game = {
         }
 
         // Fed warning
+        // #8: Enhanced Fed warning — boss event feel
         if (s.fedWarning > 0) {
-            const p = Math.sin(s.fedWarning * 10) * 0.5 + 0.5;
-            ctx.fillStyle = `rgba(80,0,120,${0.04 + p * 0.06})`;
+            const p = Math.sin(s.fedWarning * 8) * 0.5 + 0.5;
+            const intensity = Math.min(1, (CONFIG.theFed.warningTime - s.fedWarning) / 0.5);
+
+            // Dark purple vignette
+            ctx.fillStyle = `rgba(60,0,100,${(0.06 + p * 0.08) * intensity})`;
             ctx.fillRect(0, 0, W, H);
-            ctx.font = 'bold 26px "Courier New", monospace';
+
+            // Pulsing border
+            ctx.strokeStyle = `rgba(130,0,200,${(0.2 + p * 0.3) * intensity})`;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(4, 4, W - 8, H - 8);
+
+            // Warning text — large and bold
+            ctx.font = 'bold 32px "Courier New", monospace';
             ctx.textAlign = 'center';
-            ctx.fillStyle = `rgba(130,0,180,${0.5 + p * 0.4})`;
-            ctx.fillText('⚠ THE FED APPROACHES ⚠', W / 2, H * 0.35);
+            ctx.fillStyle = `rgba(160,0,220,${(0.6 + p * 0.4) * intensity})`;
+            ctx.fillText('⚠ THE FED APPROACHES ⚠', W / 2, H * 0.33);
+
+            // Countdown hint
+            ctx.font = '14px "Courier New", monospace';
+            ctx.fillStyle = `rgba(180,100,255,${0.4 * intensity})`;
+            ctx.fillText('FIND THE GAP', W / 2, H * 0.33 + 28);
         }
 
         // Headline
@@ -1739,6 +1950,19 @@ const Game = {
             ctx.textAlign = 'center';
             ctx.fillStyle = '#ffcc00';
             ctx.fillText('×' + s.tokenMultiplier + ' COMBO', W / 2, H * 0.45);
+            ctx.globalAlpha = 1;
+        }
+
+        // Multiplier tier announcement
+        if (s.multTierDisplay > 0) {
+            ctx.globalAlpha = Math.min(1, s.multTierDisplay * 2);
+            ctx.font = 'bold 26px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffcc00';
+            ctx.shadowColor = '#ffcc00';
+            ctx.shadowBlur = 10;
+            ctx.fillText(s.multTierText, W / 2, H * 0.38);
+            ctx.shadowBlur = 0;
             ctx.globalAlpha = 1;
         }
 
