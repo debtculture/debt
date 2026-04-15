@@ -342,7 +342,16 @@ const Perspective = {
         const P = CONFIG.perspective;
         const H = CONFIG.canvas.height;
         const cz = Math.max(0.01, z);
-        const t = cz;
+
+        // #4: Exponential ease near player — objects accelerate visually
+        // as they approach, fixing the "bunching/slowing" perception
+        let t = cz;
+        if (t < 0.3) {
+            // In the near zone, apply a mild exponential curve
+            // so the last 30% of z-space maps to more screen-Y movement
+            t = 0.3 * Math.pow(t / 0.3, 0.75);
+        }
+
         const y = P.vanishY + (H - P.vanishY) * (1 - t);
         const roadW = P.roadWidthFar + (P.roadWidthNear - P.roadWidthFar) * (1 - t);
         const laneSpacing = roadW / P.laneCount;
@@ -368,6 +377,8 @@ const Perspective = {
 const Input = {
     switchDir: 0,
     usePowerUp: false,
+    _tapQueue: [],       // #3: Buffer for rapid mobile taps
+    _lastTapTime: 0,
 
     init() {
         document.addEventListener('keydown', (e) => {
@@ -391,9 +402,20 @@ const Input = {
                 const rect = Game.canvas.getBoundingClientRect();
                 const touch = e.touches ? e.touches[0] : e;
                 const xRatio = (touch.clientX - rect.left) / rect.width;
-                this.switchDir = xRatio < 0.5 ? -1 : 1;
+                const dir = xRatio < 0.5 ? -1 : 1;
+
+                // #3: If a tap arrives within 80ms of the last, queue it
+                // so rapid double-taps register as two lane switches
+                const now = performance.now();
+                if (now - this._lastTapTime < 80 && this.switchDir !== 0) {
+                    this._tapQueue.push(dir);
+                } else {
+                    this.switchDir = dir;
+                }
+                this._lastTapTime = now;
+
                 // Flash lane indicator
-                Game.state.laneIndicatorFlash = xRatio < 0.5 ? -1 : 1;
+                Game.state.laneIndicatorFlash = dir;
                 Game.state.laneIndicatorTimer = CONFIG.fx.laneIndicatorFlashDur;
             };
             Game.canvas.addEventListener('touchstart', handler, { passive: false });
@@ -402,10 +424,18 @@ const Input = {
     },
 
     flush() {
-        const d = this.switchDir;
+        let d = this.switchDir;
         const pu = this.usePowerUp;
         this.switchDir = 0;
         this.usePowerUp = false;
+
+        // If no direct input but queue has something, pop it
+        if (d === 0 && this._tapQueue.length > 0) {
+            d = this._tapQueue.shift();
+        }
+        // Clear stale queue entries (only keep 1 buffered)
+        if (this._tapQueue.length > 1) this._tapQueue.length = 1;
+
         return { dir: d, pu };
     }
 };
@@ -520,6 +550,31 @@ const ObstacleRenderer = {
 
         if (proj.scale < 0.05 || y < CONFIG.perspective.horizonY - 10) return;
 
+        // #2: Lane approach marker — shows where obstacle will arrive
+        // Only for far obstacles where lane is ambiguous near vanishing point
+        if (ob.z > 0.25 && ob.type !== 'The Fed') {
+            const playerY = CONFIG.player.y;
+            // Project the obstacle's lane at player depth for marker position
+            const markerProj = Perspective.project(CONFIG.perspective.playerZ, ob.lane);
+            const markerAlpha = Math.min(0.25, (ob.z - 0.25) * 0.5) * Math.min(1, proj.scale * 4);
+            ctx.fillStyle = ob.color || '#cc2222';
+            ctx.globalAlpha = markerAlpha;
+            ctx.beginPath();
+            ctx.ellipse(markerProj.x, playerY + 12, 8, 2.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Thin connecting line from marker to obstacle
+            ctx.strokeStyle = ob.color || '#cc2222';
+            ctx.lineWidth = 0.5;
+            ctx.globalAlpha = markerAlpha * 0.4;
+            ctx.setLineDash([4, 6]);
+            ctx.beginPath();
+            ctx.moveTo(markerProj.x, playerY + 10);
+            ctx.lineTo(proj.x, proj.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.globalAlpha = 1;
+        }
+
         // Shadow
         ctx.fillStyle = 'rgba(0,0,0,0.3)';
         ctx.beginPath();
@@ -542,19 +597,26 @@ const ObstacleRenderer = {
             ctx.arc(proj.x, proj.y - fh * 0.65, fw * 0.08, 0, Math.PI * 2);
             ctx.fill();
 
-            // Safe gap — BRIGHT and pulsing
+            // Safe gap — BRIGHT and pulsing, clamped to road bounds
             if (ob.gapLane !== undefined) {
                 const gp = Perspective.project(ob.z, ob.gapLane);
                 const pulse = 0.5 + Math.sin(Date.now() * 0.008) * 0.2;
 
+                // #6: Clamp gap highlight to road edges
+                const roadEdges = Perspective.roadEdges(ob.z);
+                const gapHalfW = w * 0.7;
+                const gapLeft = Math.max(roadEdges.left, gp.x - gapHalfW);
+                const gapRight = Math.min(roadEdges.right, gp.x + gapHalfW);
+                const gapW = gapRight - gapLeft;
+
                 // Bright green column
                 ctx.fillStyle = `rgba(51, 255, 136, ${pulse * 0.4})`;
-                ctx.fillRect(gp.x - w * 0.7, proj.y - fh, w * 1.4, fh);
+                ctx.fillRect(gapLeft, proj.y - fh, gapW, fh);
 
                 // Strong green border
                 ctx.strokeStyle = `rgba(51, 255, 136, ${pulse * 0.8})`;
                 ctx.lineWidth = 2.5;
-                ctx.strokeRect(gp.x - w * 0.7, proj.y - fh, w * 1.4, fh);
+                ctx.strokeRect(gapLeft, proj.y - fh, gapW, fh);
 
                 // "SAFE" label — large and bright
                 if (proj.scale > 0.15) {
@@ -640,6 +702,15 @@ const ObstacleRenderer = {
             default:
                 ctx.fillRect(x, proj.y - h, w, h);
         }
+
+        // #5: Bright outline for silhouette clarity at speed
+        if (proj.scale > 0.15 && ob.type !== 'Subpoena') {
+            ctx.strokeStyle = ob.color || '#cc2222';
+            ctx.lineWidth = 1;
+            ctx.globalAlpha = Math.min(0.5, proj.scale * 1.5);
+            ctx.strokeRect(x, proj.y - h, w, h);
+        }
+
         ctx.globalAlpha = 1;
     },
 
@@ -666,8 +737,9 @@ const CollectibleRenderer = {
 
         switch (c.ctype) {
             case 'token':
-                ctx.fillStyle = '#ff3333';
-                ctx.shadowColor = '#ff3333';
+                // #1: Gold tokens — clearly distinct from red obstacles
+                ctx.fillStyle = '#ffcc00';
+                ctx.shadowColor = '#ffcc00';
                 ctx.shadowBlur = 6 * proj.scale;
                 ctx.beginPath();
                 ctx.moveTo(cx, cy - s);
@@ -679,18 +751,26 @@ const CollectibleRenderer = {
                 ctx.shadowBlur = 0;
                 if (proj.scale > 0.3) {
                     ctx.font = `bold ${Math.max(6, Math.floor(8 * proj.scale))}px "Courier New"`;
-                    ctx.fillStyle = '#fff';
+                    ctx.fillStyle = '#553300';
                     ctx.textAlign = 'center';
                     ctx.fillText('$', cx, cy + s * 0.35);
                 }
                 break;
             case 'goldCoin':
-                ctx.fillStyle = '#ffcc00';
+                // #1: Gold coins — spinning ellipse to differentiate from tokens
+                const spinW = Math.abs(Math.cos(ticks * 0.08 + c.z * 10)) * s * 0.8;
+                ctx.fillStyle = '#ffe066';
                 ctx.shadowColor = '#ffcc00';
-                ctx.shadowBlur = 8 * proj.scale;
+                ctx.shadowBlur = 10 * proj.scale;
                 ctx.beginPath();
-                ctx.arc(cx, cy, s * 0.8, 0, Math.PI * 2);
+                ctx.ellipse(cx, cy, Math.max(1, spinW), s * 0.8, 0, 0, Math.PI * 2);
                 ctx.fill();
+                // Bright edge highlight at widest point
+                if (spinW > s * 0.3) {
+                    ctx.strokeStyle = '#fff8';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
                 ctx.shadowBlur = 0;
                 break;
             case 'extraLife':
@@ -1559,7 +1639,7 @@ const Game = {
 
                 this._updateMult();
                 this.particles.emit(proj.x, proj.y, CONFIG.fx.tokenParticles, {
-                    color: '#ff3333', speed: 80, life: 0.3, size: 2
+                    color: '#ffcc00', speed: 80, life: 0.3, size: 2
                 });
                 break;
 
