@@ -352,6 +352,8 @@ const Input = {
 
         // Touch / click on canvas
         const handler = (e) => {
+            // #3: Prevent double-registration from mobile lane buttons
+            if (e.target && e.target.classList && e.target.classList.contains('lane-btn')) return;
             if (!Game.state.running || Game.state.paused) return;
             e.preventDefault();
             const rect = Game.canvas.getBoundingClientRect();
@@ -899,7 +901,32 @@ const Game = {
             }
         }
 
-        if (!best) return; // Whiff — no penalty
+        // #2: Whiff feedback — visual tap confirmation when no milestone in range
+        if (!best) {
+            const lanes = this._getLanePositions();
+            const lp = lanes[laneIndex];
+            if (!lp) return;
+            this.floatingTexts.push({
+                x: lp.cx, y: CONFIG.layout.interceptY - 20,
+                text: '—', color: '#ff333366', life: 0.35
+            });
+            return;
+        }
+
+        // #1: Asymmetric timing — full window for early presses, tight window for late
+        const isLate = s.gameTime > best.targetTime;
+        const cutoff = isLate ? (s.isMobile ? 0.095 : 0.08) : CONFIG.timing.good;
+        if (bestDiff > cutoff) {
+            // Outside late window — treat as whiff
+            const lanes = this._getLanePositions();
+            const lp = lanes[laneIndex];
+            if (!lp) return;
+            this.floatingTexts.push({
+                x: lp.cx, y: CONFIG.layout.interceptY - 20,
+                text: '—', color: '#ff333366', life: 0.35
+            });
+            return;
+        }
 
         best.hit = true;
         const lanes = this._getLanePositions();
@@ -1393,9 +1420,18 @@ const Game = {
         ctx.lineTo(W - 40, y);
         ctx.stroke();
         ctx.shadowBlur = 0;
-    },
 
-    // --- Debt Clock ---
+        // #4: Perfect zone tick marks — fixed target reference per lane
+        const lanes = this._getLanePositions();
+        ctx.strokeStyle = 'rgba(255, 220, 0, 0.35)';
+        ctx.lineWidth = 2;
+        for (const lp of lanes) {
+            ctx.beginPath();
+            ctx.moveTo(lp.cx, y - 5);
+            ctx.lineTo(lp.cx, y + 5);
+            ctx.stroke();
+        }
+    },
     _drawDebtClock(ctx) {
         const L = CONFIG.layout;
         const W = CONFIG.canvas.width;
