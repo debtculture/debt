@@ -61,7 +61,7 @@ const CONFIG = {
 
     nearMiss: {
         margin: 14,       // px — how close counts as near miss
-        bonusPoints: 5
+        bonusPoints: 20
     },
 
     heart: {
@@ -94,7 +94,7 @@ const CONFIG = {
 
     flash: {
         hit:      { color: '#ff0000', alpha: 0.3 },
-        nearMiss: { color: '#ffdd44', alpha: 0 },     // no screen flash, just text
+        nearMiss: { color: '#ffdd44', alpha: 0.07 },
         gameOver: { color: '#ff0000', alpha: 0.4 },
         heart:    { color: '#ff6b9d', alpha: 0 },
         levelUp:  { color: '#ffcc00', alpha: 0.08 },
@@ -495,6 +495,9 @@ const Game = {
     // --- Cached DOM refs (set in init) ---
     _dom: { score: null, level: null, lives: null },
 
+    // --- Floating texts ---
+    floatingTexts: [],
+
     // --- HUD animation ---
     hud: {
         scoreFlash: 0,
@@ -611,6 +614,7 @@ const Game = {
         this.fallingObjects = [];
         this.hearts = [];
         this.shields = [];
+        this.floatingTexts = [];
         this.particles.clear();
 
         this.player.x = CONFIG.canvas.width / 2 - CONFIG.player.width / 2;
@@ -673,7 +677,7 @@ const Game = {
             document.getElementById('highScoreNotice').classList.remove('active');
         }
 
-        document.getElementById('finalScore').textContent = this.state.score;
+        document.getElementById('finalScore').textContent = this.state.score.toLocaleString();
         document.getElementById('finalLevel').textContent = this.state.level;
 
         // Brief delay so the player sees the final moment
@@ -976,13 +980,13 @@ const Game = {
         // Heart readiness
         if (this.state.level === this.state.nextHeartLevel) {
             this.state.heartReady = true;
-            this.state.heartSpawnTimer = 2 + Math.random() * 4;
+            this.state.heartSpawnTimer = 0.8 + Math.random() * 1.5;
         }
 
         // Shield readiness
         if (this.state.level === this.state.nextShieldLevel && !this.state.hasShield) {
             this.state.shieldReady = true;
-            this.state.shieldSpawnTimer = 3 + Math.random() * 5;
+            this.state.shieldSpawnTimer = 1.0 + Math.random() * 2;
         }
     },
 
@@ -1195,6 +1199,32 @@ const Game = {
                 obj.nearMissed = true;
                 this._onNearMiss(obj);
             }
+
+            // #2: Crouching survival feedback — object would hit standing but not crouching
+            if (!hit && !obj.nearMissed && this.player.isCrouching) {
+                const standY = this.player.y;
+                const standH = CONFIG.player.height;
+                let wouldHitStanding = false;
+                for (let j = 0; j < obj.chars.length; j++) {
+                    const cy = obj.y + j * cH;
+                    if (pX < obj.x + cW && pX + pW > obj.x &&
+                        standY < cy + cH && standY + standH > cy) {
+                        wouldHitStanding = true;
+                        break;
+                    }
+                }
+                if (wouldHitStanding) {
+                    obj.nearMissed = true;
+                    const cx = this.player.x + CONFIG.player.width / 2;
+                    const cy2 = this.player.y + CONFIG.player.height / 2;
+                    this.particles.emit(cx, cy2, 6, {
+                        color: '#ffdd44', speed: 80, life: 0.3, size: 2
+                    });
+                    this.floatingTexts.push({
+                        x: cx, y: cy2, text: 'SLIP!', color: '#ffdd44', life: 0.6
+                    });
+                }
+            }
         }
     },
 
@@ -1259,6 +1289,16 @@ const Game = {
         this.state.nearMissFlash = CONFIG.fx.nearMissFlashDuration;
 
         Audio.play('nearMiss');
+
+        // #1: Floating bonus text + screen flash
+        this.floatingTexts.push({
+            x: this.player.x + CONFIG.player.width / 2,
+            y: this._playerY() - 20,
+            text: '+' + bonus,
+            color: '#ffdd44',
+            life: 0.8
+        });
+        this._flashCanvas(CONFIG.flash.nearMiss.color, CONFIG.flash.nearMiss.alpha);
 
         // Spark particles
         const cx = this.player.x + CONFIG.player.width / 2;
@@ -1326,6 +1366,14 @@ const Game = {
         // Combo break display
         if (this.state.comboBreakDisplay > 0) {
             this.state.comboBreakDisplay -= 1 / 60;
+        }
+
+        // Floating texts
+        for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+            const ft = this.floatingTexts[i];
+            ft.y -= 1;
+            ft.life -= 1 / 60;
+            if (ft.life <= 0) this.floatingTexts.splice(i, 1);
         }
 
         // Level ring
@@ -1426,6 +1474,16 @@ const Game = {
             this._flashAlpha *= CONFIG.flash.decay;
             if (this._flashAlpha < 0.01) this._flashAlpha = 0;
         }
+
+        // Floating texts
+        for (const ft of this.floatingTexts) {
+            ctx.globalAlpha = Math.max(0, ft.life / 0.8);
+            ctx.font = 'bold 14px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
 
         // On-canvas HUD overlays
         this._drawHUDOverlays(ctx);
@@ -1564,6 +1622,15 @@ const Game = {
                 ctx.fillText(obj.chars[j], cx, cy);
 
                 ctx.shadowBlur = 0;
+            }
+
+            // #4: Ground projection shadow — faint floor marker that intensifies on approach
+            if (obj.y < CONFIG.canvas.height - 60) {
+                const bottomEdge = obj.y + obj.chars.length * CONFIG.code.charHeight;
+                const intensity = Math.min(0.22, bottomEdge / CONFIG.canvas.height * 0.3);
+                ctx.fillStyle = 'rgba(255,85,85,' + intensity + ')';
+                ctx.globalAlpha = 1;
+                ctx.fillRect(obj.x, CONFIG.canvas.height - 3, CONFIG.code.charWidth, 3);
             }
         }
         ctx.globalAlpha = 1;
