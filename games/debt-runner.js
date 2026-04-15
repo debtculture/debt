@@ -16,7 +16,7 @@ const CONFIG = {
         vanishX: 400,
         vanishY: 115,
         horizonY: 115,
-        playerZ: 0.08,
+        playerZ: 0.30,      // Aligned: z=0.30 projects to y≈420 matching player draw pos
         spawnZ: 1.0,
         roadWidthFar: 60,
         roadWidthNear: 700,
@@ -33,10 +33,10 @@ const CONFIG = {
     },
 
     speed: {
-        base: 0.28,
-        accelPerPhase: 0.06,
-        max: 0.85,
-        accelSmooth: 0.04       // per 100 score — disabled at max phase
+        base: 0.213,            // Scaled for playerZ=0.30 (0.70/0.92 travel ratio)
+        accelPerPhase: 0.046,
+        max: 0.647,
+        accelSmooth: 0.030      // per 100 score — disabled at max phase
     },
 
     lives: { start: 3, max: 5 },
@@ -396,16 +396,49 @@ const Input = {
 
         setTimeout(() => {
             if (!Game.canvas) return;
-            const handler = (e) => {
+
+            // Mouse input — immediate direction
+            Game.canvas.addEventListener('mousedown', (e) => {
+                if (!Game.state.running || Game.state.paused) return;
+                const rect = Game.canvas.getBoundingClientRect();
+                const xRatio = (e.clientX - rect.left) / rect.width;
+                const dir = xRatio < 0.5 ? -1 : 1;
+                this.switchDir = dir;
+                Game.state.laneIndicatorFlash = dir;
+                Game.state.laneIndicatorTimer = CONFIG.fx.laneIndicatorFlashDur;
+            });
+
+            // Touch input — swipe detection with tap fallback
+            let touchStartX = 0;
+            let touchStartTime = 0;
+
+            Game.canvas.addEventListener('touchstart', (e) => {
                 if (!Game.state.running || Game.state.paused) return;
                 e.preventDefault();
-                const rect = Game.canvas.getBoundingClientRect();
-                const touch = e.touches ? e.touches[0] : e;
-                const xRatio = (touch.clientX - rect.left) / rect.width;
-                const dir = xRatio < 0.5 ? -1 : 1;
+                const touch = e.touches[0];
+                touchStartX = touch.clientX;
+                touchStartTime = performance.now();
+            }, { passive: false });
 
-                // #3: If a tap arrives within 80ms of the last, queue it
-                // so rapid double-taps register as two lane switches
+            Game.canvas.addEventListener('touchend', (e) => {
+                if (!Game.state.running || Game.state.paused) return;
+                e.preventDefault();
+                const touch = e.changedTouches[0];
+                const deltaX = touch.clientX - touchStartX;
+                const elapsed = performance.now() - touchStartTime;
+
+                let dir;
+                if (Math.abs(deltaX) > 30) {
+                    // Swipe detected — use swipe direction
+                    dir = deltaX > 0 ? 1 : -1;
+                } else {
+                    // Tap fallback — use position
+                    const rect = Game.canvas.getBoundingClientRect();
+                    const xRatio = (touch.clientX - rect.left) / rect.width;
+                    dir = xRatio < 0.5 ? -1 : 1;
+                }
+
+                // Buffer rapid inputs
                 const now = performance.now();
                 if (now - this._lastTapTime < 80 && this.switchDir !== 0) {
                     this._tapQueue.push(dir);
@@ -414,12 +447,9 @@ const Input = {
                 }
                 this._lastTapTime = now;
 
-                // Flash lane indicator
                 Game.state.laneIndicatorFlash = dir;
                 Game.state.laneIndicatorTimer = CONFIG.fx.laneIndicatorFlashDur;
-            };
-            Game.canvas.addEventListener('touchstart', handler, { passive: false });
-            Game.canvas.addEventListener('mousedown', handler);
+            }, { passive: false });
         }, 0);
     },
 
@@ -552,7 +582,7 @@ const ObstacleRenderer = {
 
         // #2: Lane approach marker — shows where obstacle will arrive
         // Only for far obstacles where lane is ambiguous near vanishing point
-        if (ob.z > 0.25 && ob.type !== 'The Fed') {
+        if (ob.z > 0.50 && ob.type !== 'The Fed') {
             const playerY = CONFIG.player.y;
             // Project the obstacle's lane at player depth for marker position
             const markerProj = Perspective.project(CONFIG.perspective.playerZ, ob.lane);
@@ -711,6 +741,15 @@ const ObstacleRenderer = {
             ctx.strokeRect(x, proj.y - h, w, h);
         }
 
+        // #4: Obstacle type label
+        if (proj.scale > 0.18) {
+            ctx.font = `bold ${Math.max(7, Math.floor(9 * proj.scale))}px "Courier New"`;
+            ctx.fillStyle = '#ffffff';
+            ctx.globalAlpha = 0.6 * Math.min(1, proj.scale * 2);
+            ctx.textAlign = 'center';
+            ctx.fillText(ob.type.toUpperCase(), proj.x, proj.y - h - 4);
+        }
+
         ctx.globalAlpha = 1;
     },
 
@@ -740,7 +779,7 @@ const CollectibleRenderer = {
                 // #1: Gold tokens — clearly distinct from red obstacles
                 ctx.fillStyle = '#ffcc00';
                 ctx.shadowColor = '#ffcc00';
-                ctx.shadowBlur = 6 * proj.scale;
+                ctx.shadowBlur = 10 * proj.scale;
                 ctx.beginPath();
                 ctx.moveTo(cx, cy - s);
                 ctx.lineTo(cx + s * 0.7, cy);
@@ -1308,6 +1347,18 @@ const Game = {
 
         let lane = Math.floor(Math.random() * 3);
         if (chosen.lanes === 2) lane = Math.floor(Math.random() * 2);
+
+        // #5: Safe-lane guarantee — don't spawn if all 3 lanes are already covered
+        const incomingLanes = new Set();
+        for (const ob of this.obstacles) {
+            if (ob.z > CONFIG.perspective.playerZ + 0.10 && !ob.passed) {
+                for (const l of ob.occupiedLanes) incomingLanes.add(l);
+            }
+        }
+        if (incomingLanes.has(0) && incomingLanes.has(1) && incomingLanes.has(2)) {
+            // All lanes blocked by incoming obstacles — skip this spawn
+            return;
+        }
 
         this.obstacles.push({
             type: chosen.name,
