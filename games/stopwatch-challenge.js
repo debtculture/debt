@@ -6,16 +6,8 @@
 
 const StopwatchChallenge = {
     // --- Config ---
-    WIN_MIN_MS: 9990,
-    WIN_MAX_MS: 10010,
-    NEAR_MIN_MS: 9900,
-    NEAR_MAX_MS: 10100,
     MAX_ATTEMPTS: 3,
-    get TOKEN_GATE() {
-        return (typeof GATING_CONFIG !== 'undefined' && GATING_CONFIG.VERIFIED_HOLDER_MIN)
-            ? GATING_CONFIG.VERIFIED_HOLDER_MIN
-            : 250000;
-    },
+    TOKEN_GATE: 250000,
 
     // --- State ---
     supabase: null,
@@ -67,25 +59,6 @@ const StopwatchChallenge = {
                 this.handleAction();
             }
         });
-
-        // Re-check when user returns to tab (e.g. after profile creation)
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && !this.dom.challengeMain.classList.contains('visible')) {
-                this.checkAccess();
-            }
-        });
-
-        // Poll for wallet address if not present yet (wallet manager may load async)
-        if (!localStorage.getItem('walletAddress')) {
-            let pollCount = 0;
-            const poll = setInterval(() => {
-                pollCount++;
-                if (localStorage.getItem('walletAddress') || pollCount > 10) {
-                    clearInterval(poll);
-                    if (localStorage.getItem('walletAddress')) this.checkAccess();
-                }
-            }, 500);
-        }
 
         // Gate check
         await this.checkAccess();
@@ -150,7 +123,7 @@ const StopwatchChallenge = {
         }
 
         try {
-            this.tokenBalance = await this.fetchBalanceWithRetry();
+            this.tokenBalance = await window.fetchTokenBalance();
         } catch (e) {
             this.tokenBalance = 0;
         }
@@ -183,19 +156,6 @@ const StopwatchChallenge = {
         } else {
             this.dom.gateBtn.style.display = 'none';
         }
-    },
-
-    async fetchBalanceWithRetry(maxAttempts = 5, delayMs = 600) {
-        for (let i = 0; i < maxAttempts; i++) {
-            try {
-                const bal = await window.fetchTokenBalance();
-                if (bal > 0 || i === maxAttempts - 1) return bal;
-            } catch (e) {
-                if (i === maxAttempts - 1) return 0;
-            }
-            await new Promise(r => setTimeout(r, delayMs));
-        }
-        return 0;
     },
 
     // ==========================================================================
@@ -324,8 +284,11 @@ const StopwatchChallenge = {
 
             const elapsedMs = data.elapsed_ms;
             const isWin = data.is_win;
+            const rewardTier = data.reward_tier;
+            const rewardAmount = data.reward_amount;
+            const distanceMs = data.distance_ms;
 
-            this.showResult(elapsedMs, isWin);
+            this.showResult(elapsedMs, isWin, rewardTier, rewardAmount, distanceMs);
             this.attemptsUsed++;
             this.updateAttemptsUI();
             await this.loadLeaderboard();
@@ -342,18 +305,20 @@ const StopwatchChallenge = {
     // RESULT DISPLAY
     // ==========================================================================
 
-    showResult(elapsedMs, isWin) {
+    showResult(elapsedMs, isWin, rewardTier, rewardAmount, distanceMs) {
         const elapsedSec = elapsedMs / 1000;
-        const distMs = Math.abs(elapsedMs - 10000);
-        const isNear = !isWin && elapsedMs >= this.NEAR_MIN_MS && elapsedMs <= this.NEAR_MAX_MS;
+        const dist = distanceMs !== undefined ? distanceMs : Math.abs(elapsedMs - 10000);
+        const tier = rewardTier || 'miss';
 
         // Update display with server time
         this.dom.display.textContent = this.formatTime(elapsedSec);
 
-        // Color the display
-        if (isWin) {
+        // Color the display by tier
+        if (tier === 'gold') {
             this.dom.display.className = 'stopwatch-display win';
-        } else if (isNear) {
+        } else if (tier === 'silver') {
+            this.dom.display.className = 'stopwatch-display near';
+        } else if (tier === 'bronze') {
             this.dom.display.className = 'stopwatch-display near';
         } else {
             this.dom.display.className = 'stopwatch-display miss';
@@ -361,24 +326,43 @@ const StopwatchChallenge = {
 
         // Elapsed
         this.dom.resultElapsed.textContent = elapsedSec.toFixed(3) + 's';
-        this.dom.resultElapsed.style.color = isWin ? '#33ff88' : isNear ? '#ffcc00' : '#ff5555';
+        this.dom.resultElapsed.style.color = tier === 'gold' ? '#33ff88'
+            : tier === 'silver' ? '#ffcc00'
+            : tier === 'bronze' ? '#ff9944'
+            : '#ff5555';
 
         // Distance
-        if (elapsedMs >= 10000) {
-            this.dom.resultDistance.textContent = distMs + 'ms late';
-        } else {
-            this.dom.resultDistance.textContent = distMs + 'ms early';
-        }
+        const direction = elapsedMs >= 10000 ? 'ms late' : 'ms early';
+        this.dom.resultDistance.textContent = dist + direction;
 
-        // Verdict
-        if (isWin) {
-            this.dom.resultVerdict.textContent = '★ WIN ★';
+        // Verdict and win message
+        this.dom.winMessage.classList.remove('visible');
+
+        if (tier === 'gold') {
+            this.dom.resultVerdict.textContent = '★ PERFECT ★';
             this.dom.resultVerdict.className = 'result-verdict win';
+            this.dom.winMessage.innerHTML = `
+                <div class="win-amount">🎉 YOU WIN ${rewardAmount ? rewardAmount.toLocaleString() : '100,000'} $DEBT! 🎉</div>
+                <div class="win-claim">Your prize will be manually distributed within 48 hours. No action needed — it will be sent to your connected wallet.</div>
+            `;
             this.dom.winMessage.classList.add('visible');
             this.flashScreen();
-        } else if (isNear) {
-            this.dom.resultVerdict.textContent = 'NEAR MISS';
+        } else if (tier === 'silver') {
+            this.dom.resultVerdict.textContent = '✦ SILVER — ' + (rewardAmount ? rewardAmount.toLocaleString() : '25,000') + ' $DEBT';
             this.dom.resultVerdict.className = 'result-verdict near';
+            this.dom.winMessage.innerHTML = `
+                <div class="win-amount" style="color:#ffcc00;">+${rewardAmount ? rewardAmount.toLocaleString() : '25,000'} $DEBT</div>
+                <div class="win-claim">Silver tier prize — distributed within 48 hours to your connected wallet.</div>
+            `;
+            this.dom.winMessage.classList.add('visible');
+        } else if (tier === 'bronze') {
+            this.dom.resultVerdict.textContent = '◆ BRONZE — ' + (rewardAmount ? rewardAmount.toLocaleString() : '10,000') + ' $DEBT';
+            this.dom.resultVerdict.className = 'result-verdict near';
+            this.dom.winMessage.innerHTML = `
+                <div class="win-amount" style="color:#ff9944;">+${rewardAmount ? rewardAmount.toLocaleString() : '10,000'} $DEBT</div>
+                <div class="win-claim">Bronze tier prize — distributed within 48 hours to your connected wallet.</div>
+            `;
+            this.dom.winMessage.classList.add('visible');
         } else {
             this.dom.resultVerdict.textContent = 'MISS';
             this.dom.resultVerdict.className = 'result-verdict miss';
