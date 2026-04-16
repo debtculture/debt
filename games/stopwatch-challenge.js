@@ -7,7 +7,7 @@
 const StopwatchChallenge = {
     // --- Config ---
     MAX_ATTEMPTS: 3,
-    TOKEN_GATE: 250000,
+    TOKEN_GATE: 500000,
 
     // --- State ---
     supabase: null,
