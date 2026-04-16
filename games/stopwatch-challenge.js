@@ -349,7 +349,7 @@ const StopwatchChallenge = {
             this.dom.resultVerdict.className = 'result-verdict win';
             this.dom.winMessage.innerHTML = `
                 <div class="win-amount">🎉 YOU WIN ${rewardAmount ? rewardAmount.toLocaleString() : '100,000'} $DEBT! 🎉</div>
-                <div class="win-claim">Your prize will be manually distributed within 48 hours. No action needed — it will be sent to your connected wallet.</div>
+                <div class="win-claim">Your prize will be manually distributed Sundays. No action needed — it will be sent to your connected wallet.</div>
             `;
             this.dom.winMessage.classList.add('visible');
             this.flashScreen();
@@ -358,7 +358,7 @@ const StopwatchChallenge = {
             this.dom.resultVerdict.className = 'result-verdict near';
             this.dom.winMessage.innerHTML = `
                 <div class="win-amount" style="color:#ffcc00;">+${rewardAmount ? rewardAmount.toLocaleString() : '25,000'} $DEBT</div>
-                <div class="win-claim">Silver tier prize — distributed within 48 hours to your connected wallet.</div>
+                <div class="win-claim">Silver tier prize — distributed Sundays to your connected wallet.</div>
             `;
             this.dom.winMessage.classList.add('visible');
         } else if (tier === 'bronze') {
@@ -366,7 +366,7 @@ const StopwatchChallenge = {
             this.dom.resultVerdict.className = 'result-verdict near';
             this.dom.winMessage.innerHTML = `
                 <div class="win-amount" style="color:#ff9944;">+${rewardAmount ? rewardAmount.toLocaleString() : '10,000'} $DEBT</div>
-                <div class="win-claim">Bronze tier prize — distributed within 48 hours to your connected wallet.</div>
+                <div class="win-claim">Bronze tier prize — distributed Sundays to your connected wallet.</div>
             `;
             this.dom.winMessage.classList.add('visible');
         } else {
