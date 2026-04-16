@@ -11,7 +11,11 @@ const StopwatchChallenge = {
     NEAR_MIN_MS: 9900,
     NEAR_MAX_MS: 10100,
     MAX_ATTEMPTS: 3,
-    TOKEN_GATE: 250000,
+    get TOKEN_GATE() {
+        return (typeof GATING_CONFIG !== 'undefined' && GATING_CONFIG.VERIFIED_HOLDER_MIN)
+            ? GATING_CONFIG.VERIFIED_HOLDER_MIN
+            : 250000;
+    },
 
     // --- State ---
     supabase: null,
@@ -63,6 +67,25 @@ const StopwatchChallenge = {
                 this.handleAction();
             }
         });
+
+        // Re-check when user returns to tab (e.g. after profile creation)
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && !this.dom.challengeMain.classList.contains('visible')) {
+                this.checkAccess();
+            }
+        });
+
+        // Poll for wallet address if not present yet (wallet manager may load async)
+        if (!localStorage.getItem('walletAddress')) {
+            let pollCount = 0;
+            const poll = setInterval(() => {
+                pollCount++;
+                if (localStorage.getItem('walletAddress') || pollCount > 10) {
+                    clearInterval(poll);
+                    if (localStorage.getItem('walletAddress')) this.checkAccess();
+                }
+            }, 500);
+        }
 
         // Gate check
         await this.checkAccess();
@@ -127,7 +150,7 @@ const StopwatchChallenge = {
         }
 
         try {
-            this.tokenBalance = await window.fetchTokenBalance();
+            this.tokenBalance = await this.fetchBalanceWithRetry();
         } catch (e) {
             this.tokenBalance = 0;
         }
@@ -160,6 +183,19 @@ const StopwatchChallenge = {
         } else {
             this.dom.gateBtn.style.display = 'none';
         }
+    },
+
+    async fetchBalanceWithRetry(maxAttempts = 5, delayMs = 600) {
+        for (let i = 0; i < maxAttempts; i++) {
+            try {
+                const bal = await window.fetchTokenBalance();
+                if (bal > 0 || i === maxAttempts - 1) return bal;
+            } catch (e) {
+                if (i === maxAttempts - 1) return 0;
+            }
+            await new Promise(r => setTimeout(r, delayMs));
+        }
+        return 0;
     },
 
     // ==========================================================================
