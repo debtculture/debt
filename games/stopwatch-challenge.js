@@ -123,7 +123,13 @@ const StopwatchChallenge = {
         }
 
         try {
-            this.tokenBalance = await window.fetchTokenBalance();
+            let bal = 0;
+            for (let i = 0; i < 5; i++) {
+                bal = await window.fetchTokenBalance();
+                if (bal > 0) break;
+                await new Promise(r => setTimeout(r, 600));
+            }
+            this.tokenBalance = bal;
         } catch (e) {
             this.tokenBalance = 0;
         }
