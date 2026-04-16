@@ -6,8 +6,8 @@
 
 const StopwatchChallenge = {
     // --- Config ---
-    WIN_MIN_MS: 9970,
-    WIN_MAX_MS: 10030,
+    WIN_MIN_MS: 9990,
+    WIN_MAX_MS: 10010,
     NEAR_MIN_MS: 9900,
     NEAR_MAX_MS: 10100,
     MAX_ATTEMPTS: 3,
