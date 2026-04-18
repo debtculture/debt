@@ -366,6 +366,7 @@ async function renderProfileView() {
             ${renderProfilePicture()}
             <h2 class="profile-username">${viewedUserProfile.username}</h2>
             <p class="profile-rank" style="color: ${rankData.color};">◈ ${viewedUserProfile.token_rank || 'Civilian'}</p>
+            ${renderLevelBlock()}
             ${streakDisplay}
             ${isOwner ? renderEditButton() : ''}
         </div>
@@ -400,6 +401,49 @@ async function renderProfileView() {
  */
 function renderViewCount() {
     return `<span class="profile-view-count">👁️ ${viewedUserProfile.view_count || 0}</span>`;
+}
+
+/**
+ * Renders gameplay level, title, and XP progress bar.
+ * Requires progression-config.js to be loaded on the page.
+ */
+function renderLevelBlock() {
+    if (typeof xpToLevel !== 'function' || typeof PROGRESSION_CONFIG === 'undefined') return '';
+
+    const xp = viewedUserProfile.lifetime_xp || 0;
+    const level = xpToLevel(xp);
+    const title = getLevelTitle(level);
+    const t = PROGRESSION_CONFIG.levelThresholds;
+
+    let floorXp = 0, ceilXp = null, ceilLevel = null;
+    for (let i = 0; i < t.length - 1; i++) {
+        if (level >= t[i].level && level < t[i + 1].level) {
+            floorXp   = t[i].xp;
+            ceilXp    = t[i + 1].xp;
+            ceilLevel = t[i + 1].level;
+            break;
+        }
+    }
+
+    const progressHtml = ceilXp !== null
+        ? (() => {
+            const pct = Math.min(100, Math.floor(((xp - floorXp) / (ceilXp - floorXp)) * 100));
+            return `
+                <div class="profile-xp-bar-wrap">
+                    <div class="profile-xp-bar" style="width:${pct}%"></div>
+                </div>
+                <p class="profile-xp-label">${xp.toLocaleString()} XP &middot; ${pct}% to Lv.${ceilLevel}</p>`;
+          })()
+        : `<p class="profile-xp-label">${xp.toLocaleString()} XP &middot; Max Level</p>`;
+
+    return `
+        <div class="profile-level-block">
+            <p class="profile-level-display">
+                Lv.<span class="profile-level-num">${level}</span>
+                <span class="profile-level-name">${title}</span>
+            </p>
+            ${progressHtml}
+        </div>`;
 }
 
 /**
