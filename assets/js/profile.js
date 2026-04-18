@@ -436,13 +436,21 @@ function renderLevelBlock() {
           })()
         : `<p class="profile-xp-label">${xp.toLocaleString()} XP &middot; Max Level</p>`;
 
-    return `
+    const earned = typeof getMilestoneUnlocks === 'function' ? getMilestoneUnlocks(level) : [];
+const milestonesHtml = earned.length > 0
+    ? `<div class="profile-milestones">${earned.map(m =>
+        `<span class="milestone-badge milestone-${m.id}">${m.label}</span>`
+      ).join('')}</div>`
+    : '';
+
+return `
         <div class="profile-level-block">
             <p class="profile-level-display">
                 Lv.<span class="profile-level-num">${level}</span>
                 <span class="profile-level-name">${title}</span>
             </p>
             ${progressHtml}
+            ${milestonesHtml}
         </div>`;
 }
 
