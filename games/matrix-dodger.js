@@ -1190,9 +1190,11 @@ const Game = {
                 }
             }
 
+            if (hit) nearMiss = false;
+
             if (hit) {
                 this._onHit(i);
-                return; // Process one hit per frame
+                return;
             }
 
             if (nearMiss && !obj.nearMissed && !hit) {
