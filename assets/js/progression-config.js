@@ -40,7 +40,7 @@ const PROGRESSION_CONFIG = {
         { min: 80, title: 'MVP'      },
         { min: 90, title: 'Dynasty'  },
         { min: 99, title: 'Legend'   }
-    ]
+    ],
 
     milestones: [
        { level: 5,   id: 'awoken',      label: 'Awoken'      },
