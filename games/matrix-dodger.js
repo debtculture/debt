@@ -1836,12 +1836,16 @@ async function setupScoreSubmissionUI(finalScore) {
                 if (typeof window.submitScore !== 'function') {
                     throw new Error('submitScore not available');
                 }
-                const success = await window.submitScore('matrix-dodger', finalScore);
+                const result = await window.submitScore('matrix-dodger', finalScore);
 
-                if (success) {
-                    statusEl.textContent = '✅ Score submitted successfully!';
-                    statusEl.className = 'submit-status success';
+                if (result && result.success) {
                     submitBtn.textContent = '✅ Score Submitted';
+                    if (typeof window.showXPFeedback === 'function') {
+                        window.showXPFeedback(container, result);
+                    } else {
+                        statusEl.textContent = '✅ Score submitted!';
+                        statusEl.className = 'submit-status success';
+                    }
                 } else {
                     statusEl.textContent = '❌ Failed to submit score';
                     statusEl.className = 'submit-status error';
