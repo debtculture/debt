@@ -191,7 +191,7 @@ function showLockedPostState(section) {
                 — hold at least ${section.readMin.toLocaleString()} $DEBT to read this post
             </p>
             
-                href="https://raydium.io/swap/?inputMint=So11111111111111111111111111111111111111112&outputMint=9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump"
+                href="https://raydium.io/swap/?inputMint=So11111111111111111111111111111111111111112&amp;outputMint=9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="cta-button"
