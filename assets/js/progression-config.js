@@ -15,18 +15,18 @@ const PROGRESSION_CONFIG = {
     // XP thresholds per level bracket — matches community.js LEVEL_THRESHOLDS
     // Level is interpolated within each bracket, not stored directly
     levelThresholds: [
-        { level: 1,   xp: 0     },
-        { level: 10,  xp: 80    },
-        { level: 20,  xp: 250   },
-        { level: 30,  xp: 550   },
-        { level: 40,  xp: 1000  },
-        { level: 50,  xp: 1700  },
-        { level: 60,  xp: 2700  },
-        { level: 70,  xp: 4200  },
-        { level: 80,  xp: 6500  },
-        { level: 90,  xp: 10000 },
-        { level: 99,  xp: 15000 },
-        { level: 100, xp: 20000 }
+        { level: 1,   xp: 0      },
+        { level: 10,  xp: 500    },
+        { level: 20,  xp: 1500   },
+        { level: 30,  xp: 3500   },
+        { level: 40,  xp: 7000   },
+        { level: 50,  xp: 12000  },
+        { level: 60,  xp: 20000  },
+        { level: 70,  xp: 32000  },
+        { level: 80,  xp: 50000  },
+        { level: 90,  xp: 75000  },
+        { level: 99,  xp: 110000 },
+        { level: 100, xp: 150000 }
     ],
 
     // Title displayed on profile at each level milestone
