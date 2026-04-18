@@ -176,7 +176,12 @@
                 <button class="create-post-modal-close" onclick="closeCreatePostModal()" aria-label="Close">✕</button>
             </div>
             <div class="create-post-modal-body">
-                <p id="modal-section-label" style="font-size:0.8rem;color:#ff5555;margin-bottom:12px;"></p>
+                <div style="margin-bottom:14px;">
+                    <label for="modal-post-category" style="font-size:0.8rem;color:#888;display:block;margin-bottom:6px;">Post to section</label>
+                    <select id="modal-post-category" style="background:#1a1a1a;color:#ccc;border:0.5px solid rgba(255,255,255,0.15);border-radius:6px;padding:6px 10px;font-size:0.85rem;width:100%;">
+                        <option value="general">📢 General</option>
+                    </select>
+                </div>
                 <div class="create-post-field">
                     <label for="modal-post-title">Title</label>
                     <input type="text" id="modal-post-title" placeholder="Enter post title..." maxlength="200">
