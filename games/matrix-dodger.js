@@ -1180,7 +1180,7 @@ const Game = {
                 }
 
                 // Near miss (expanded hitbox)
-                if (!hit && !obj.nearMissed &&
+                if (!hit && !obj.nearMissed && obj.passedPlayer &&
                     pX - nm < obj.x + cW &&
                     pX + pW + nm > obj.x &&
                     pY - nm < cy + cH &&
