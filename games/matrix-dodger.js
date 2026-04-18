@@ -1180,7 +1180,7 @@ const Game = {
                 }
 
                 // Near miss (expanded hitbox)
-                if (!obj.nearMissed &&
+                if (!hit && !obj.nearMissed &&
                     pX - nm < obj.x + cW &&
                     pX + pW + nm > obj.x &&
                     pY - nm < cy + cH &&
@@ -1195,7 +1195,7 @@ const Game = {
                 return; // Process one hit per frame
             }
 
-            if (nearMiss && !obj.nearMissed) {
+            if (nearMiss && !obj.nearMissed && !hit) {
                 obj.nearMissed = true;
                 this._onNearMiss(obj);
             }
