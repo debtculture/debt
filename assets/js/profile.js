@@ -672,6 +672,25 @@ function renderPostsList(isOwner) {
  * Renders a single post card
  */
 function renderSinglePost(post, isOwner) {
+    // Check if this post's section is accessible to the viewer
+    if (typeof FORUM_SECTIONS !== 'undefined' && post.category && post.category !== 'general') {
+        const section = FORUM_SECTIONS.find(s => s.id === post.category);
+        const viewerBalance = window.getCachedTokenBalance ? (window.getCachedTokenBalance() || 0) : 0;
+        if (section && viewerBalance < section.readMin) {
+            return `
+                <div class="post-item locked-profile-post" id="post-${post.id}">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <span style="font-size:1.2rem;">🔒</span>
+                        <div>
+                            <p style="font-size:0.85rem;color:#ff5555;font-weight:500;margin:0;">${section.icon} ${section.label} post</p>
+                            <p style="font-size:0.75rem;color:#666;margin:4px 0 0;">Requires ${section.rankRequired} rank (${section.readMin.toLocaleString()} $DEBT) to view</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+    }
+
     const voteTotal = post.post_votes.reduce((acc, vote) => acc + vote.vote_type, 0);
     const commentCount = post.comments.length;
     const processedContent = parseUserTags(parseFormatting(post.content));
