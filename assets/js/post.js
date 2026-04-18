@@ -190,7 +190,7 @@ function showLockedPostState(section) {
                 Requires <strong style="color:#ff5555;">${section.rankRequired} rank</strong>
                 — hold at least ${section.readMin.toLocaleString()} $DEBT to read this post
             </p>
-            
+            <a
                 href="https://raydium.io/swap/?inputMint=So11111111111111111111111111111111111111112&amp;outputMint=9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump"
                 target="_blank"
                 rel="noopener noreferrer"
