@@ -17,6 +17,30 @@ let currentUserBalance = 0;
 document.addEventListener('DOMContentLoaded', async () => {
     await initWallet();
 
+    // Require a profile to view forums
+    const forumWallet = localStorage.getItem('walletAddress');
+    if (!forumWallet) {
+        showForumGate('wallet');
+        return;
+    }
+
+    const forumProfile = window.getUserProfile ? window.getUserProfile() : null;
+    if (!forumProfile) {
+        // Check Supabase directly in case session restored but getUserProfile not yet set
+        const supabaseClient = window.getSupabaseClient();
+        if (supabaseClient) {
+            const { data: profileCheck } = await supabaseClient
+                .from('profiles')
+                .select('id')
+                .eq('wallet_address', forumWallet)
+                .single();
+            if (!profileCheck) {
+                showForumGate('profile');
+                return;
+            }
+        }
+    }
+
     // Fetch balance once on load for gating decisions
     if (window.isWalletConnected && window.isWalletConnected()) {
         currentUserBalance = await window.fetchTokenBalance();
@@ -60,6 +84,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (e.key === 'Escape') closeCreatePostModal();
     });
 });
+
+function showForumGate(reason) {
+    const main = document.querySelector('main') || document.body;
+    const message = reason === 'wallet'
+        ? { icon: '🔒', title: 'Connect your wallet', desc: 'You need a connected wallet and profile to access the forums.', btnText: 'Connect Wallet', btnAction: `document.getElementById('wallet-connect-btn')?.click()` }
+        : { icon: '📝', title: 'Create a profile first', desc: 'You need a $DEBT profile to access the forums. It only takes a second.', btnText: 'Create Profile', btnAction: `window.location.href='profile.html?user=' + localStorage.getItem('walletAddress')` };
+
+    const existing = document.querySelector('.forum-sections, .post-list-container, #forum-actions');
+    if (existing) existing.style.display = 'none';
+
+    const gate = document.createElement('div');
+    gate.style.cssText = 'text-align:center;padding:60px 20px;';
+    gate.innerHTML = `
+        <div style="font-size:2.5rem;margin-bottom:16px;">${message.icon}</div>
+        <h2 style="color:#ff5555;margin-bottom:10px;">${message.title}</h2>
+        <p style="color:#888;margin-bottom:24px;max-width:400px;margin-left:auto;margin-right:auto;">${message.desc}</p>
+        <button class="create-post-btn" onclick="${message.btnAction}">${message.btnText}</button>
+    `;
+    document.getElementById('forum-actions')?.after(gate);
+}
 
 // =================================================================================
 // --- SECTION MANAGEMENT ---
