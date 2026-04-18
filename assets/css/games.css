@@ -435,3 +435,14 @@
         font-size: 0.95rem;
     }
 }
+
+.player-col a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.15s;
+}
+
+.player-col a:hover {
+    color: #ff5555;
+    font-weight: 600;
+}
