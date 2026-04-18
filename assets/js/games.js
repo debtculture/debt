@@ -197,35 +197,45 @@ function setupLeaderboardTabs() {
 async function submitScore(gameName, score, playerName = null) {
     try {
         const supabaseClient = window.getSupabaseClient();
-        
-        // Get logged-in user wallet
         const userWallet = localStorage.getItem('walletAddress');
-        
+
         if (!userWallet) {
             alert('Please connect your wallet to submit scores.');
             return false;
         }
-        
-        // Get user profile
+
+        // Include lifetime_xp so we can increment it after a successful submit
         const { data: profile } = await supabaseClient
             .from('profiles')
-            .select('id, username')
+            .select('id, username, lifetime_xp')
             .eq('wallet_address', userWallet)
             .single();
-        
+
         if (!profile) {
             alert('Please create a profile to submit scores.');
             return false;
         }
-        
+
         // Token gating check
         const balance = await window.fetchTokenBalance();
         if (balance < GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) {
             alert(`You need Rebel rank or higher (${GATING_CONFIG.GAME_SCORE_SUBMIT_MIN.toLocaleString()} $DEBT) to submit scores. Current balance: ${balance.toLocaleString()}`);
             return false;
         }
-        
-        // Submit score with user profile
+
+        // Check personal best BEFORE inserting so we don't compare against the score we're about to add
+        const { data: existingBest } = await supabaseClient
+            .from('game_scores')
+            .select('score')
+            .eq('game_name', gameName)
+            .eq('player_id', profile.id)
+            .order('score', { ascending: false })
+            .limit(1)
+            .single();
+
+        const isPersonalBest = !existingBest || score > existingBest.score;
+
+        // Submit score
         const { error } = await supabaseClient
             .from('game_scores')
             .insert({
@@ -234,17 +244,25 @@ async function submitScore(gameName, score, playerName = null) {
                 player_id: profile.id,
                 player_name: profile.username
             });
-        
+
         if (error) throw error;
-        
-        console.log('Score submitted successfully!');
+
+        // Award XP — only runs if progression-config.js is loaded on this page
+        if (typeof PROGRESSION_CONFIG !== 'undefined') {
+            const xpEarned = PROGRESSION_CONFIG.xp.gameSession +
+                (isPersonalBest ? PROGRESSION_CONFIG.xp.personalBest : 0);
+
+            await supabaseClient
+                .from('profiles')
+                .update({ lifetime_xp: (profile.lifetime_xp || 0) + xpEarned })
+                .eq('id', profile.id);
+        }
+
+        console.log(`Score submitted. XP awarded. Personal best: ${isPersonalBest}`);
         return true;
-        
+
     } catch (error) {
         console.error('Error submitting score:', error);
         return false;
     }
 }
-
-// Make submitScore available globally for game pages
-window.submitScore = submitScore;
