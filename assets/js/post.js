@@ -76,6 +76,22 @@ async function loadPostData() {
         }
 
         currentPostData = postData;
+
+        // Gate check — if post belongs to a restricted section, verify viewer has access
+        if (typeof FORUM_SECTIONS !== 'undefined' && postData.category && postData.category !== 'general') {
+            const section = FORUM_SECTIONS.find(s => s.id === postData.category);
+            if (section) {
+                let viewerBalance = 0;
+                if (window.isWalletConnected && window.isWalletConnected()) {
+                    viewerBalance = await window.fetchTokenBalance();
+                }
+                if (viewerBalance < section.readMin) {
+                    showLockedPostState(section);
+                    return;
+                }
+            }
+        }
+
         renderPost(postData);
 
     } catch (error) {
@@ -156,6 +172,36 @@ function showErrorState() {
         <div class="error-container">
             <h2>Error</h2>
             <p>This post could not be loaded. Please try again later.</p>
+        </div>
+    `;
+}
+
+function showLockedPostState(section) {
+    const postContainer = document.getElementById('post-container');
+    postContainer.setAttribute('aria-busy', 'false');
+    postContainer.innerHTML = `
+        <div style="text-align:center;padding:60px 20px;">
+            <div style="font-size:2.5rem;margin-bottom:16px;">🔒</div>
+            <h2 style="color:#ff5555;margin-bottom:10px;">${section.icon} ${section.label}</h2>
+            <p style="color:#888;margin-bottom:8px;max-width:400px;margin-left:auto;margin-right:auto;">
+                ${section.description}
+            </p>
+            <p style="color:#666;font-size:0.85rem;margin-bottom:24px;">
+                Requires <strong style="color:#ff5555;">${section.rankRequired} rank</strong>
+                — hold at least ${section.readMin.toLocaleString()} $DEBT to read this post
+            </p>
+            
+                href="https://raydium.io/swap/?inputMint=So11111111111111111111111111111111111111112&outputMint=9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="cta-button"
+                style="margin-right:10px;"
+            >
+                Get $DEBT
+            </a>
+            <a href="forums.html" class="cta-button" style="background:transparent;border:0.5px solid rgba(255,255,255,0.15);">
+                Back to Forums
+            </a>
         </div>
     `;
 }
