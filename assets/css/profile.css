@@ -901,3 +901,28 @@
     color: #666;
     margin: 0;
 }
+
+/* =============================================================================
+   PROGRESSION — Milestone badges
+   ============================================================================= */
+
+.profile-milestones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.milestone-badge {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(255, 85, 85, 0.12);
+    color: #ff5555;
+    border: 0.5px solid rgba(255, 85, 85, 0.3);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
