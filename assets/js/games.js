@@ -62,18 +62,25 @@ async function loadLeaderboard(gameName) {
         const supabaseClient = window.getSupabaseClient();
 
         const { data: scores, error } = await supabaseClient
-            .from('game_scores')
-            .select(`
-                score,
-                player_name,
-                profiles (username, wallet_address)
-            `)
-            .eq('game_name', gameName)
-            .order('score', { ascending: false })
-            .limit(10);
+           .from('game_scores')
+           .select(`
+               score,
+               player_name,
+               profiles (username, wallet_address)
+           `)
+           .eq('game_name', gameName)
+           .order('score', { ascending: false });
+
+       const seen = new Set();
+       const unique = (scores || []).filter(row => {
+           const key = row.profiles?.wallet_address || row.player_name;
+           if (seen.has(key)) return false;
+           seen.add(key);
+           return true;
+       }).slice(0, 10);
 
         if (error) throw error;
-        renderLeaderboard(scores);
+        renderLeaderboard(unique);
 
     } catch (error) {
         console.error('Failed to load leaderboard:', error);
