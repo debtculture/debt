@@ -1,0 +1,75 @@
+/* =============================================================================
+   PROGRESSION CONFIG — XP values, level curve, and level titles
+   Load this before games.js and profile.js
+   ============================================================================= */
+
+const PROGRESSION_CONFIG = {
+
+    // XP awarded per game action
+    xp: {
+        gameSession:  10,   // any valid score submission
+        personalBest: 25    // bonus on top of gameSession when beating previous best
+    },
+
+    // XP thresholds per level bracket — matches community.js LEVEL_THRESHOLDS
+    // Level is interpolated within each bracket, not stored directly
+    levelThresholds: [
+        { level: 1,   xp: 0     },
+        { level: 10,  xp: 80    },
+        { level: 20,  xp: 250   },
+        { level: 30,  xp: 550   },
+        { level: 40,  xp: 1000  },
+        { level: 50,  xp: 1700  },
+        { level: 60,  xp: 2700  },
+        { level: 70,  xp: 4200  },
+        { level: 80,  xp: 6500  },
+        { level: 90,  xp: 10000 },
+        { level: 99,  xp: 15000 },
+        { level: 100, xp: 20000 }
+    ],
+
+    // Title displayed on profile at each level milestone
+    levelTitles: [
+        { min: 1,  title: 'Rookie'   },
+        { min: 10, title: 'Prospect' },
+        { min: 25, title: 'Starter'  },
+        { min: 40, title: 'Veteran'  },
+        { min: 55, title: 'All-Star' },
+        { min: 70, title: 'Captain'  },
+        { min: 80, title: 'MVP'      },
+        { min: 90, title: 'Dynasty'  },
+        { min: 99, title: 'Legend'   }
+    ]
+
+};
+
+/**
+ * Calculates level (1–100) from lifetime XP.
+ * Uses the same algorithm as community.js xpToLevel() for consistency.
+ */
+function xpToLevel(xp) {
+    if (!xp || xp <= 0) return 1;
+    const t = PROGRESSION_CONFIG.levelThresholds;
+    for (let i = 0; i < t.length - 1; i++) {
+        if (xp >= t[i].xp && xp < t[i + 1].xp) {
+            const progress = (xp - t[i].xp) / (t[i + 1].xp - t[i].xp);
+            return Math.floor(t[i].level + progress * (t[i + 1].level - t[i].level));
+        }
+    }
+    return 100;
+}
+
+/**
+ * Returns the display title for a given level number.
+ */
+function getLevelTitle(level) {
+    const titles = PROGRESSION_CONFIG.levelTitles;
+    for (let i = titles.length - 1; i >= 0; i--) {
+        if (level >= titles[i].min) return titles[i].title;
+    }
+    return 'Rookie';
+}
+
+// Export globally — used by games.js and profile.js
+window.xpToLevel     = xpToLevel;
+window.getLevelTitle = getLevelTitle;
