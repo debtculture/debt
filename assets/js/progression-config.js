@@ -8,7 +8,8 @@ const PROGRESSION_CONFIG = {
     // XP awarded per game action
     xp: {
         gameSession:  10,   // any valid score submission
-        personalBest: 25    // bonus on top of gameSession when beating previous best
+        personalBest: 25,    // bonus on top of gameSession when beating previous best
+        dailyBonus:   15
     },
 
     // XP thresholds per level bracket — matches community.js LEVEL_THRESHOLDS
@@ -39,6 +40,16 @@ const PROGRESSION_CONFIG = {
         { min: 80, title: 'MVP'      },
         { min: 90, title: 'Dynasty'  },
         { min: 99, title: 'Legend'   }
+    ]
+
+    milestones: [
+       { level: 5,   id: 'awoken',      label: 'Awoken'      },
+       { level: 10,  id: 'dissenter',   label: 'Dissenter'   },
+       { level: 20,  id: 'agitator',    label: 'Agitator'    },
+       { level: 35,  id: 'provocateur', label: 'Provocateur' },
+       { level: 50,  id: 'zealot',      label: 'Zealot'      },
+       { level: 75,  id: 'vanguard',    label: 'Vanguard'    },
+       { level: 100, id: 'eternal',     label: 'Eternal'     }
     ]
 
 };
@@ -73,3 +84,12 @@ function getLevelTitle(level) {
 // Export globally — used by games.js and profile.js
 window.xpToLevel     = xpToLevel;
 window.getLevelTitle = getLevelTitle;
+
+/**
+ * Returns all milestones unlocked at or below the given level
+ */
+function getMilestoneUnlocks(level) {
+    return PROGRESSION_CONFIG.milestones.filter(m => level >= m.level);
+}
+
+window.getMilestoneUnlocks = getMilestoneUnlocks;
