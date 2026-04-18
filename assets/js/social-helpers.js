@@ -94,8 +94,11 @@ async function submitComment(postId, parentCommentId = null) {
     }
 
     const balance = await window.fetchTokenBalance();
-    if (balance < GATING_CONFIG.FORUM_COMMENT_MIN) {
-        alert(`You need Rebel rank or higher (${GATING_CONFIG.FORUM_COMMENT_MIN.toLocaleString()} $DEBT) to comment. Current balance: ${balance.toLocaleString()}`);
+    const commentMin = typeof FORUM_SECTIONS !== 'undefined'
+        ? (FORUM_SECTIONS.find(s => s.id === 'general')?.readMin || 0)
+        : 0;
+    if (balance < commentMin) {
+        alert('Please connect a wallet with $DEBT to comment.');
         return;
     }
 
