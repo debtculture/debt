@@ -6,7 +6,7 @@
 const GATING_CONFIG = {
     // Minimum token requirements (in full token units, not raw)
     PROFILE_CREATE_MIN: 0,
-    FORUM_COMMENT_MIN: 100000,
+    FORUM_COMMENT_MIN: 0,
     FORUM_POST_MIN: 100000,
     GAME_SCORE_SUBMIT_MIN: 100000,
     VERIFIED_HOLDER_MIN: 250000,
