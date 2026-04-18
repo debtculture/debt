@@ -368,11 +368,13 @@ function openCreatePostModal() {
     document.getElementById('modal-post-content').value = '';
     document.querySelectorAll('.emoji-picker-panel').forEach(p => p.style.display = 'none');
 
-    // Show which section this post will go into
-    const section = getSectionConfig(currentSection);
-    const sectionLabel = document.getElementById('modal-section-label');
-    if (sectionLabel && section) {
-        sectionLabel.textContent = `Posting to: ${section.icon} ${section.label}`;
+    // Populate section dropdown with sections user can access
+    const categorySelect = document.getElementById('modal-post-category');
+    if (categorySelect && typeof FORUM_SECTIONS !== 'undefined') {
+        categorySelect.innerHTML = FORUM_SECTIONS
+            .filter(s => currentUserBalance >= s.postMin)
+            .map(s => `<option value="${s.id}" ${s.id === currentSection ? 'selected' : ''}>${s.icon} ${s.label}</option>`)
+            .join('');
     }
 
     modal.style.display = 'flex';
@@ -423,13 +425,16 @@ async function submitModalPost() {
 
         if (profileError || !profile) throw new Error('Profile not found. Please create your profile first.');
 
+        const categorySelect = document.getElementById('modal-post-category');
+        const selectedCategory = categorySelect ? categorySelect.value : currentSection;
+
         const { error } = await supabaseClient
             .from('posts')
             .insert({
                 title: title,
                 content: content,
                 author_id: profile.id,
-                category: currentSection
+                category: selectedCategory
             });
 
         if (error) throw error;
