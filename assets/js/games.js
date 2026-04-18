@@ -119,7 +119,11 @@ function renderLeaderboard(scores) {
         return `
             <div class="leaderboard-row ${rankClass}">
                 <div class="rank-col">${rankDisplay}</div>
-                <div class="player-col">${playerName}</div>
+                <div class="player-col">${
+                   scoreData.profiles?.wallet_address
+                       ? `<a href="profile.html?user=${scoreData.profiles.wallet_address}" style="color:inherit;text-decoration:none;">${playerName}</a>`
+                       : playerName
+               }</div>
                 <div class="score-col">${score.toLocaleString()}</div>
             </div>
         `;
