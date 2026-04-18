@@ -1,7 +1,14 @@
 /* =============================================================================
    FORUMS PAGE - Community discussion board
-   Version: 3.0
+   Version: 4.0 - Tiered section system
    ============================================================================= */
+
+// =================================================================================
+// --- STATE ---
+// =================================================================================
+
+let currentSection = 'general';
+let currentUserBalance = 0;
 
 // =================================================================================
 // --- INITIALIZATION ---
@@ -10,8 +17,14 @@
 document.addEventListener('DOMContentLoaded', async () => {
     await initWallet();
 
+    // Fetch balance once on load for gating decisions
+    if (window.isWalletConnected && window.isWalletConnected()) {
+        currentUserBalance = await window.fetchTokenBalance();
+    }
+
+    renderSectionTabs();
     initializeCreatePostButton();
-    loadForumPosts();
+    loadForumPosts(currentSection);
 
     // Auto-open create post modal if redirected from profile
     const urlParams = new URLSearchParams(window.location.search);
@@ -20,20 +33,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // Re-check wallet state every second for up to 30 seconds
-    // Catches wallet connections that happen after page load
     let checks = 0;
-    const walletCheckInterval = setInterval(() => {
+    const walletCheckInterval = setInterval(async () => {
         checks++;
         const wallet = localStorage.getItem('walletAddress');
         const hasConnectPrompt = document.querySelector('.connect-wallet-prompt');
 
         if (wallet && hasConnectPrompt) {
+            currentUserBalance = await window.fetchTokenBalance();
+            renderSectionTabs();
             initializeCreatePostButton();
         }
 
-        if (checks >= 30) {
-            clearInterval(walletCheckInterval);
-        }
+        if (checks >= 30) clearInterval(walletCheckInterval);
     }, 1000);
 
     // Close emoji panel when clicking outside
@@ -50,14 +62,135 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 // =================================================================================
+// --- SECTION MANAGEMENT ---
+// =================================================================================
+
+function getSectionConfig(sectionId) {
+    if (typeof FORUM_SECTIONS === 'undefined') return null;
+    return FORUM_SECTIONS.find(s => s.id === sectionId) || null;
+}
+
+function canAccessSection(sectionId) {
+    const section = getSectionConfig(sectionId);
+    if (!section) return true;
+    return currentUserBalance >= section.readMin;
+}
+
+function renderSectionTabs() {
+    const tabs = document.querySelectorAll('.section-tab');
+    tabs.forEach(tab => {
+        const sectionId = tab.dataset.section;
+        const section = getSectionConfig(sectionId);
+        if (!section) return;
+
+        const hasAccess = canAccessSection(sectionId);
+
+        // Update active state
+        tab.classList.toggle('active', sectionId === currentSection);
+
+        // Update lock indicator
+        if (section.locked) {
+            if (hasAccess) {
+                tab.classList.remove('locked-tab');
+                tab.innerHTML = `${section.icon} ${section.label}`;
+            } else {
+                tab.classList.add('locked-tab');
+                tab.innerHTML = `${section.icon} ${section.label} 🔒`;
+            }
+        }
+    });
+}
+
+window.switchSection = async function(sectionId) {
+    const section = getSectionConfig(sectionId);
+
+    // Refresh balance before checking access on tab click
+    if (window.isWalletConnected && window.isWalletConnected()) {
+        currentUserBalance = await window.fetchTokenBalance();
+    }
+
+    if (section && !canAccessSection(sectionId)) {
+        showLockedSection(section);
+        // Update tab active state visually but show locked content
+        document.querySelectorAll('.section-tab').forEach(t => t.classList.remove('active'));
+        document.querySelector(`[data-section="${sectionId}"]`)?.classList.add('active');
+        return;
+    }
+
+    currentSection = sectionId;
+    renderSectionTabs();
+    initializeCreatePostButton();
+    loadForumPosts(sectionId);
+};
+
+function showLockedSection(section) {
+    const postList = document.getElementById('post-list');
+
+    // Generate blurred fake posts as teasers
+    const fakePosts = [
+        { title: '████████ ████ ███ ████████', author: '?????', replies: '?' },
+        { title: '███ ████ ████ ██ ████', author: '?????', replies: '?' },
+        { title: '████████ ██████ ████', author: '?????', replies: '?' },
+    ];
+
+    const fakeHtml = fakePosts.map(() => `
+        <div class="post-row locked-post" style="filter:blur(4px);pointer-events:none;user-select:none;opacity:0.5;">
+            <div class="post-title">████████ ████ ███ ████████████</div>
+            <div class="post-author">?????</div>
+            <div class="post-replies">?</div>
+            <div class="post-activity">??/??/????</div>
+        </div>
+    `).join('');
+
+    const rankName = section.rankRequired || 'higher';
+    const minFormatted = section.readMin.toLocaleString();
+
+    postList.innerHTML = `
+        <div class="section-locked-banner">
+            <div class="locked-icon">🔒</div>
+            <h3 class="locked-title">${section.label} is locked</h3>
+            <p class="locked-desc">${section.description}</p>
+            <p class="locked-requirement">
+                Requires <strong style="color:#ff5555;">${rankName} rank</strong>
+                &mdash; hold at least ${minFormatted} $DEBT to unlock
+            </p>
+            <a
+                href="https://raydium.io/swap/?inputMint=So11111111111111111111111111111111111111112&outputMint=9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="create-post-btn"
+                style="display:inline-block;margin-top:12px;text-decoration:none;"
+            >
+                Get $DEBT
+            </a>
+        </div>
+        ${fakeHtml}
+    `;
+}
+
+// =================================================================================
 // --- CREATE POST BUTTON ---
 // =================================================================================
 
 function initializeCreatePostButton() {
     const forumActions = document.getElementById('forum-actions');
     const userWallet = localStorage.getItem('walletAddress');
+    const section = getSectionConfig(currentSection);
+    const postMin = section ? section.postMin : GATING_CONFIG.FORUM_POST_MIN;
 
-    if (userWallet) {
+    if (!userWallet) {
+        forumActions.innerHTML = `
+            <div class="forum-info-message">
+                <button class="connect-wallet-prompt" onclick="openWalletModal()">
+                    🔗 Connect Wallet
+                </button>
+                <span style="margin-left:10px;">to join the discussion</span>
+            </div>
+        `;
+        return;
+    }
+
+    if (currentUserBalance >= postMin) {
         forumActions.innerHTML = `
             <button class="create-post-btn" onclick="navigateToCreatePost()">
                 ➕ Create New Post
@@ -66,10 +199,10 @@ function initializeCreatePostButton() {
     } else {
         forumActions.innerHTML = `
             <div class="forum-info-message">
-                <button class="connect-wallet-prompt" onclick="openWalletModal()">
-                    🔗 Connect Wallet
-                </button>
-                <span style="margin-left: 10px;">to create posts and join the discussion</span>
+                <span style="color:#888;">
+                    Need ${postMin.toLocaleString()} $DEBT to post here
+                    &mdash; your balance: ${currentUserBalance.toLocaleString()}
+                </span>
             </div>
         `;
     }
@@ -82,9 +215,14 @@ window.navigateToCreatePost = async function() {
         return;
     }
 
+    const section = getSectionConfig(currentSection);
+    const postMin = section ? section.postMin : GATING_CONFIG.FORUM_POST_MIN;
     const balance = await window.fetchTokenBalance();
-    if (balance < GATING_CONFIG.FORUM_POST_MIN) {
-        alert(`You need Rebel rank or higher (${GATING_CONFIG.FORUM_POST_MIN.toLocaleString()} $DEBT) to create posts. Current balance: ${balance.toLocaleString()}`);
+    currentUserBalance = balance;
+
+    if (balance < postMin) {
+        const rankName = section?.rankRequired || 'higher rank';
+        alert(`You need ${rankName} rank (${postMin.toLocaleString()} $DEBT) to post here. Current balance: ${balance.toLocaleString()}`);
         return;
     }
 
@@ -95,7 +233,10 @@ window.navigateToCreatePost = async function() {
 // --- DATA LOADING ---
 // =================================================================================
 
-async function loadForumPosts() {
+async function loadForumPosts(section = 'general') {
+    const postList = document.getElementById('post-list');
+    postList.innerHTML = '<p class="loading-message">Loading posts...</p>';
+
     try {
         const { data: posts, error } = await supabaseClient
             .from('posts')
@@ -104,10 +245,10 @@ async function loadForumPosts() {
                 author:profiles(username, wallet_address),
                 comments(count)
             `)
+            .eq('category', section)
             .order('created_at', { ascending: false });
 
         if (error) throw error;
-
         renderPosts(posts);
 
     } catch (error) {
@@ -125,8 +266,8 @@ function renderPosts(posts) {
 
     if (!posts || posts.length === 0) {
         postList.innerHTML = `
-            <p style="padding: 40px; text-align: center; color: #888;">
-                No posts have been created yet. Be the first to start a discussion!
+            <p style="padding:40px;text-align:center;color:#888;">
+                No posts here yet. Be the first to start a discussion!
             </p>
         `;
         return;
@@ -146,7 +287,7 @@ function renderPosts(posts) {
                     </a>
                 </div>
                 <div class="post-author">
-                    <a href="profile.html?user=${authorWallet}" aria-label="View ${authorUsername}'s profile">
+                    <a href="profile.html?user=${authorWallet}" aria-label="View ${escapeHTML(authorUsername)}'s profile">
                         ${escapeHTML(authorUsername)}
                     </a>
                 </div>
@@ -166,7 +307,7 @@ function renderPosts(posts) {
 function showErrorState() {
     const postList = document.getElementById('post-list');
     postList.innerHTML = `
-        <p style="color: #ff5555; padding: 40px; text-align: center;">
+        <p style="color:#ff5555;padding:40px;text-align:center;">
             Error loading posts. Please try refreshing the page.
         </p>
     `;
@@ -181,8 +322,15 @@ function openCreatePostModal() {
     if (!modal) return;
     document.getElementById('modal-post-title').value = '';
     document.getElementById('modal-post-content').value = '';
-    // Close any open emoji panels
     document.querySelectorAll('.emoji-picker-panel').forEach(p => p.style.display = 'none');
+
+    // Show which section this post will go into
+    const section = getSectionConfig(currentSection);
+    const sectionLabel = document.getElementById('modal-section-label');
+    if (sectionLabel && section) {
+        sectionLabel.textContent = `Posting to: ${section.icon} ${section.label}`;
+    }
+
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
     document.getElementById('modal-post-title').focus();
@@ -236,13 +384,14 @@ async function submitModalPost() {
             .insert({
                 title: title,
                 content: content,
-                author_id: profile.id
+                author_id: profile.id,
+                category: currentSection
             });
 
         if (error) throw error;
 
         closeCreatePostModal();
-        await loadForumPosts();
+        await loadForumPosts(currentSection);
 
     } catch (error) {
         console.error('Error creating post:', error);
@@ -254,14 +403,13 @@ async function submitModalPost() {
 }
 
 // =================================================================================
-// --- EMOJI HELPERS (shared with modal) ---
+// --- EMOJI HELPERS ---
 // =================================================================================
 
 function toggleEmojiPicker(panelId) {
     const panel = document.getElementById(panelId);
     if (!panel) return;
     const isOpen = panel.style.display !== 'none';
-    // Close all open panels first
     document.querySelectorAll('.emoji-picker-panel').forEach(p => p.style.display = 'none');
     if (!isOpen) panel.style.display = 'flex';
 }
