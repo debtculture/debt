@@ -36,3 +36,36 @@ function getRankFromBalance(balance) {
     }
     return RANK_TIERS[0];
 }
+
+const FORUM_SECTIONS = [
+    {
+        id: 'general',
+        label: 'General',
+        icon: '📢',
+        description: 'Open discussion for the rebellion.',
+        readMin: 0,
+        postMin: 100000,
+        rankRequired: null,
+        locked: false
+    },
+    {
+        id: 'rebel-lounge',
+        label: 'Rebel Lounge',
+        icon: '🔴',
+        description: 'For verified holders only. The real conversation happens here.',
+        readMin: 250000,
+        postMin: 250000,
+        rankRequired: 'Rebel',
+        locked: true
+    },
+    {
+        id: 'intel-drop',
+        label: 'Intel Drop',
+        icon: '👁️',
+        description: 'Operative-level intelligence. You are not ready.',
+        readMin: 1000000,
+        postMin: 1000000,
+        rankRequired: 'Operative',
+        locked: true
+    }
+];
