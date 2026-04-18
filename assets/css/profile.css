@@ -910,6 +910,19 @@
     margin-bottom: 8px;
 }
 
+.post-section-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(255, 85, 85, 0.1);
+    color: #ff5555;
+    border: 0.5px solid rgba(255, 85, 85, 0.25);
+    margin-bottom: 6px;
+    letter-spacing: 0.03em;
+}
+
 /* =============================================================================
    PROGRESSION — Milestone badges
    ============================================================================= */
