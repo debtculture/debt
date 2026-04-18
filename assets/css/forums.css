@@ -493,3 +493,79 @@
     background: rgba(255, 85, 85, 0.15);
     border-color: rgba(255, 85, 85, 0.4);
 }
+
+/* =============================================================================
+   FORUM SECTIONS
+   ============================================================================= */
+
+.forum-sections {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.section-tab {
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.05);
+    border: 0.5px solid rgba(255, 255, 255, 0.15);
+    color: #888;
+    transition: all 0.15s;
+}
+
+.section-tab:hover {
+    border-color: rgba(255, 85, 85, 0.4);
+    color: #ccc;
+}
+
+.section-tab.active {
+    background: rgba(255, 85, 85, 0.12);
+    border-color: #ff5555;
+    color: #ff5555;
+}
+
+.section-tab.locked-tab {
+    opacity: 0.6;
+    cursor: pointer;
+}
+
+.section-locked-banner {
+    text-align: center;
+    padding: 40px 20px;
+    border: 0.5px solid rgba(255, 85, 85, 0.2);
+    border-radius: 8px;
+    margin-bottom: 16px;
+    background: rgba(255, 85, 85, 0.03);
+}
+
+.locked-icon {
+    font-size: 2rem;
+    margin-bottom: 12px;
+}
+
+.locked-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #ff5555;
+    margin-bottom: 8px;
+}
+
+.locked-desc {
+    font-size: 0.85rem;
+    color: #666;
+    margin-bottom: 10px;
+}
+
+.locked-requirement {
+    font-size: 0.85rem;
+    color: #888;
+}
+
+.locked-post {
+    pointer-events: none;
+    user-select: none;
+}
