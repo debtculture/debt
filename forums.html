@@ -123,6 +123,19 @@
         <div class="forum-actions" id="forum-actions">
             <!-- Button will be inserted here by JavaScript -->
         </div>
+
+        <!-- Forum Section Tabs -->
+        <div class="forum-sections" id="forum-sections">
+            <button class="section-tab active" data-section="general" onclick="switchSection('general')">
+                📢 General
+            </button>
+            <button class="section-tab locked-tab" data-section="rebel-lounge" onclick="switchSection('rebel-lounge')">
+                🔴 Rebel Lounge
+            </button>
+            <button class="section-tab locked-tab" data-section="intel-drop" onclick="switchSection('intel-drop')">
+                👁️ Intel Drop
+            </button>
+        </div>
         
         <div class="post-list-container" aria-live="polite">
             <div class="post-list-header" role="row">
@@ -163,6 +176,7 @@
                 <button class="create-post-modal-close" onclick="closeCreatePostModal()" aria-label="Close">✕</button>
             </div>
             <div class="create-post-modal-body">
+                <p id="modal-section-label" style="font-size:0.8rem;color:#ff5555;margin-bottom:12px;"></p>
                 <div class="create-post-field">
                     <label for="modal-post-title">Title</label>
                     <input type="text" id="modal-post-title" placeholder="Enter post title..." maxlength="200">
