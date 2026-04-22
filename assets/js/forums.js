@@ -286,7 +286,7 @@ async function loadForumPosts(section = 'general') {
             .from('posts')
             .select(`
                 *,
-                author:profiles(username, wallet_address),
+                author:profiles(username, wallet_address, lifetime_xp),
                 comments(count)
             `)
             .eq('category', section)
@@ -322,7 +322,9 @@ function renderPosts(posts) {
         const replyCount = post.comments[0]?.count || 0;
         const authorUsername = post.author?.username || 'Unknown';
         const authorWallet = post.author?.wallet_address || '#';
-
+        const authorXp = post.author?.lifetime_xp || 0;
+        const authorLevel = typeof xpToLevel === 'function' ? xpToLevel(authorXp) : null;
+        const authorBadge = authorLevel ? `<span class="lb-level-badge">Lv.${authorLevel}</span>` : '';
         return `
             <div class="post-row" role="listitem">
                 <div class="post-title">
@@ -334,6 +336,7 @@ function renderPosts(posts) {
                     <a href="profile.html?user=${authorWallet}" aria-label="View ${escapeHTML(authorUsername)}'s profile">
                         ${escapeHTML(authorUsername)}
                     </a>
+                    ${authorBadge}
                 </div>
                 <div class="post-replies" aria-label="${replyCount} replies">
                     ${replyCount}
