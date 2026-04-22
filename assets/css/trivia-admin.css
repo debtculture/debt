@@ -1,0 +1,274 @@
+/* =============================================================================
+   TRIVIA ADMIN PAGE STYLES
+   ============================================================================= */
+
+.admin-wrapper {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 60px 20px;
+}
+
+.admin-panel {
+    background: rgba(26, 26, 26, 0.8);
+    border: 1px solid #333;
+    border-radius: 10px;
+    padding: 35px;
+    margin-bottom: 25px;
+    backdrop-filter: blur(4px);
+}
+
+.admin-panel.success { border-color: #55ff99; }
+.admin-panel.error   { border-color: #ff5555; }
+
+.admin-loading {
+    color: #888;
+    font-style: italic;
+    text-align: center;
+    padding: 20px 0;
+}
+
+.admin-section-title {
+    color: #ff5555;
+    font-size: 1.4rem;
+    margin-bottom: 20px;
+    text-shadow: 0 0 8px rgba(255, 85, 85, 0.4);
+}
+
+.admin-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.admin-stat {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 15px;
+    text-align: center;
+}
+
+.admin-stat-label {
+    color: #888;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+}
+
+.admin-stat-value {
+    color: #ff5555;
+    font-size: 1.6rem;
+    font-weight: 900;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-stat-value.neutral { color: #ccc; }
+.admin-stat-value.warn    { color: #ffcc00; }
+
+.admin-denied {
+    color: #ff5555;
+    font-size: 1.1rem;
+    text-align: center;
+    padding: 20px 0;
+    line-height: 1.6;
+}
+
+.admin-csv-format {
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 18px;
+    margin-bottom: 25px;
+    color: #ccc;
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+.admin-csv-format code {
+    display: block;
+    background: #000;
+    color: #ff5555;
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin: 8px 0;
+    font-family: monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+
+.admin-csv-format .admin-hint {
+    margin-top: 10px;
+    font-size: 0.85rem;
+    color: #888;
+}
+
+.admin-csv-format .admin-hint code {
+    display: inline;
+    padding: 2px 6px;
+    font-size: 0.8rem;
+    background: rgba(255,255,255,0.05);
+    color: #ffcc00;
+}
+
+.admin-upload-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.admin-file-btn {
+    display: inline-block;
+    background: #ff5555;
+    color: #fff;
+    padding: 12px 28px;
+    border-radius: 5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.admin-file-btn:hover {
+    background: #ff7777;
+    box-shadow: 0 0 12px rgba(255, 85, 85, 0.4);
+}
+
+.admin-filename {
+    color: #888;
+    font-size: 0.9rem;
+    font-style: italic;
+}
+
+.admin-preview {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 18px;
+    margin-bottom: 20px;
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+.admin-preview-summary {
+    color: #ccc;
+    margin-bottom: 12px;
+    font-size: 0.95rem;
+}
+
+.admin-preview-summary strong.ok    { color: #55ff99; }
+.admin-preview-summary strong.err   { color: #ff5555; }
+
+.admin-preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.admin-preview-row {
+    background: rgba(255, 255, 255, 0.02);
+    border-left: 3px solid #333;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    color: #ccc;
+    line-height: 1.5;
+}
+
+.admin-preview-row.valid  { border-left-color: #55ff99; }
+.admin-preview-row.invalid {
+    border-left-color: #ff5555;
+    background: rgba(255, 85, 85, 0.06);
+    color: #ff9999;
+}
+
+.admin-preview-row .row-label {
+    color: #888;
+    font-weight: 700;
+    margin-right: 6px;
+}
+
+.admin-preview-row .row-error {
+    display: block;
+    color: #ff5555;
+    font-size: 0.8rem;
+    margin-top: 4px;
+    font-style: italic;
+}
+
+.admin-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.admin-import-btn {
+    background: #55ff99;
+    color: #000;
+    border: none;
+    padding: 12px 28px;
+    font-weight: 900;
+    font-size: 1rem;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.admin-import-btn:hover:not(:disabled) {
+    background: #77ffaa;
+    box-shadow: 0 0 15px rgba(85, 255, 153, 0.4);
+}
+
+.admin-import-btn:disabled {
+    background: #444;
+    color: #888;
+    cursor: not-allowed;
+}
+
+.admin-cancel-btn {
+    background: transparent;
+    color: #ccc;
+    border: 1px solid #555;
+    padding: 12px 22px;
+    font-weight: 700;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.admin-cancel-btn:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: #888;
+}
+
+.admin-result {
+    margin-top: 20px;
+    padding: 16px 18px;
+    border-radius: 6px;
+    line-height: 1.6;
+}
+
+.admin-result.success {
+    background: rgba(85, 255, 153, 0.08);
+    border: 1px solid #55ff99;
+    color: #ccffdd;
+}
+
+.admin-result.error {
+    background: rgba(255, 85, 85, 0.08);
+    border: 1px solid #ff5555;
+    color: #ffcccc;
+}
+
+@media (max-width: 600px) {
+    .admin-panel { padding: 22px; }
+    .admin-stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .admin-upload-row { flex-direction: column; align-items: flex-start; }
+    .admin-actions { flex-direction: column; }
+    .admin-import-btn, .admin-cancel-btn { width: 100%; }
+}
