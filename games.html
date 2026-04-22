@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Play mini-games in the Debt Culture rebellion. Test your skills with Matrix Dodger and more.">
+    <meta name="description" content="Play mini-games in the Debt Culture rebellion. Test your skills with Matrix Dodger, Debt Clock Racer, and Thursday Trivia.">
     <title>Games - Debt Culture</title>
     
     <!-- Preconnect for performance -->
@@ -168,7 +168,7 @@
                     <a href="games/matrix-dodger.html" class="game-btn">Play Now</a>
                 </div>
 
-                <!-- Game Card 2: Debt Clock Challenge -->
+                <!-- Game Card 2: Debt Clock Racer -->
                 <div class="game-card available">
                     <div class="game-icon">⏱️</div>
                     <h3 class="game-title">Debt Clock Racer</h3>
@@ -188,24 +188,24 @@
                     <a href="games/debt-clock-racer.html" class="game-btn">Play Now</a>
                 </div>
 
-                <!-- Game Card 3: Debt Runner -->
-                <div class="game-card" style="opacity:0.5;pointer-events:none;">
-                    <div class="game-icon">🏃</div>
-                    <h3 class="game-title">Debt Runner</h3>
+                <!-- Game Card 3: Thursday Trivia -->
+                <div class="game-card available">
+                    <div class="game-icon">🧠</div>
+                    <h3 class="game-title">Thursday Trivia</h3>
                     <p class="game-description">
-                        Run from debt collectors, repo men, and IRS agents through a collapsing city. Switch lanes to survive. Never stop running.
+                        10 questions. 15 seconds each. Every Thursday at noon Eastern. Top 3 season finishers earn 75/50/25 points.
                     </p>
                     <div class="game-stats">
                         <div class="stat">
                             <span class="stat-label">Status:</span>
-                            <span class="stat-value">🔧 In Development</span>
+                            <span class="stat-value" id="trivia-status">Weekly</span>
                         </div>
                         <div class="stat">
                             <span class="stat-label">Difficulty:</span>
                             <span class="stat-value">⭐⭐⭐</span>
                         </div>
                     </div>
-                    <span class="game-btn" style="background:rgba(255,255,255,0.05);cursor:not-allowed;">Coming Soon</span>
+                    <a href="games/trivia.html" class="game-btn">Play Now</a>
                 </div>
             </div>
         </section>
@@ -216,12 +216,12 @@
             
             <div class="leaderboard-tabs">
                 <button class="leaderboard-tab active" data-game="matrix-dodger">Matrix Dodger</button>
-                <button class="leaderboard-tab" data-game="debt-clock">Debt Clock Racer</button>
-                <button class="leaderboard-tab" data-game="debt-runner">Debt Runner</button>
+                <button class="leaderboard-tab" data-game="debt-clock-racer">Debt Clock Racer</button>
+                <button class="leaderboard-tab" data-game="trivia">Trivia (Season)</button>
             </div>
 
             <div class="leaderboard-container">
-                <div class="leaderboard-header">
+                <div class="leaderboard-header" id="leaderboard-header">
                     <div class="rank-col">Rank</div>
                     <div class="player-col">Player</div>
                     <div class="score-col">Score</div>
@@ -277,6 +277,7 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://unpkg.com/@solana/web3.js@latest/lib/index.iife.min.js"></script>
+    <script src="assets/js/progression-config.js"></script>
     <script src="assets/js/wallet-manager.js"></script>
     <script defer src="assets/js/shared-scripts.js"></script>
     <script defer src="assets/js/games.js"></script>
