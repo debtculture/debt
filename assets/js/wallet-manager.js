@@ -505,6 +505,11 @@ async function restoreWalletSession() {
                         // Listen for account changes
                         provider.on('accountChanged', handleAccountChange);
                         provider.on('disconnect', () => disconnectWallet());
+
+                        // Notify the rest of the app that a wallet is connected
+                        window.dispatchEvent(new CustomEvent('walletConnected', {
+                            detail: { wallet: publicKey }
+                        }));
                         
                     } else {
                         disconnectWallet();
