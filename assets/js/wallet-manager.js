@@ -396,6 +396,9 @@ async function connectWallet(walletType) {
         // Update UI
         updateWalletUI();
         closeWalletModal();
+        window.dispatchEvent(new CustomEvent('walletConnected', {
+            detail: { wallet: publicKey }
+        }));
 
         // Show check-in banner if feature is enabled
         if (typeof FEATURES !== 'undefined' && FEATURES.checkIn && currentProfile) {
@@ -555,6 +558,9 @@ async function handleAccountChange(newPublicKey) {
         localStorage.setItem('walletAddress', newKey);
         await checkAndLoadProfile(newKey);
         updateWalletUI();
+        window.dispatchEvent(new CustomEvent('walletConnected', {
+            detail: { wallet: newKey }
+        }));
     } else {
         disconnectWallet();
     }
