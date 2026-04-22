@@ -255,6 +255,7 @@ function renderSingleComment(comment, profile, postId, isPostOwner, isCommentOwn
                             ${profile.username}
                         </a>
                         <span class="comment-rank" style="color: ${RANK_TIERS.find(t => t.rank === (profile.token_rank || 'Civilian'))?.color || '#666666'};">◈ ${profile.token_rank || 'Civilian'}</span>
+                        ${typeof xpToLevel === 'function' && profile.lifetime_xp ? `<span class="lb-level-badge">Lv.${xpToLevel(profile.lifetime_xp)}</span>` : ''}
                         ${adminButtonsHtml}
                     </div>
                     <p class="comment-content">${processedContent}</p>
