@@ -71,6 +71,14 @@ async function initializeTriviaSession() {
         throw error;
     }
 
+    // NULL means "no session should exist right now" (we're past the most
+    // recent reveal period, waiting for next Thursday).
+    if (data == null) {
+        currentSessionId = null;
+        currentSession   = null;
+        return;
+    }
+
     currentSessionId = data;
 
     const { data: sessionRow, error: sessionErr } = await supabaseClient
@@ -162,11 +170,12 @@ async function renderWindowOpen() {
 function renderConnectPrompt() {
     const panel = document.getElementById('trivia-main-panel');
     panel.classList.remove('idle');
+    const minReq = (typeof GATING_CONFIG !== 'undefined' && GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) || 100000;
     panel.innerHTML = `
-        <div class="trivia-state-title">Trivia is LIVE</div>
+        <div class="trivia-state-title">🔴 TRIVIA IS LIVE</div>
         <p class="trivia-state-subtitle">
             Connect your wallet to join this week's 10-question gauntlet.
-            <span class="tiny">Window closes ${formatLocalTime(currentSession.window_closes_at)}</span>
+            <span class="tiny">Requires ${minReq.toLocaleString()} $DEBT (Initiate rank) &middot; Window closes ${formatLocalTime(currentSession.window_closes_at)}</span>
         </p>
         <button class="trivia-start-btn" onclick="document.getElementById('wallet-connect-btn')?.click()">
             Connect Wallet
@@ -234,22 +243,23 @@ function renderCountdownToNext() {
     hideRevealPanel();
     hideWeeklyLeaderboard();
 
-    const nextThursday = computeNextThursdayUTC();
+    const nextThursdayNoon = nextThursdayNoonEastern();
     const panel = document.getElementById('trivia-main-panel');
     panel.classList.add('idle');
+
     panel.innerHTML = `
         <div class="trivia-state-title muted">Next Trivia</div>
         <p class="trivia-state-subtitle">
-            Thursday Trivia opens every Thursday at 00:00 UTC and runs for 24 hours.
-            Come back when the clock hits zero.
+            Thursday Trivia opens every Thursday at <strong>noon Eastern</strong> and runs for 24 hours.
         </p>
         <div class="trivia-countdown-wrap" id="trivia-countdown-wrap"></div>
         <p class="trivia-window-note">
-            Next window opens <strong>${formatLocalTime(nextThursday.toISOString())}</strong>
+            Opens <strong>${formatLocalTime(nextThursdayNoon.toISOString())}</strong>
         </p>
+        <div id="trivia-countdown-wallet-section"></div>
     `;
-    startCountdownTo(nextThursday.toISOString(), async () => {
-        // When the countdown hits zero, re-initialize (new session will be created).
+
+    startCountdownTo(nextThursdayNoon.toISOString(), async () => {
         try {
             await initializeTriviaSession();
             await renderMainState();
@@ -258,8 +268,51 @@ function renderCountdownToNext() {
         }
     });
 
-    // Also schedule periodic re-init in case countdown drifts or user tab is backgrounded.
+    // Fill the wallet gate info asynchronously (fetchTokenBalance may be slow on first call).
+    fillCountdownWalletSection();
+
     startStateTicker();
+}
+
+async function fillCountdownWalletSection() {
+    const section = document.getElementById('trivia-countdown-wallet-section');
+    if (!section) return;
+
+    const wallet = localStorage.getItem('walletAddress');
+    const minReq = (typeof GATING_CONFIG !== 'undefined' && GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) || 100000;
+
+    if (!wallet) {
+        section.innerHTML = `
+            <p class="trivia-window-note">
+                Requires <strong>${minReq.toLocaleString()} $DEBT</strong> (Initiate rank) to play
+            </p>
+            <button class="trivia-start-btn" onclick="document.getElementById('wallet-connect-btn')?.click()">
+                Connect Wallet
+            </button>
+        `;
+        return;
+    }
+
+    let balance = 0;
+    try { balance = await window.fetchTokenBalance(); } catch { balance = 0; }
+
+    if (balance < minReq) {
+        section.innerHTML = `
+            <p class="trivia-window-note">
+                Need <strong>${minReq.toLocaleString()} $DEBT</strong> to play.
+                You have ${Math.floor(balance).toLocaleString()}.
+            </p>
+            <a class="trivia-start-btn"
+               href="https://raydium.io/swap/?inputMint=So11111111111111111111111111111111111111112&outputMint=9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump"
+               target="_blank" rel="noopener noreferrer">Get $DEBT</a>
+        `;
+    } else {
+        section.innerHTML = `
+            <p class="trivia-window-note" style="color:#55ff99;">
+                ✓ You're ready. See you Thursday.
+            </p>
+        `;
+    }
 }
 
 function renderNoSessionAvailable() {
@@ -769,18 +822,57 @@ function stopStateTicker() {
 // HELPERS
 // =============================================================================
 
-function computeNextThursdayUTC() {
-    // Returns the next Thursday 00:00 UTC strictly AFTER now.
+function nextThursdayNoonEastern() {
+    // Returns the Date representing the next Thursday 12:00 noon in
+    // America/New_York that is strictly AFTER now. Handles EST/EDT correctly
+    // by asking the browser's Intl API what the zone rendering is.
     const now = new Date();
-    const dowUTC = now.getUTCDay();   // 0=Sun ... 4=Thu ... 6=Sat
-    let daysAhead = (4 - dowUTC + 7) % 7;   // 0 if today is Thu
-    // If today IS Thursday UTC, we need next Thursday unless we're before 00:00 — but we're always past 00:00 of this Thursday.
-    if (daysAhead === 0) daysAhead = 7;
-    const result = new Date(Date.UTC(
-        now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysAhead,
-        0, 0, 0, 0
-    ));
-    return result;
+    const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York',
+        year: 'numeric', month: 'numeric', day: 'numeric',
+        weekday: 'short', hour: 'numeric', hour12: false
+    });
+
+    // Walk forward up to 8 days looking for a Thursday in Eastern whose
+    // noon is still in the future.
+    for (let offset = 0; offset <= 8; offset++) {
+        const probe = new Date(now.getTime() + offset * 86400000);
+        const parts = fmt.formatToParts(probe).reduce((acc, p) => {
+            if (p.type !== 'literal') acc[p.type] = p.value;
+            return acc;
+        }, {});
+
+        if (parts.weekday === 'Thu') {
+            const candidate = easternNoonOf(
+                parseInt(parts.year, 10),
+                parseInt(parts.month, 10),
+                parseInt(parts.day, 10)
+            );
+            if (candidate > now) return candidate;
+            // else: today is Thursday but past noon; continue loop
+        }
+    }
+    // Shouldn't happen, but return a week from now as a safety fallback.
+    return new Date(now.getTime() + 7 * 86400000);
+}
+
+// Given Y/M/D as a date in America/New_York, return the Date object for
+// noon Eastern on that date (handles EST vs EDT).
+function easternNoonOf(year, month, day) {
+    // Start by assuming EDT (UTC−4): 12pm EDT = 16:00 UTC.
+    const asIfEDT = new Date(Date.UTC(year, month - 1, day, 16, 0, 0));
+
+    // Ask the Intl API what zone Eastern was actually in at that moment.
+    const tzName = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York',
+        timeZoneName: 'short'
+    }).formatToParts(asIfEDT).find(p => p.type === 'timeZoneName').value;
+
+    if (tzName === 'EST') {
+        // EST is UTC−5, so 12pm EST = 17:00 UTC (one hour later than our guess).
+        return new Date(asIfEDT.getTime() + 3600000);
+    }
+    return asIfEDT;
 }
 
 function formatLocalTime(isoString) {
