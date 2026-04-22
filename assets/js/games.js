@@ -66,7 +66,7 @@ async function loadLeaderboard(gameName) {
            .select(`
                score,
                player_name,
-               profiles (username, wallet_address)
+               profiles (username, wallet_address, lifetime_xp)
            `)
            .eq('game_name', gameName)
            .order('score', { ascending: false });
@@ -107,6 +107,9 @@ function renderLeaderboard(scores) {
     const html = scores.map((scoreData, index) => {
         const rank = index + 1;
         const playerName = scoreData.profiles?.username || scoreData.player_name || 'Anonymous';
+        const playerXp = scoreData.profiles?.lifetime_xp || 0;
+        const playerLevel = typeof xpToLevel === 'function' ? xpToLevel(playerXp) : null;
+        const levelBadge = playerLevel ? `<span class="lb-level-badge">Lv.${playerLevel}</span>` : '';
         const score = scoreData.score;
 
         let rankDisplay = rank;
@@ -123,7 +126,7 @@ function renderLeaderboard(scores) {
                    scoreData.profiles?.wallet_address
                        ? `<a href="profile.html?user=${scoreData.profiles.wallet_address}" style="color:inherit;text-decoration:none;">${playerName}</a>`
                        : playerName
-               }</div>
+               } ${levelBadge}</div>
                 <div class="score-col">${score.toLocaleString()}</div>
             </div>
         `;
