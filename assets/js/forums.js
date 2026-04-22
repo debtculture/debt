@@ -63,11 +63,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         const wallet = localStorage.getItem('walletAddress');
         const hasConnectPrompt = document.querySelector('.connect-wallet-prompt');
 
-        if (wallet && hasConnectPrompt) {
-            currentUserBalance = await window.fetchTokenBalance();
-            renderSectionTabs();
-            initializeCreatePostButton();
-        }
+        let checks = 0;
+        const walletCheckInterval = setInterval(async () => {
+            checks++;
+            const wallet = localStorage.getItem('walletAddress');
+
+            if (wallet && currentUserBalance === 0) {
+                currentUserBalance = await window.fetchTokenBalance();
+                renderSectionTabs();
+                initializeCreatePostButton();
+                clearInterval(walletCheckInterval);
+            }
+
+    if (checks >= 30) clearInterval(walletCheckInterval);
+}, 1000);
 
         if (checks >= 30) clearInterval(walletCheckInterval);
     }, 1000);
