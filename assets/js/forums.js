@@ -228,7 +228,7 @@ function initializeCreatePostButton() {
                 <button class="connect-wallet-prompt" onclick="openWalletModal()">
                     🔗 Connect Wallet
                 </button>
-                <span style="margin-left:10px;">to join the discussion</span>
+                <span style="margin-left:10px;">to join the discussion — refresh after connecting if needed</span>
             </div>
         `;
         return;
