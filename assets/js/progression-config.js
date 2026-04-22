@@ -1,6 +1,6 @@
 /* =============================================================================
    PROGRESSION CONFIG — XP values, level curve, and level titles
-   Load this before games.js and profile.js
+   Load this before games.js, trivia.js, and profile.js
    ============================================================================= */
 
 const PROGRESSION_CONFIG = {
@@ -8,8 +8,12 @@ const PROGRESSION_CONFIG = {
     // XP awarded per game action
     xp: {
         gameSession:  10,   // any valid score submission
-        personalBest: 25,    // bonus on top of gameSession when beating previous best
-        dailyBonus:   15
+        personalBest: 25,   // bonus on top of gameSession when beating previous best
+        dailyBonus:   15,
+
+        // Thursday Trivia XP (must match values in Supabase trivia functions)
+        triviaParticipation: 10,   // flat XP for submitting an attempt
+        triviaPerCorrect:     3    // bonus XP per correct answer, awarded at reveal
     },
 
     // XP thresholds per level bracket — matches community.js LEVEL_THRESHOLDS
@@ -81,7 +85,7 @@ function getLevelTitle(level) {
     return 'Rookie';
 }
 
-// Export globally — used by games.js and profile.js
+// Export globally — used by games.js, trivia.js, and profile.js
 window.xpToLevel     = xpToLevel;
 window.getLevelTitle = getLevelTitle;
 
