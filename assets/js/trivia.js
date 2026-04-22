@@ -89,9 +89,10 @@ async function initializeTriviaSession() {
 // =============================================================================
 
 async function renderMainState() {
-    // If no session exists (empty question bank), show a friendly notice.
+    // If no session exists (empty question bank or between weeks), show the
+    // countdown to next Thursday — same view as the normal "between sessions" state.
     if (!currentSession) {
-        renderNoSessionAvailable();
+        renderCountdownToNext();
         return;
     }
 
@@ -738,8 +739,12 @@ function startStateTicker() {
     stateTickerId = setInterval(async () => {
         if (playInProgress) return;
         try {
-            // Cheap re-fetch of current session just to read its timestamps.
-            if (currentSessionId) {
+            // If we don't yet have a session (empty bank at first load), retry
+            // creating one — the admin may have just seeded questions.
+            if (!currentSessionId) {
+                await initializeTriviaSession();
+            } else {
+                // Cheap re-fetch of current session just to read its timestamps.
                 const supabaseClient = window.getSupabaseClient();
                 const { data } = await supabaseClient
                     .from('trivia_sessions')
