@@ -88,7 +88,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 function showForumGate(reason) {
     const main = document.querySelector('main') || document.body;
     const message = reason === 'wallet'
-        ? { icon: '🔒', title: 'Connect your wallet', desc: 'You need a connected wallet and profile to access the forums.', btnText: 'Connect Wallet', btnAction: `document.getElementById('wallet-connect-btn')?.click()` }
+        ? { icon: '🔒', title: 'Connect your wallet', desc: 'You need a connected wallet and profile to access the forums. After connecting, refresh the page if it does not update automatically.', btnText: 'Connect Wallet', btnAction: `document.getElementById('wallet-connect-btn')?.click()` }
         : { icon: '📝', title: 'Create a profile first', desc: 'You need a $DEBT profile to access the forums. It only takes a second.', btnText: 'Create Profile', btnAction: `window.location.href='profile.html?user=' + localStorage.getItem('walletAddress')` };
 
     const existing = document.querySelector('.forum-sections, .post-list-container, #forum-actions');
