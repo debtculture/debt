@@ -17,60 +17,20 @@ let currentUserBalance = 0;
 document.addEventListener('DOMContentLoaded', async () => {
     await initWallet();
 
-    // Require a profile to view forums
-    const forumWallet = localStorage.getItem('walletAddress');
-    if (!forumWallet) {
-        showForumGate('wallet');
-        return;
-    }
+    // Register wallet-connect listener FIRST, before any gate early-return.
+    // This handles: (a) user connects from the gate, (b) account switch mid-session.
+    window.addEventListener('walletConnected', async () => {
+        // Remove any gate currently displayed
+        document.querySelectorAll('.forum-gate').forEach(el => el.remove());
 
-    const forumProfile = window.getUserProfile ? window.getUserProfile() : null;
-    if (!forumProfile) {
-        // Check Supabase directly in case session restored but getUserProfile not yet set
-        const supabaseClient = window.getSupabaseClient();
-        if (supabaseClient) {
-            const { data: profileCheck } = await supabaseClient
-                .from('profiles')
-                .select('id')
-                .eq('wallet_address', forumWallet)
-                .single();
-            if (!profileCheck) {
-                showForumGate('profile');
-                return;
-            }
-        }
-    }
+        // Un-hide anything the gate hid
+        document.querySelectorAll('.forum-sections, .post-list-container, #forum-actions')
+            .forEach(el => { el.style.display = ''; });
 
-    // Fetch balance once on load for gating decisions
-    if (window.isWalletConnected && window.isWalletConnected()) {
-        currentUserBalance = await window.fetchTokenBalance();
-    }
-
-    renderSectionTabs();
-    initializeCreatePostButton();
-    loadForumPosts(currentSection);
-
-    // Auto-open create post modal if redirected from profile
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('createpost') === '1') {
-        navigateToCreatePost();
-    }
-
-    // Re-check wallet state every second for up to 30 seconds
-    let checks = 0;
-    const walletCheckInterval = setInterval(async () => {
-        checks++;
-        const wallet = localStorage.getItem('walletAddress');
-        const hasConnectPrompt = document.querySelector('.connect-wallet-prompt');
-
-        window.addEventListener('walletConnected', async () => {
-        currentUserBalance = await window.fetchTokenBalance();
-        renderSectionTabs();
-        initializeCreatePostButton();
+        await hydrateForumsPage();
     });
 
-        if (checks >= 30) clearInterval(walletCheckInterval);
-    }, 1000);
+    await hydrateForumsPage();
 
     // Close emoji panel when clicking outside
     document.addEventListener('click', (e) => {
@@ -85,6 +45,45 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 });
 
+async function hydrateForumsPage() {
+    const forumWallet = localStorage.getItem('walletAddress');
+    if (!forumWallet) {
+        showForumGate('wallet');
+        return;
+    }
+
+    const supabaseClient = window.getSupabaseClient();
+    if (supabaseClient) {
+        const { data: profileCheck } = await supabaseClient
+            .from('profiles')
+            .select('id')
+            .eq('wallet_address', forumWallet)
+            .single();
+        if (!profileCheck) {
+            showForumGate('profile');
+            return;
+        }
+    }
+
+    // Force a fresh balance fetch — important on account switch where the
+    // old balance is still cached in wallet-manager.
+    if (window.isWalletConnected && window.isWalletConnected()) {
+        currentUserBalance = typeof window.refreshTokenBalance === 'function'
+            ? await window.refreshTokenBalance()
+            : await window.fetchTokenBalance();
+    }
+
+    renderSectionTabs();
+    initializeCreatePostButton();
+    loadForumPosts(currentSection);
+
+    // Auto-open create post modal if redirected from profile
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('createpost') === '1') {
+        navigateToCreatePost();
+    }
+}
+
 function showForumGate(reason) {
     const main = document.querySelector('main') || document.body;
     const message = reason === 'wallet'
@@ -95,6 +94,7 @@ function showForumGate(reason) {
     if (existing) existing.style.display = 'none';
 
     const gate = document.createElement('div');
+    gate.className = 'forum-gate';
     gate.style.cssText = 'text-align:center;padding:60px 20px;';
     gate.innerHTML = `
         <div style="font-size:2.5rem;margin-bottom:16px;">${message.icon}</div>
