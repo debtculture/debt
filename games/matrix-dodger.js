@@ -848,6 +848,7 @@ const Game = {
                 vy: diff.speed * speedVar,
                 chars,
                 nearMissed: false,
+                nearMissPending: false,
                 passedPlayer: false
             });
         }
@@ -884,6 +885,18 @@ const Game = {
                 if (objBottom > playerTop) {
                     obj.passedPlayer = true;
                     // Will be evaluated in collision check
+                }
+            }
+
+            // Award pending near-miss only once the object is past the player's
+            // maximum possible reach (ground position + player height). At this
+            // point no future collision is physically possible, so the +20
+            // bonus can never fire on the same object that caused a hit.
+            if (obj.nearMissPending && !obj.nearMissed) {
+                if (obj.y > this._groundY() + CONFIG.player.height) {
+                    obj.nearMissed = true;
+                    obj.nearMissPending = false;
+                    this._onNearMiss(obj);
                 }
             }
 
@@ -1197,13 +1210,12 @@ const Game = {
                 return;
             }
 
-            if (nearMiss && !obj.nearMissed && !hit) {
-                obj.nearMissed = true;
-                this._onNearMiss(obj);
+            if (nearMiss && !obj.nearMissed && !obj.nearMissPending && !hit) {
+                obj.nearMissPending = true;
             }
 
             // #2: Crouching survival feedback — object would hit standing but not crouching
-            if (!hit && !obj.nearMissed && this.player.isCrouching) {
+            if (!hit && !obj.nearMissed && !obj.nearMissPending && this.player.isCrouching) {
                 const standY = this.player.y;
                 const standH = CONFIG.player.height;
                 let wouldHitStanding = false;
