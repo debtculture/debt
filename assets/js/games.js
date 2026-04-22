@@ -1,6 +1,6 @@
 /* =============================================================================
    GAMES PAGE LOGIC
-   Version: 2.0
+   Version: 2.1 — added Trivia (Season) leaderboard tab
    ============================================================================= */
 
 // =================================================================================
@@ -57,6 +57,13 @@ async function loadHighScores() {
 async function loadLeaderboard(gameName) {
     const leaderboardContent = document.getElementById('leaderboard-content');
     leaderboardContent.innerHTML = '<div class="leaderboard-loading"><p>Loading leaderboard...</p></div>';
+
+    // Trivia uses a different backend (dedicated RPC function, sum of
+    // weekly scores across the current season). Branch out.
+    if (gameName === 'trivia') {
+        await loadTriviaSeasonLeaderboard();
+        return;
+    }
 
     try {
         const supabaseClient = window.getSupabaseClient();
@@ -128,6 +135,79 @@ function renderLeaderboard(scores) {
                        : playerName
                } ${levelBadge}</div>
                 <div class="score-col">${score.toLocaleString()}</div>
+            </div>
+        `;
+    }).join('');
+
+    leaderboardContent.innerHTML = html;
+}
+
+// =================================================================================
+// --- TRIVIA SEASON LEADERBOARD (different data source) ---
+// =================================================================================
+
+async function loadTriviaSeasonLeaderboard() {
+    const leaderboardContent = document.getElementById('leaderboard-content');
+
+    try {
+        const supabaseClient = window.getSupabaseClient();
+        const { data, error } = await supabaseClient.rpc('get_trivia_leaderboards', {
+            p_session_id: null,
+            p_season_id: null
+        });
+        if (error) throw error;
+
+        const rows = (data && data.seasonal) || [];
+        renderTriviaLeaderboard(rows);
+    } catch (error) {
+        console.error('Failed to load trivia leaderboard:', error);
+        leaderboardContent.innerHTML = `
+            <div class="leaderboard-empty">
+                <p>No trivia scores yet this season. First Thursday opens the books.</p>
+            </div>
+        `;
+    }
+}
+
+function renderTriviaLeaderboard(rows) {
+    const leaderboardContent = document.getElementById('leaderboard-content');
+
+    if (!rows || rows.length === 0) {
+        leaderboardContent.innerHTML = `
+            <div class="leaderboard-empty">
+                <p>No trivia scores yet this season. First Thursday opens the books.</p>
+            </div>
+        `;
+        return;
+    }
+
+    const top10 = rows.slice(0, 10);
+
+    const html = top10.map((row, index) => {
+        const rank = index + 1;
+        const playerName  = row.username || 'Anonymous';
+        const playerLevel = typeof xpToLevel === 'function' ? xpToLevel(row.lifetime_xp || 0) : null;
+        const levelBadge  = playerLevel ? `<span class="lb-level-badge">Lv.${playerLevel}</span>` : '';
+        const weeks       = row.weeks_played || 0;
+        const score       = row.total_score || 0;
+
+        let rankDisplay = rank;
+        if (rank === 1) rankDisplay = '🥇 ' + rank;
+        else if (rank === 2) rankDisplay = '🥈 ' + rank;
+        else if (rank === 3) rankDisplay = '🥉 ' + rank;
+
+        const rankClass = rank <= 3 ? `rank-${rank}` : '';
+
+        return `
+            <div class="leaderboard-row ${rankClass}">
+                <div class="rank-col">${rankDisplay}</div>
+                <div class="player-col">
+                    ${row.wallet_address
+                        ? `<a href="profile.html?user=${row.wallet_address}" style="color:inherit;text-decoration:none;">${playerName}</a>`
+                        : playerName} ${levelBadge}
+                    <span style="color:#888;font-size:0.8rem;margin-left:6px;">&middot; ${weeks} wk${weeks === 1 ? '' : 's'}</span>
+                </div>
+                <div class="score-col">${score}</div>
             </div>
         `;
     }).join('');
