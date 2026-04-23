@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     loadHighScores();
     loadLeaderboard('matrix-dodger');
     setupLeaderboardTabs();
+    initTriviaCardState();
 });
 
 // =================================================================================
@@ -410,3 +411,167 @@ function showXPFeedback(container, result) {
 }
 
 window.showXPFeedback = showXPFeedback;
+
+// =================================================================================
+// --- TRIVIA CARD STATE (live countdown + LIVE/REVEAL badge on games.html) ---
+// =================================================================================
+
+let triviaCardTickerId = null;
+
+async function initTriviaCardState() {
+    const card = document.getElementById('trivia-game-card');
+    if (!card) return;   // page rendered without the trivia card, nothing to do
+
+    // Try to fetch the most recent trivia session. We avoid creating one
+    // from this page — creation is trivia.html's job. We just read.
+    let sessionInfo = null;
+    try {
+        const supabaseClient = window.getSupabaseClient();
+        const { data } = await supabaseClient
+            .from('trivia_sessions')
+            .select('week_start, window_closes_at, reveal_ends_at')
+            .order('week_start', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+        sessionInfo = data;
+    } catch (err) {
+        console.error('Trivia card state fetch failed:', err);
+    }
+
+    updateTriviaCardState(sessionInfo);
+
+    // Tick every second so the countdown stays live. Update the session
+    // info every 30s in case state transitions (window open → closed, etc).
+    let tickCount = 0;
+    triviaCardTickerId = setInterval(async () => {
+        tickCount++;
+
+        // Re-fetch session every 30 ticks (30s) to catch state transitions.
+        if (tickCount % 30 === 0) {
+            try {
+                const supabaseClient = window.getSupabaseClient();
+                const { data } = await supabaseClient
+                    .from('trivia_sessions')
+                    .select('week_start, window_closes_at, reveal_ends_at')
+                    .order('week_start', { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+                if (data) sessionInfo = data;
+            } catch { /* ignore, keep previous */ }
+        }
+
+        updateTriviaCardState(sessionInfo);
+    }, 1000);
+}
+
+function updateTriviaCardState(sessionInfo) {
+    const badge    = document.getElementById('trivia-state-badge');
+    const label    = document.getElementById('trivia-stat-label');
+    const value    = document.getElementById('trivia-status');
+    if (!badge || !label || !value) return;
+
+    const now = new Date();
+
+    // State resolution: which of the 4 states are we in?
+    // 1. No session ever created, or last session is fully past reveal → countdown to next Thursday noon ET
+    // 2. In live window (now < window_closes_at) → LIVE badge + "Closes in"
+    // 3. In reveal period (window_closes_at <= now < reveal_ends_at) → REVEAL badge + "Results close in"
+    // 4. Between reveal end and next Thursday → countdown to next Thursday noon ET
+
+    let state;
+    let target;   // Date we're counting toward
+
+    if (!sessionInfo) {
+        state  = 'countdown';
+        target = nextThursdayNoonEastern();
+    } else {
+        const windowClosesAt = new Date(sessionInfo.window_closes_at);
+        const revealEndsAt   = new Date(sessionInfo.reveal_ends_at);
+
+        if (now < windowClosesAt) {
+            state  = 'live';
+            target = windowClosesAt;
+        } else if (now < revealEndsAt) {
+            state  = 'reveal';
+            target = revealEndsAt;
+        } else {
+            state  = 'countdown';
+            target = nextThursdayNoonEastern();
+        }
+    }
+
+    // Render state.
+    if (state === 'live') {
+        badge.style.display    = 'inline-block';
+        badge.style.background = '#ff3333';
+        badge.style.color      = '#fff';
+        badge.style.boxShadow  = '0 0 10px rgba(255, 51, 51, 0.6)';
+        badge.style.animation  = 'triviaBadgePulse 1.2s ease-in-out infinite';
+        badge.textContent      = '🔴 LIVE';
+        label.textContent      = 'Closes in:';
+        value.textContent      = formatCountdown(target - now);
+        value.style.color      = '#ff5555';
+    } else if (state === 'reveal') {
+        badge.style.display    = 'inline-block';
+        badge.style.background = '#ffcc00';
+        badge.style.color      = '#000';
+        badge.style.boxShadow  = '0 0 10px rgba(255, 204, 0, 0.5)';
+        badge.style.animation  = '';
+        badge.textContent      = '📊 REVEAL';
+        label.textContent      = 'Results close:';
+        value.textContent      = formatCountdown(target - now);
+        value.style.color      = '#ffcc00';
+    } else {
+        badge.style.display    = 'none';
+        badge.style.animation  = '';
+        label.textContent      = 'Opens in:';
+        value.textContent      = formatCountdown(target - now);
+        value.style.color      = '#fff';
+    }
+}
+
+function formatCountdown(ms) {
+    if (ms <= 0) return '00:00:00';
+    const totalSec = Math.floor(ms / 1000);
+    const days  = Math.floor(totalSec / 86400);
+    const hours = Math.floor((totalSec % 86400) / 3600);
+    const mins  = Math.floor((totalSec % 3600) / 60);
+    const secs  = totalSec % 60;
+    const pad = n => String(n).padStart(2, '0');
+    if (days > 0) return `${days}d ${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+    return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+}
+
+function nextThursdayNoonEastern() {
+    // Same logic as trivia.js — find next Thursday noon in America/New_York.
+    const now = new Date();
+    const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York',
+        year: 'numeric', month: 'numeric', day: 'numeric',
+        weekday: 'short'
+    });
+
+    for (let offset = 0; offset <= 8; offset++) {
+        const probe = new Date(now.getTime() + offset * 86400000);
+        const parts = fmt.formatToParts(probe).reduce((acc, p) => {
+            if (p.type !== 'literal') acc[p.type] = p.value;
+            return acc;
+        }, {});
+
+        if (parts.weekday === 'Thu') {
+            const y = parseInt(parts.year, 10);
+            const m = parseInt(parts.month, 10);
+            const d = parseInt(parts.day, 10);
+            const asIfEDT = new Date(Date.UTC(y, m - 1, d, 16, 0, 0));
+            const tzName = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'America/New_York',
+                timeZoneName: 'short'
+            }).formatToParts(asIfEDT).find(p => p.type === 'timeZoneName').value;
+            const candidate = tzName === 'EST'
+                ? new Date(asIfEDT.getTime() + 3600000)
+                : asIfEDT;
+            if (candidate > now) return candidate;
+        }
+    }
+    return new Date(now.getTime() + 7 * 86400000);
+}
