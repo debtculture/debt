@@ -265,7 +265,8 @@ async function submitScore(gameName, score, playerName = null) {
         }
 
         // Token gating — server-verified tier (Task 4).
-        const tierData = await window.refreshAccessTier();
+        // Uses 2-minute cache for speed; first submit pays Helius latency.
+        const tierData = await window.verifyAccessTier();
         const minRank  = 'Initiate';  // matches GATING_CONFIG.GAME_SCORE_SUBMIT_MIN (100k)
         if (!window.hasAccessTier(minRank)) {
             const currentTier = tierData?.access_tier || 'Civilian';
@@ -274,7 +275,9 @@ async function submitScore(gameName, score, playerName = null) {
             return false;
         }
 
-        // Check personal best BEFORE inserting so we don't compare against this score
+        // Check personal best BEFORE inserting so we don't compare against this score.
+        // maybeSingle returns null (no error) when there are no rows, which is correct
+        // for first-ever submission on a game.
         const { data: existingBest } = await supabaseClient
             .from('game_scores')
             .select('score')
@@ -282,7 +285,7 @@ async function submitScore(gameName, score, playerName = null) {
             .eq('player_id', profile.id)
             .order('score', { ascending: false })
             .limit(1)
-            .single();
+            .maybeSingle();
 
         const isPersonalBest = !existingBest || score > existingBest.score;
 
