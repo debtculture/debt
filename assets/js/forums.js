@@ -65,12 +65,11 @@ async function hydrateForumsPage() {
         }
     }
 
-    // Force a fresh balance fetch — important on account switch where the
-    // old balance is still cached in wallet-manager.
+    // Force a fresh tier check — important on account switch where the
+    // old tier is still cached in wallet-manager.
     if (window.isWalletConnected && window.isWalletConnected()) {
-        currentUserBalance = typeof window.refreshTokenBalance === 'function'
-            ? await window.refreshTokenBalance()
-            : await window.fetchTokenBalance();
+        const tierData = await window.refreshAccessTier();
+        currentUserBalance = tierData?.access_tier_balance || 0;
     }
 
     renderSectionTabs();
