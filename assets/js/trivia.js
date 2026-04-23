@@ -130,16 +130,12 @@ async function renderWindowOpen() {
         return;
     }
 
-    // Token gate (client-side; Task 4 will move it server-side).
-    let balance = 0;
-    try {
-        balance = await window.fetchTokenBalance();
-    } catch {
-        balance = 0;
-    }
+    // Token gate — server-verified tier (Task 4).
+    const tierData = await window.refreshAccessTier();
+    const balance  = tierData?.access_tier_balance || 0;
+    const minReq   = (typeof GATING_CONFIG !== 'undefined' && GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) || 100000;
 
-    const minReq = (typeof GATING_CONFIG !== 'undefined' && GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) || 100000;
-    if (balance < minReq) {
+    if (!window.hasAccessTier('Initiate')) {
         renderTokenGatePrompt(balance, minReq);
         startStateTicker();
         return;
@@ -293,10 +289,10 @@ async function fillCountdownWalletSection() {
         return;
     }
 
-    let balance = 0;
-    try { balance = await window.fetchTokenBalance(); } catch { balance = 0; }
+    const tierData = await window.verifyAccessTier();
+    const balance  = tierData?.access_tier_balance || 0;
 
-    if (balance < minReq) {
+    if (!window.hasAccessTier('Initiate')) {
         section.innerHTML = `
             <p class="trivia-window-note">
                 Need <strong>${minReq.toLocaleString()} $DEBT</strong> to play.
