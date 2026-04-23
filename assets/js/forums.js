@@ -90,13 +90,17 @@ async function hydrateForumsPage() {
 }
 
 function showForumGate(reason) {
-    const main = document.querySelector('main') || document.body;
     const message = reason === 'wallet'
         ? { icon: '🔒', title: 'Connect your wallet', desc: 'You need a connected wallet and profile to access the forums. After connecting, refresh the page if it does not update automatically.', btnText: 'Connect Wallet', btnAction: `document.getElementById('wallet-connect-btn')?.click()` }
         : { icon: '📝', title: 'Create a profile first', desc: 'You need a $DEBT profile to access the forums. It only takes a second.', btnText: 'Create Profile', btnAction: `window.location.href='profile.html?user=' + localStorage.getItem('walletAddress')` };
 
-    const existing = document.querySelector('.forum-sections, .post-list-container, #forum-actions');
-    if (existing) existing.style.display = 'none';
+    // Hide ALL forum content, not just the first match.
+    document.querySelectorAll('.forum-sections, .post-list-container, #forum-actions')
+        .forEach(el => { el.style.display = 'none'; });
+
+    // Remove any gate already on the page (prevents stacking when state flips
+    // disconnect → connect → disconnect without a refresh).
+    document.querySelectorAll('.forum-gate').forEach(el => el.remove());
 
     const gate = document.createElement('div');
     gate.className = 'forum-gate';
@@ -107,7 +111,9 @@ function showForumGate(reason) {
         <p style="color:#888;margin-bottom:24px;max-width:400px;margin-left:auto;margin-right:auto;">${message.desc}</p>
         <button class="create-post-btn" onclick="${message.btnAction}">${message.btnText}</button>
     `;
-    document.getElementById('forum-actions')?.after(gate);
+
+    const anchor = document.getElementById('forum-actions') || document.querySelector('main');
+    anchor?.after(gate);
 }
 
 // =================================================================================
