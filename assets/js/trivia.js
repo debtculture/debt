@@ -40,8 +40,11 @@ let playInProgress    = false;
 document.addEventListener('DOMContentLoaded', async () => {
     await window.initWallet();
 
-    // Re-render when the wallet state changes (connect, account switch).
+    // Re-render when the wallet state changes (connect, disconnect, account switch).
     window.addEventListener('walletConnected', () => {
+        if (!playInProgress) renderMainState();
+    });
+    window.addEventListener('walletDisconnected', () => {
         if (!playInProgress) renderMainState();
     });
 
