@@ -1100,22 +1100,20 @@ async function saveNewPost() {
     }
 
     try {
-        const { error } = await supabaseClient
-            .from('posts')
-            .insert({
-                title: title,
-                content: content,
-                author_id: viewedUserProfile.id
-            });
+        const { error } = await supabaseClient.rpc('create_post', {
+            p_wallet_address: localStorage.getItem('walletAddress'),
+            p_title:   title,
+            p_content: content,
+            p_category: 'general'
+        });
 
         if (error) throw error;
 
         alert('Post created successfully!');
         await loadPageData();
-
     } catch (error) {
         console.error('Error creating post:', error);
-        alert(`Failed to create post: ${error.message}`);
+        alert(`Failed to create post: ${error.message || 'Please try again.'}`);
     }
 }
 
@@ -1182,18 +1180,17 @@ async function deletePost(postId) {
  */
 async function togglePinPost(postId, currentStatus) {
     try {
-        const { error } = await supabaseClient
-            .from('posts')
-            .update({ is_pinned: !currentStatus })
-            .eq('id', postId);
+        const { error } = await supabaseClient.rpc('toggle_pin_post', {
+            p_wallet_address: localStorage.getItem('walletAddress'),
+            p_post_id: postId
+        });
 
         if (error) throw error;
 
         await loadPageData();
-
     } catch (error) {
         console.error('Error toggling pin:', error);
-        alert(`Failed to ${currentStatus ? 'unpin' : 'pin'} post: ${error.message}`);
+        alert(`Failed to ${currentStatus ? 'unpin' : 'pin'} post: ${error.message || 'Please try again.'}`);
     }
 }
 
