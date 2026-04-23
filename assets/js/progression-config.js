@@ -7,10 +7,10 @@ const PROGRESSION_CONFIG = {
 
     // XP awarded per game action
     xp: {
-        gameSession:  10,
-        personalBest: 25,
-        dailyBonus:   15,
-        dailySessionXpCap: 50,   // Max XP/day from base game sessions (farming limit).
+        gameSession:  5,
+        personalBest: 15,
+        dailyBonus:   10,
+        dailySessionXpCap: 25,   // Max XP/day from base game sessions (farming limit).
                                  // Personal best and daily first-play bonuses still award beyond this cap.
 
         // Thursday Trivia XP (must match values in Supabase trivia functions)
