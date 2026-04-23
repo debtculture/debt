@@ -19,34 +19,35 @@ document.addEventListener('DOMContentLoaded', async () => {
 // =================================================================================
 
 async function loadHighScores() {
-    try {
-        const supabaseClient = window.getSupabaseClient();
+    const games = [
+        { name: 'matrix-dodger',    elementId: 'matrix-high-score',     localKey: 'matrixDodgerHighScore' },
+        { name: 'debt-clock-racer', elementId: 'debt-clock-high-score', localKey: 'debtClockHighScore' }
+    ];
 
-        const { data: scores } = await supabaseClient
-            .from('game_scores')
-            .select('score, player_name, profiles(username)')
-            .eq('game_name', 'matrix-dodger')
-            .order('score', { ascending: false })
-            .limit(1);
+    for (const game of games) {
+        const el = document.getElementById(game.elementId);
+        if (!el) continue;
 
-        if (scores && scores.length > 0) {
-            const topScore = scores[0];
-            const highScore = topScore.score;
-            const playerName = topScore.profiles?.username || topScore.player_name || 'Anonymous';
-            const matrixScoreEl = document.getElementById('matrix-high-score');
-            if (matrixScoreEl) {
-                matrixScoreEl.textContent = `${highScore.toLocaleString()} (${playerName})`;
+        try {
+            const supabaseClient = window.getSupabaseClient();
+            const { data: scores } = await supabaseClient
+                .from('game_scores')
+                .select('score, player_name, profiles(username)')
+                .eq('game_name', game.name)
+                .order('score', { ascending: false })
+                .limit(1);
+
+            if (scores && scores.length > 0) {
+                const top = scores[0];
+                const playerName = top.profiles?.username || top.player_name || 'Anonymous';
+                el.textContent = `${top.score.toLocaleString()} (${playerName})`;
+            } else {
+                el.textContent = '0';
             }
-        } else {
-            const matrixScoreEl = document.getElementById('matrix-high-score');
-            if (matrixScoreEl) matrixScoreEl.textContent = '0';
+        } catch (error) {
+            console.error(`Error loading high score for ${game.name}:`, error);
+            el.textContent = localStorage.getItem(game.localKey) || '0';
         }
-
-    } catch (error) {
-        console.error('Error loading high scores:', error);
-        const matrixHighScore = localStorage.getItem('matrixDodgerHighScore') || 0;
-        const matrixScoreEl = document.getElementById('matrix-high-score');
-        if (matrixScoreEl) matrixScoreEl.textContent = matrixHighScore;
     }
 }
 
