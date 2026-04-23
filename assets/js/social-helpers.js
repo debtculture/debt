@@ -23,9 +23,10 @@ function requireAuth(actionName = 'perform this action') {
 /* --- VOTE HANDLING --- */
 
 /**
- * Handles voting on a post (upvote/downvote)
+ * Handles voting on a post (upvote/downvote/remove).
+ * Uses the submit_post_vote RPC function for server-side validation.
  * @param {number} postId - The ID of the post
- * @param {string} voteType - Either 'up' or 'down'
+ * @param {number} voteType - 1 for upvote, -1 for downvote
  */
 async function handleVote(postId, voteType) {
     if (!requireAuth('vote')) return;
@@ -36,40 +37,37 @@ async function handleVote(postId, voteType) {
         return;
     }
 
+    // Determine what vote to send. If user already has this same vote,
+    // we send 0 to the RPC to toggle it off. The RPC also handles this
+    // logic server-side, but sending 0 keeps the intent explicit.
     const existingVote = postData.post_votes.find(
         v => v.user_id === loggedInUserProfile.id
     );
+    const voteToSend = (existingVote && existingVote.vote_type === voteType)
+        ? 0   // clicking the same button toggles off
+        : voteType;
+
+    const wallet = localStorage.getItem('walletAddress');
+    if (!wallet) {
+        alert('Please connect your wallet to vote.');
+        return;
+    }
 
     try {
-        if (existingVote) {
-            if (existingVote.vote_type === voteType) {
-                // Remove vote if clicking same button
-                await supabaseClient
-                    .from('post_votes')
-                    .delete()
-                    .match({ id: existingVote.id });
-            } else {
-                // Change vote type
-                await supabaseClient
-                    .from('post_votes')
-                    .update({ vote_type: voteType })
-                    .match({ id: existingVote.id });
-            }
-        } else {
-            // Insert new vote
-            await supabaseClient
-                .from('post_votes')
-                .insert({
-                    post_id: postId,
-                    user_id: loggedInUserProfile.id,
-                    vote_type: voteType
-                });
+        const { error } = await supabaseClient.rpc('submit_post_vote', {
+            p_post_id: postId,
+            p_wallet_address: wallet,
+            p_vote_type: voteToSend
+        });
+
+        if (error) {
+            throw error;
         }
 
         refreshPageData();
     } catch (error) {
         console.error('Error handling vote:', error);
-        alert('Failed to process your vote. Please try again.');
+        alert('Failed to process your vote: ' + (error.message || 'Please try again.'));
     }
 }
 
