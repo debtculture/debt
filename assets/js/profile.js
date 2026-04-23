@@ -1090,9 +1090,12 @@ async function saveNewPost() {
         return;
     }
 
-    const balance = await window.fetchTokenBalance();
-    if (balance < GATING_CONFIG.FORUM_POST_MIN) {
-        alert(`You need at least ${GATING_CONFIG.FORUM_POST_MIN.toLocaleString()} $DEBT to create posts. Current balance: ${balance.toLocaleString()}`);
+    // Server-verified tier check (Task 4), 2-minute cache.
+    const tierData = await window.verifyAccessTier();
+    if (!window.hasAccessTier('Initiate')) {
+        const currentTier = tierData?.access_tier || 'Civilian';
+        const currentBal  = tierData?.access_tier_balance || 0;
+        alert(`You need Initiate rank or higher (${GATING_CONFIG.FORUM_POST_MIN.toLocaleString()} $DEBT) to create posts.\nYour tier: ${currentTier} (${Math.floor(currentBal).toLocaleString()} $DEBT).`);
         return;
     }
 
