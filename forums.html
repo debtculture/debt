@@ -136,6 +136,35 @@
                 👁️ Intel Drop
             </button>
         </div>
+
+        <!-- Forum Filter Controls -->
+        <div class="forum-filters" id="forum-filters" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+                <label for="forum-sort" style="font-size:0.8rem;color:#888;">Sort:</label>
+                <select id="forum-sort" onchange="onSortChanged()" style="background:#1a1a1a;color:#ccc;border:0.5px solid rgba(255,255,255,0.15);border-radius:6px;padding:5px 8px;font-size:0.85rem;">
+                    <option value="newest">Newest</option>
+                    <option value="oldest">Oldest</option>
+                    <option value="upvoted">Most Upvoted</option>
+                    <option value="commented">Most Commented</option>
+                </select>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <label for="forum-tag" style="font-size:0.8rem;color:#888;">Tag:</label>
+                <select id="forum-tag" onchange="onTagChanged()" style="background:#1a1a1a;color:#ccc;border:0.5px solid rgba(255,255,255,0.15);border-radius:6px;padding:5px 8px;font-size:0.85rem;">
+                    <option value="">All tags</option>
+                    <option value="crypto">🪙 Crypto</option>
+                    <option value="diy-homesteading">🔨 DIY / Homesteading</option>
+                    <option value="food-cooking">🍳 Food & Cooking</option>
+                    <option value="markets">📈 Markets</option>
+                    <option value="memes">😂 Memes</option>
+                    <option value="off-topic">💬 Off-Topic</option>
+                    <option value="politics">🏛️ Politics</option>
+                    <option value="pop-culture">🎬 Pop Culture</option>
+                    <option value="shitpost">🤡 Shitpost</option>
+                    <option value="tech">💻 Tech</option>
+                </select>
+            </div>
+        </div>
         
         <div class="post-list-container" aria-live="polite">
             <div class="post-list-header" role="row">
@@ -180,6 +209,22 @@
                     <label for="modal-post-category" style="font-size:0.8rem;color:#888;display:block;margin-bottom:6px;">Post to section</label>
                     <select id="modal-post-category" style="background:#1a1a1a;color:#ccc;border:0.5px solid rgba(255,255,255,0.15);border-radius:6px;padding:6px 10px;font-size:0.85rem;width:100%;">
                         <option value="general">📢 General</option>
+                    </select>
+                </div>
+                <div style="margin-bottom:14px;">
+                    <label for="modal-post-tag" style="font-size:0.8rem;color:#888;display:block;margin-bottom:6px;">Tag (optional)</label>
+                    <select id="modal-post-tag" style="background:#1a1a1a;color:#ccc;border:0.5px solid rgba(255,255,255,0.15);border-radius:6px;padding:6px 10px;font-size:0.85rem;width:100%;">
+                        <option value="">— No tag —</option>
+                        <option value="crypto">🪙 Crypto</option>
+                        <option value="diy-homesteading">🔨 DIY / Homesteading</option>
+                        <option value="food-cooking">🍳 Food & Cooking</option>
+                        <option value="markets">📈 Markets</option>
+                        <option value="memes">😂 Memes</option>
+                        <option value="off-topic">💬 Off-Topic</option>
+                        <option value="politics">🏛️ Politics</option>
+                        <option value="pop-culture">🎬 Pop Culture</option>
+                        <option value="shitpost">🤡 Shitpost</option>
+                        <option value="tech">💻 Tech</option>
                     </select>
                 </div>
                 <div class="create-post-field">
