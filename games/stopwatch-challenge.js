@@ -211,6 +211,8 @@ const StopwatchChallenge = {
     // ==========================================================================
 
     handleAction() {
+        // Don't act if the gate hasn't passed (wallet/profile/balance not cleared)
+        if (!this.dom.challengeMain.classList.contains('visible')) return;
         if (this.dom.actionBtn.disabled) return;
 
         if (!this.isRunning) {
