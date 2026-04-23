@@ -7,13 +7,15 @@ const PROGRESSION_CONFIG = {
 
     // XP awarded per game action
     xp: {
-        gameSession:  10,   // any valid score submission
-        personalBest: 25,   // bonus on top of gameSession when beating previous best
+        gameSession:  10,
+        personalBest: 25,
         dailyBonus:   15,
+        dailySessionXpCap: 50,   // Max XP/day from base game sessions (farming limit).
+                                 // Personal best and daily first-play bonuses still award beyond this cap.
 
         // Thursday Trivia XP (must match values in Supabase trivia functions)
-        triviaParticipation: 10,   // flat XP for submitting an attempt
-        triviaPerCorrect:     3    // bonus XP per correct answer, awarded at reveal
+        triviaParticipation: 30,
+        triviaPerCorrect:     5
     },
 
     // XP thresholds per level bracket — matches community.js LEVEL_THRESHOLDS
