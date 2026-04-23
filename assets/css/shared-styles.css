@@ -858,9 +858,9 @@ button,
     cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" fill="none" stroke="%23ff3b3b" stroke-width="2" opacity="0.8"/><circle cx="16" cy="16" r="5" fill="%23ff3b3b"/></svg>') 16 16, pointer;
 }
 
-a:focus,
-button:focus,
-[role="button"]:focus {
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible {
     outline: 2px solid var(--main-red);
     outline-offset: 2px;
     box-shadow: 0 0 10px var(--main-red);
