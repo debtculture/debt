@@ -257,10 +257,10 @@ async function submitScore(gameName, score, playerName = null) {
         // Fetch profile including XP fields
         const { data: profile } = await supabaseClient
             .from('profiles')
-            .select('id, username, lifetime_xp, last_game_xp_date, daily_game_xp, daily_game_xp_date')
+            .select('id, username, lifetime_xp, last_game_xp_date, daily_game_xp, daily_game_xp_date, pb_bonus_awarded_today')
             .eq('wallet_address', userWallet)
             .single();
-
+       
         if (!profile) {
             alert('Please create a profile to submit scores.');
             return false;
@@ -326,13 +326,19 @@ async function submitScore(gameName, score, playerName = null) {
             ? (profile.daily_game_xp || 0)
             : 0;
 
-        const cap = PROGRESSION_CONFIG.xp.dailySessionXpCap || 50;
+        const cap = PROGRESSION_CONFIG.xp.dailySessionXpCap || 25;
         const sessionXpUncapped = PROGRESSION_CONFIG.xp.gameSession;
         const sessionXpAllowed = Math.max(0, Math.min(sessionXpUncapped, cap - dailySoFar));
         const hitCap = sessionXpAllowed < sessionXpUncapped;
 
-        // Personal best + daily first-play bonuses are NOT capped.
-        const pbBonus = isPersonalBest ? PROGRESSION_CONFIG.xp.personalBest : 0;
+        // Personal best bonus — capped to once per GAME per UTC day.
+        // Stored as { gameName: dateAwarded } so PBs on different games on the same day both pay.
+        const pbHistory = profile.pb_bonus_awarded_today || {};
+        const pbAlreadyAwardedToday = pbHistory[gameName] === today;
+        const eligibleForPb = isPersonalBest && !pbAlreadyAwardedToday;
+        const pbBonus = eligibleForPb ? PROGRESSION_CONFIG.xp.personalBest : 0;
+
+        // Daily first-play bonus — once per day across all games.
         const isDailyBonus = profile.last_game_xp_date !== today;
         const firstPlayBonus = isDailyBonus ? PROGRESSION_CONFIG.xp.dailyBonus : 0;
 
@@ -340,13 +346,18 @@ async function submitScore(gameName, score, playerName = null) {
         const newXpTotal = (profile.lifetime_xp || 0) + xpEarned;
 
         // Write everything back.
+        const updatedPbHistory = eligibleForPb
+            ? { ...pbHistory, [gameName]: today }
+            : pbHistory;
+
         const profileUpdate = {
-            lifetime_xp:          newXpTotal,
-            daily_game_xp:        dailySoFar + sessionXpAllowed,
-            daily_game_xp_date:   today
+            lifetime_xp:             newXpTotal,
+            daily_game_xp:           dailySoFar + sessionXpAllowed,
+            daily_game_xp_date:      today,
+            pb_bonus_awarded_today:  updatedPbHistory
         };
         if (isDailyBonus) profileUpdate.last_game_xp_date = today;
-
+       
         await supabaseClient
             .from('profiles')
             .update(profileUpdate)
@@ -374,6 +385,7 @@ async function submitScore(gameName, score, playerName = null) {
             success:      true,
             xpEarned,
             isPersonalBest,
+            pbAlreadyAwardedToday,
             isDailyBonus,
             dailyBonusXp: isDailyBonus ? PROGRESSION_CONFIG.xp.dailyBonus : 0,
             hitCap,
@@ -399,8 +411,11 @@ window.submitScore = submitScore;
 // =================================================================================
 
 function showXPFeedback(container, result) {
+    // Differentiate: "Personal Best!" vs "Personal Best (no bonus — already earned today)"
     const pbRow = result.isPersonalBest
-        ? `<div style="color:#ffcc00;font-size:0.8rem;margin-top:4px;">&#9733; Personal Best!</div>`
+        ? (result.pbAlreadyAwardedToday
+            ? `<div style="color:#aaa;font-size:0.8rem;margin-top:4px;">&#9733; Personal Best — bonus already earned today</div>`
+            : `<div style="color:#ffcc00;font-size:0.8rem;margin-top:4px;">&#9733; Personal Best! +15 XP bonus</div>`)
         : '';
 
     const dailyRow = result.isDailyBonus
