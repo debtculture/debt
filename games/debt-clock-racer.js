@@ -167,6 +167,20 @@ const HEADLINES = [
 const LANE_NAMES = ['FEDERAL', 'CONSUMER', 'STUDENT'];
 
 // =============================================================================
+// HAPTIC FEEDBACK — Mobile only, silently skipped on desktop/iOS
+// =============================================================================
+
+const Haptic = {
+    _supported: typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function',
+    tap(ms = 10)  { if (this._supported) navigator.vibrate(ms); },
+    hit()         { if (this._supported) navigator.vibrate([15, 30, 25]); },
+    perfect()     { if (this._supported) navigator.vibrate([5, 20, 15]); },
+    freeze()      { if (this._supported) navigator.vibrate([50, 30, 50, 30, 50]); },
+    levelUp()     { if (this._supported) navigator.vibrate([20, 40, 20, 40, 30]); },
+    gameOver()    { if (this._supported) navigator.vibrate([40, 50, 60]); }
+};
+
+// =============================================================================
 // AUDIO ENGINE
 // =============================================================================
 
@@ -622,6 +636,7 @@ const Game = {
         this.state.running = false;
         document.getElementById('pauseBtn').style.display = 'none';
         Audio.play('gameOver');
+        Haptic.gameOver();
         this.flashAlpha = CONFIG.flash.gameOver.alpha;
         this.flashColor = CONFIG.flash.gameOver.color;
 
@@ -950,6 +965,7 @@ const Game = {
             s.streak = 0;
             s.multiplier = 1;
             Audio.play('trap');
+            Haptic.hit();
             this._triggerShake(5, 0.2);
             this.flashAlpha = CONFIG.flash.trap.alpha;
             this.flashColor = CONFIG.flash.trap.color;
@@ -975,6 +991,7 @@ const Game = {
             s.streak = 0;
             s.multiplier = 1;
             Audio.play('freeze');
+            Haptic.freeze();
             this.flashAlpha = CONFIG.flash.freeze.alpha;
             this.flashColor = CONFIG.flash.freeze.color;
             this.floatingTexts.push({
@@ -1004,6 +1021,7 @@ const Game = {
             s.debtPushback += interceptAmt;
 
             Audio.play('perfect', s.streak);
+            Haptic.perfect();
             this.flashAlpha = CONFIG.flash.perfect.alpha;
             this.flashColor = CONFIG.flash.perfect.color;
 
@@ -1129,6 +1147,7 @@ const Game = {
             s.levelUpDisplay = 2.0;
             s.levelUpTimer = 1.2; // Brief spawn pause
             Audio.play('levelUp');
+            Haptic.levelUp();
             this.particles.emit(CONFIG.canvas.width / 2, CONFIG.canvas.height / 2, CONFIG.fx.levelUpParticles, {
                 color: '#ff3333', speed: 180, life: 0.9, size: 4
             });
