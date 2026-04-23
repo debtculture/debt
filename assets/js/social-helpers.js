@@ -80,41 +80,33 @@ async function handleVote(postId, voteType) {
  */
 async function submitComment(postId, parentCommentId = null) {
     if (!requireAuth('comment')) return;
-
     const inputId = parentCommentId
         ? `comment-input-reply-${parentCommentId}`
         : `comment-input-${postId}`;
     const input = document.getElementById(inputId);
-
     if (!input || !input.value.trim()) {
         alert('Comment cannot be empty.');
         return;
     }
-
-    const balance = await window.fetchTokenBalance();
-    const commentMin = typeof FORUM_SECTIONS !== 'undefined'
-        ? (FORUM_SECTIONS.find(s => s.id === 'general')?.readMin || 0)
-        : 0;
-    if (balance < commentMin) {
-        alert('Please connect a wallet with $DEBT to comment.');
+    const content = input.value.trim();
+    const wallet = localStorage.getItem('walletAddress');
+    if (!wallet) {
+        alert('Please connect your wallet to comment.');
         return;
     }
-
-    const content = input.value.trim();
-
     try {
-        await supabaseClient.from('comments').insert({
-            content: content,
-            author_id: loggedInUserProfile.id,
-            post_id: postId,
-            parent_comment_id: parentCommentId
+        const { error } = await supabaseClient.rpc('create_comment', {
+            p_wallet_address:    wallet,
+            p_post_id:           postId,
+            p_content:           content,
+            p_parent_comment_id: parentCommentId
         });
-
+        if (error) throw error;
         input.value = '';
         refreshPageData();
     } catch (error) {
         console.error('Error submitting comment:', error);
-        alert('Failed to submit your comment. Please try again.');
+        alert('Failed to submit your comment: ' + (error.message || 'Please try again.'));
     }
 }
 
@@ -125,28 +117,22 @@ async function submitComment(postId, parentCommentId = null) {
 async function updateComment(commentId) {
     const input = document.getElementById(`comment-edit-input-${commentId}`);
     if (!input) return;
-
     const newContent = input.value.trim();
     if (!newContent) {
         alert('Comment cannot be empty.');
         return;
     }
-
     try {
-        const { error } = await supabaseClient
-            .from('comments')
-            .update({
-                content: newContent,
-                updated_at: new Date().toISOString()
-            })
-            .eq('id', commentId);
-
+        const { error } = await supabaseClient.rpc('update_comment', {
+            p_wallet_address: localStorage.getItem('walletAddress'),
+            p_comment_id:     commentId,
+            p_content:        newContent
+        });
         if (error) throw error;
-
         refreshPageData();
     } catch (error) {
         console.error('Error updating comment:', error);
-        alert(`Failed to update comment: ${error.message}`);
+        alert(`Failed to update comment: ${error.message || 'Please try again.'}`);
     }
 }
 
@@ -156,20 +142,17 @@ async function updateComment(commentId) {
  */
 async function deleteComment(commentId) {
     if (!confirm('Are you sure you want to delete this comment?')) return;
-
     try {
-        const { error } = await supabaseClient
-            .from('comments')
-            .delete()
-            .eq('id', commentId);
-
+        const { error } = await supabaseClient.rpc('delete_comment', {
+            p_wallet_address: localStorage.getItem('walletAddress'),
+            p_comment_id:     commentId
+        });
         if (error) throw error;
-
         alert('Comment deleted successfully.');
         refreshPageData();
     } catch (error) {
         console.error('Error deleting comment:', error);
-        alert(`Failed to delete comment: ${error.message}`);
+        alert(`Failed to delete comment: ${error.message || 'Please try again.'}`);
     }
 }
 
