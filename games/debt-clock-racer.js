@@ -521,6 +521,13 @@ const Game = {
         window.addEventListener('resize', () => this._resizeDisplay());
         this._resizeDisplay();
 
+        // Auto-pause when tab becomes hidden
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && this.state.running && !this.state.paused) {
+                this.togglePause();
+            }
+        });
+
         // Start render loop
         this._lastTime = 0;
         this._accumulator = 0;
