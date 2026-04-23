@@ -264,10 +264,13 @@ async function submitScore(gameName, score, playerName = null) {
             return false;
         }
 
-        // Token gating
-        const balance = await window.fetchTokenBalance();
-        if (balance < GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) {
-            alert(`You need Rebel rank or higher (${GATING_CONFIG.GAME_SCORE_SUBMIT_MIN.toLocaleString()} $DEBT) to submit scores. Current balance: ${balance.toLocaleString()}`);
+        // Token gating — server-verified tier (Task 4).
+        const tierData = await window.refreshAccessTier();
+        const minRank  = 'Initiate';  // matches GATING_CONFIG.GAME_SCORE_SUBMIT_MIN (100k)
+        if (!window.hasAccessTier(minRank)) {
+            const currentTier = tierData?.access_tier || 'Civilian';
+            const currentBal  = tierData?.access_tier_balance || 0;
+            alert(`You need ${minRank} rank or higher (${GATING_CONFIG.GAME_SCORE_SUBMIT_MIN.toLocaleString()} $DEBT) to submit scores.\nYour tier: ${currentTier} (${Math.floor(currentBal).toLocaleString()} $DEBT).`);
             return false;
         }
 
