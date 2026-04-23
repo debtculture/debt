@@ -149,15 +149,64 @@ async function handleFileSelected(evt) {
     document.getElementById('csv-filename').textContent = file.name;
     document.getElementById('admin-result').style.display = 'none';
 
-    const text = await file.text();
-    const parsed = parseCSV(text);
+    try {
+        let text = await file.text();
 
-    if (parsed.error) {
-        showPreview([], [{ row: 0, reason: parsed.error, raw: '' }]);
-        return;
+        // Strip UTF-8 BOM if present (Google Sheets / Excel love to add these).
+        if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+
+        // Normalize smart quotes to straight quotes. Sonnet and Sheets can
+        // produce " and " which break the CSV quoting rules.
+        text = text
+            .replace(/\u201C/g, '"')   // left double quote
+            .replace(/\u201D/g, '"')   // right double quote
+            .replace(/\u2018/g, "'")   // left single quote
+            .replace(/\u2019/g, "'");  // right single quote
+
+        // Surface empty file case cleanly.
+        if (!text.trim()) {
+            showParseError('The file appears to be empty.');
+            return;
+        }
+
+        const parsed = parseCSV(text);
+
+        if (parsed.error) {
+            showParseError(parsed.error);
+            return;
+        }
+
+        if (!parsed.rows || parsed.rows.length === 0) {
+            showParseError('The file was parsed but no data rows were found. Is the header row the only row?');
+            return;
+        }
+
+        validateAndShow(parsed.rows);
+
+    } catch (err) {
+        console.error('File read/parse error:', err);
+        showParseError('Could not read the file: ' + (err.message || String(err)));
     }
+}
 
-    validateAndShow(parsed.rows);
+function showParseError(message) {
+    const preview = document.getElementById('admin-preview');
+    const actions = document.getElementById('admin-actions');
+    preview.style.display = '';
+    actions.style.display = 'none';
+    preview.innerHTML = `
+        <div class="admin-preview-summary">
+            <strong class="err">Could not parse CSV</strong>
+        </div>
+        <div class="admin-preview-list">
+            <div class="admin-preview-row invalid">
+                <span class="row-error">${escapeHTML(message)}</span>
+            </div>
+            <div class="admin-preview-row" style="border-left-color:#444;color:#888;">
+                Tip: open your CSV in a plain-text editor and paste the first 3 rows back to Claude for diagnosis.
+            </div>
+        </div>
+    `;
 }
 
 
@@ -431,8 +480,7 @@ function parseCSV(text) {
 
 
 function escapeHTML(s) {
-    if (window.escapeHTML) return window.escapeHTML(s);
-    if (!s) return '';
+    if (s == null) return '';
     return String(s).replace(/[&<>"']/g, c => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
     }[c]));
