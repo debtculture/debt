@@ -257,7 +257,7 @@ async function submitScore(gameName, score, playerName = null) {
         // Fetch profile including XP fields
         const { data: profile } = await supabaseClient
             .from('profiles')
-            .select('id, username, lifetime_xp, last_game_xp_date')
+            .select('id, username, lifetime_xp, last_game_xp_date, daily_game_xp, daily_game_xp_date')
             .eq('wallet_address', userWallet)
             .single();
 
@@ -318,19 +318,33 @@ async function submitScore(gameName, score, playerName = null) {
             };
         }
 
-        // Calculate XP earned
-        let xpEarned = PROGRESSION_CONFIG.xp.gameSession +
-            (isPersonalBest ? PROGRESSION_CONFIG.xp.personalBest : 0);
-
-        // Daily first-game bonus — only once per calendar day
+        // Calculate XP earned — base session XP is capped per UTC day.
         const today = new Date().toISOString().split('T')[0];
-        const isDailyBonus = profile.last_game_xp_date !== today;
-        if (isDailyBonus) xpEarned += PROGRESSION_CONFIG.xp.dailyBonus;
 
+        // Reset daily session counter on new UTC day.
+        const dailySoFar = (profile.daily_game_xp_date === today)
+            ? (profile.daily_game_xp || 0)
+            : 0;
+
+        const cap = PROGRESSION_CONFIG.xp.dailySessionXpCap || 50;
+        const sessionXpUncapped = PROGRESSION_CONFIG.xp.gameSession;
+        const sessionXpAllowed = Math.max(0, Math.min(sessionXpUncapped, cap - dailySoFar));
+        const hitCap = sessionXpAllowed < sessionXpUncapped;
+
+        // Personal best + daily first-play bonuses are NOT capped.
+        const pbBonus = isPersonalBest ? PROGRESSION_CONFIG.xp.personalBest : 0;
+        const isDailyBonus = profile.last_game_xp_date !== today;
+        const firstPlayBonus = isDailyBonus ? PROGRESSION_CONFIG.xp.dailyBonus : 0;
+
+        const xpEarned = sessionXpAllowed + pbBonus + firstPlayBonus;
         const newXpTotal = (profile.lifetime_xp || 0) + xpEarned;
 
-        // Write XP and daily bonus date back to profile
-        const profileUpdate = { lifetime_xp: newXpTotal };
+        // Write everything back.
+        const profileUpdate = {
+            lifetime_xp:          newXpTotal,
+            daily_game_xp:        dailySoFar + sessionXpAllowed,
+            daily_game_xp_date:   today
+        };
         if (isDailyBonus) profileUpdate.last_game_xp_date = today;
 
         await supabaseClient
@@ -362,6 +376,8 @@ async function submitScore(gameName, score, playerName = null) {
             isPersonalBest,
             isDailyBonus,
             dailyBonusXp: isDailyBonus ? PROGRESSION_CONFIG.xp.dailyBonus : 0,
+            hitCap,
+            sessionXpAllowed,
             level:        newLevel,
             levelTitle,
             xpTotal:      newXpTotal,
@@ -391,11 +407,16 @@ function showXPFeedback(container, result) {
         ? `<div style="color:#55ff99;font-size:0.75rem;margin-top:3px;">Includes +${result.dailyBonusXp} first game of the day bonus</div>`
         : '';
 
+    const capRow = result.hitCap
+        ? `<div style="color:#ffcc00;font-size:0.75rem;margin-top:3px;">Daily session XP cap reached (score still submitted)</div>`
+        : '';
+
     container.innerHTML = `
         <div style="text-align:center;padding:14px 0;">
             <div style="font-size:1.8rem;font-weight:700;color:#ff5555;letter-spacing:0.02em;">+${result.xpEarned} XP</div>
             ${pbRow}
             ${dailyRow}
+            ${capRow}
             <div style="margin-top:12px;font-size:0.85rem;color:#aaa;">
                 Lv.<span style="color:#ff5555;font-weight:600;">${result.level}</span>
                 <span style="color:#ccc;margin-left:4px;">${result.levelTitle}</span>
