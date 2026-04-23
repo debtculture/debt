@@ -24,8 +24,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.querySelectorAll('.forum-gate').forEach(el => el.remove());
 
         // Un-hide anything the gate hid
-        document.querySelectorAll('.forum-sections, .post-list-container, #forum-actions')
-            .forEach(el => { el.style.display = ''; });
+        document.querySelectorAll('.forum-sections, .post-list-container, #forum-actions, #forum-filters')
+        .forEach(el => { el.style.display = ''; });
 
         await hydrateForumsPage();
     });
@@ -95,7 +95,7 @@ function showForumGate(reason) {
         : { icon: '📝', title: 'Create a profile first', desc: 'You need a $DEBT profile to access the forums. It only takes a second.', btnText: 'Create Profile', btnAction: `window.location.href='profile.html?user=' + localStorage.getItem('walletAddress')` };
 
     // Hide ALL forum content, not just the first match.
-    document.querySelectorAll('.forum-sections, .post-list-container, #forum-actions')
+    document.querySelectorAll('.forum-sections, .post-list-container, #forum-actions, #forum-filters')
         .forEach(el => { el.style.display = 'none'; });
 
     // Remove any gate already on the page (prevents stacking when state flips
