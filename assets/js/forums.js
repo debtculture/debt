@@ -420,45 +420,27 @@ async function submitModalPost() {
     const title = document.getElementById('modal-post-title').value.trim();
     const content = document.getElementById('modal-post-content').value.trim();
     const submitBtn = document.querySelector('.modal-submit-btn');
-
     if (!title) { alert('Please enter a post title'); return; }
     if (!content) { alert('Please enter post content'); return; }
-
     const userWallet = localStorage.getItem('walletAddress');
     if (!userWallet) { alert('Wallet not connected'); return; }
-
     submitBtn.textContent = 'Posting...';
     submitBtn.disabled = true;
-
     try {
-        const { data: profile, error: profileError } = await supabaseClient
-            .from('profiles')
-            .select('id')
-            .eq('wallet_address', userWallet)
-            .single();
-
-        if (profileError || !profile) throw new Error('Profile not found. Please create your profile first.');
-
         const categorySelect = document.getElementById('modal-post-category');
         const selectedCategory = categorySelect ? categorySelect.value : currentSection;
-
-        const { error } = await supabaseClient
-            .from('posts')
-            .insert({
-                title: title,
-                content: content,
-                author_id: profile.id,
-                category: selectedCategory
-            });
-
+        const { error } = await supabaseClient.rpc('create_post', {
+            p_wallet_address: userWallet,
+            p_title:   title,
+            p_content: content,
+            p_category: selectedCategory
+        });
         if (error) throw error;
-
         closeCreatePostModal();
         await loadForumPosts(currentSection);
-
     } catch (error) {
         console.error('Error creating post:', error);
-        alert(`Failed to create post: ${error.message}`);
+        alert(`Failed to create post: ${error.message || 'Please try again.'}`);
     } finally {
         submitBtn.textContent = 'Post';
         submitBtn.disabled = false;
