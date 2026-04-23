@@ -189,7 +189,10 @@
                 </div>
 
                 <!-- Game Card 3: Thursday Trivia -->
-                <div class="game-card available">
+                <div class="game-card available" id="trivia-game-card" style="position:relative;">
+                    <!-- LIVE/REVEAL badge — populated by updateTriviaCardState() -->
+                    <div id="trivia-state-badge" style="display:none;position:absolute;top:14px;right:14px;padding:5px 10px;border-radius:4px;font-size:0.7rem;font-weight:900;letter-spacing:0.08em;"></div>
+
                     <div class="game-icon">🧠</div>
                     <h3 class="game-title">Thursday Trivia</h3>
                     <p class="game-description">
@@ -197,8 +200,8 @@
                     </p>
                     <div class="game-stats">
                         <div class="stat">
-                            <span class="stat-label">Status:</span>
-                            <span class="stat-value" id="trivia-status">Weekly</span>
+                            <span class="stat-label" id="trivia-stat-label">Status:</span>
+                            <span class="stat-value" id="trivia-status">Loading...</span>
                         </div>
                         <div class="stat">
                             <span class="stat-label">Difficulty:</span>
