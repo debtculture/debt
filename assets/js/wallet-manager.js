@@ -28,6 +28,8 @@ let currentProfile = null;
 let walletProvider = null;
 let cachedTokenBalance = null;
 let balanceLastFetched = null;
+let cachedAccessTier = null;      // { access_tier, access_tier_balance, access_tier_updated_at }
+let accessTierFetchedAt = null;
 
 // =================================================================================
 // --- INITIALIZATION ---
@@ -393,6 +395,9 @@ async function connectWallet(walletType) {
             await updateAutomatedBadges(publicKey, balance, currentProfile);
         }
 
+        // Server-verified access tier (Task 4). Writes access_tier to profile.
+        await verifyAccessTier(publicKey);
+
         // Update UI
         updateWalletUI();
         closeWalletModal();
@@ -498,13 +503,22 @@ async function restoreWalletSession() {
 
                             await updateAutomatedBadges(currentWalletAddress, balance, currentProfile);
                         }
-                        
+
+                        // Server-verified access tier (Task 4).
+                        await verifyAccessTier(currentWalletAddress);
+
                         // Update UI to show connected state
                         updateWalletUI();
                         
                         // Listen for account changes
                         provider.on('accountChanged', handleAccountChange);
                         provider.on('disconnect', () => disconnectWallet());
+
+                        // Notify other pages that a wallet is connected
+                        // (previously added in Task 2, keeping here).
+                        window.dispatchEvent(new CustomEvent('walletConnected', {
+                            detail: { wallet: currentWalletAddress }
+                        }));
 
                         // Notify the rest of the app that a wallet is connected
                         window.dispatchEvent(new CustomEvent('walletConnected', {
@@ -561,7 +575,15 @@ async function handleAccountChange(newPublicKey) {
         const newKey = newPublicKey.toString();
         currentWalletAddress = newKey;
         localStorage.setItem('walletAddress', newKey);
+
+        // Clear stale balance/tier cache from previous account.
+        cachedTokenBalance = null;
+        balanceLastFetched = null;
+        cachedAccessTier   = null;
+        accessTierFetchedAt = null;
+
         await checkAndLoadProfile(newKey);
+        await verifyAccessTier(newKey);
         updateWalletUI();
         window.dispatchEvent(new CustomEvent('walletConnected', {
             detail: { wallet: newKey }
@@ -900,3 +922,90 @@ async function refreshTokenBalance() {
 window.fetchTokenBalance = fetchTokenBalance;
 window.getCachedTokenBalance = getCachedTokenBalance;
 window.refreshTokenBalance = refreshTokenBalance;
+
+// =================================================================================
+// --- ACCESS TIER (Task 4 — server-verified gating) ---
+// =================================================================================
+
+/**
+ * Calls the Vercel verify-access endpoint, which checks Helius server-side
+ * and writes access_tier to the profile. Returns the verified tier object.
+ * Cached for 2 minutes per-wallet to avoid hammering the endpoint.
+ */
+async function verifyAccessTier(walletAddress) {
+    const target = walletAddress || currentWalletAddress;
+    if (!target) {
+        cachedAccessTier = null;
+        return null;
+    }
+
+    // Return cached result if fresh (< 2 minutes).
+    const now = Date.now();
+    if (cachedAccessTier
+        && cachedAccessTier.wallet === target
+        && accessTierFetchedAt
+        && (now - accessTierFetchedAt) < 120000) {
+        return cachedAccessTier;
+    }
+
+    try {
+        const resp = await fetch('/api/verify-access', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ wallet: target })
+        });
+
+        if (!resp.ok) {
+            const errText = await resp.text();
+            console.error(`verify-access failed: ${resp.status} — ${errText}`);
+            return null;
+        }
+
+        const data = await resp.json();
+        cachedAccessTier    = { wallet: target, ...data };
+        accessTierFetchedAt = now;
+        return cachedAccessTier;
+
+    } catch (err) {
+        console.error('verifyAccessTier threw:', err);
+        return null;
+    }
+}
+
+/**
+ * Forces a fresh access-tier check (bypasses 2-min cache).
+ * Use this right before performing a gated action.
+ */
+async function refreshAccessTier() {
+    cachedAccessTier = null;
+    accessTierFetchedAt = null;
+    return await verifyAccessTier(currentWalletAddress);
+}
+
+/**
+ * Returns the cached tier without making a network call.
+ * Returns null if we haven't verified this session yet.
+ */
+function getCachedAccessTier() {
+    return cachedAccessTier;
+}
+
+/**
+ * Convenience: returns true if the wallet's verified tier meets or exceeds
+ * the provided minimum rank name (e.g. 'Initiate', 'Rebel', 'Operative').
+ * Returns false if we haven't verified yet — callers should await
+ * verifyAccessTier() first if they need a fresh answer.
+ */
+function hasAccessTier(minRankName) {
+    if (!cachedAccessTier || !cachedAccessTier.access_tier) return false;
+    const order = ['Civilian','Initiate','Rebel','Insurgent','Operative','Ghost','Architect','Sovereign','Defiant'];
+    const have = order.indexOf(cachedAccessTier.access_tier);
+    const need = order.indexOf(minRankName);
+    if (have < 0 || need < 0) return false;
+    return have >= need;
+}
+
+window.verifyAccessTier    = verifyAccessTier;
+window.refreshAccessTier   = refreshAccessTier;
+window.getCachedAccessTier = getCachedAccessTier;
+window.hasAccessTier       = hasAccessTier;
