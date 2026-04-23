@@ -40,6 +40,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     await fetchAllUsers();
     loadPostData();
 
+    // If the wallet disconnects while on a post, kick to the same gate
+    // forums.html shows. Post content can't be read without a connected wallet.
+    window.addEventListener('walletDisconnected', () => {
+        showPostWalletGate();
+    });
+
+    // If a wallet connects (including switching accounts) while on a post,
+    // reload the post data so gated content re-evaluates correctly.
+    window.addEventListener('walletConnected', () => {
+        loadPostData();
+    });
+
     // Close emoji panels when clicking outside
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.emoji-toggle-btn') && !e.target.closest('.emoji-picker-panel')) {
@@ -47,6 +59,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 });
+
+function showPostWalletGate() {
+    const postContainer = document.getElementById('post-container');
+    if (!postContainer) return;
+    postContainer.setAttribute('aria-busy', 'false');
+    postContainer.innerHTML = `
+        <div style="text-align:center;padding:60px 20px;">
+            <div style="font-size:2.5rem;margin-bottom:16px;">🔒</div>
+            <h2 style="color:#ff5555;margin-bottom:10px;">Connect your wallet</h2>
+            <p style="color:#888;margin-bottom:24px;max-width:400px;margin-left:auto;margin-right:auto;">
+                You need a connected wallet to view posts. Connect to continue.
+            </p>
+            <button class="cta-button" onclick="document.getElementById('wallet-connect-btn')?.click()">
+                Connect Wallet
+            </button>
+            <a href="forums.html" class="cta-button" style="background:transparent;border:0.5px solid rgba(255,255,255,0.15);margin-left:10px;">
+                Back to Forums
+            </a>
+        </div>
+    `;
+}
 
 // =================================================================================
 // --- DATA LOADING ---
