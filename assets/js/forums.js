@@ -33,9 +33,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     // When wallet disconnects mid-session, re-render the gate rather than
     // leaving forum content visible to someone who's no longer authed.
     window.addEventListener('walletDisconnected', async () => {
-        await ;
+        await hydrateForumsPage();
     });
-
     await hydrateForumsPage();
 
     // Close emoji panel when clicking outside
