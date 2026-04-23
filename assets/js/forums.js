@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // When wallet disconnects mid-session, re-render the gate rather than
     // leaving forum content visible to someone who's no longer authed.
     window.addEventListener('walletDisconnected', async () => {
-        await hydrateForumsPage();
+        await ;
     });
 
     await hydrateForumsPage();
@@ -78,6 +78,7 @@ async function hydrateForumsPage() {
         currentUserBalance = tierData?.access_tier_balance || 0;
     }
 
+    initFilterControls();
     renderSectionTabs();
     initializeCreatePostButton();
     loadForumPosts(currentSection);
@@ -292,19 +293,51 @@ async function loadForumPosts(section = 'general') {
     const postList = document.getElementById('post-list');
     postList.innerHTML = '<p class="loading-message">Loading posts...</p>';
 
+    const sort = localStorage.getItem('forum-sort') || 'newest';
+    const tag  = localStorage.getItem('forum-tag') || '';
+
     try {
-        const { data: posts, error } = await supabaseClient
+        let query = supabaseClient
             .from('posts')
             .select(`
                 *,
                 author:profiles(username, wallet_address, lifetime_xp),
-                comments(count)
+                comments(count),
+                post_votes(vote_type)
             `)
-            .eq('category', section)
-            .order('created_at', { ascending: false });
+            .eq('category', section);
 
+        if (tag) query = query.eq('tag', tag);
+
+        // Newest/Oldest can be sorted server-side. Upvoted/Commented need
+        // client-side sorting because they derive from joined tables.
+        if (sort === 'newest') {
+            query = query.order('created_at', { ascending: false });
+        } else if (sort === 'oldest') {
+            query = query.order('created_at', { ascending: true });
+        } else {
+            // Default server order for join-based sorts; we'll re-sort in JS.
+            query = query.order('created_at', { ascending: false });
+        }
+
+        const { data: posts, error } = await query;
         if (error) throw error;
-        renderPosts(posts);
+
+        let finalPosts = posts || [];
+
+        if (sort === 'upvoted') {
+            finalPosts = finalPosts.map(p => ({
+                ...p,
+                _voteTotal: (p.post_votes || []).reduce((acc, v) => acc + v.vote_type, 0)
+            })).sort((a, b) => b._voteTotal - a._voteTotal);
+        } else if (sort === 'commented') {
+            finalPosts = finalPosts.map(p => ({
+                ...p,
+                _commentCount: (p.comments?.[0]?.count) || 0
+            })).sort((a, b) => b._commentCount - a._commentCount);
+        }
+
+        renderPosts(finalPosts);
 
     } catch (error) {
         console.error('Error fetching forum posts:', error);
@@ -336,12 +369,14 @@ function renderPosts(posts) {
         const authorXp = post.author?.lifetime_xp || 0;
         const authorLevel = typeof xpToLevel === 'function' ? xpToLevel(authorXp) : null;
         const authorBadge = authorLevel ? `<span class="lb-level-badge">Lv.${authorLevel}</span>` : '';
+        const tagBadge = renderTagBadge(post.tag);
         return `
             <div class="post-row" role="listitem">
                 <div class="post-title">
                     <a href="post.html?id=${post.id}" aria-label="View post: ${escapeHTML(post.title)}">
                         ${escapeHTML(post.title)}
                     </a>
+                    ${tagBadge}
                 </div>
                 <div class="post-author">
                     <a href="profile.html?user=${authorWallet}" aria-label="View ${escapeHTML(authorUsername)}'s profile">
@@ -429,11 +464,15 @@ async function submitModalPost() {
     try {
         const categorySelect = document.getElementById('modal-post-category');
         const selectedCategory = categorySelect ? categorySelect.value : currentSection;
+        const tagSelect = document.getElementById('modal-post-tag');
+        const selectedTag = tagSelect && tagSelect.value ? tagSelect.value : null;
+
         const { error } = await supabaseClient.rpc('create_post', {
             p_wallet_address: userWallet,
             p_title:   title,
             p_content: content,
-            p_category: selectedCategory
+            p_category: selectedCategory,
+            p_tag:     selectedTag
         });
         if (error) throw error;
         closeCreatePostModal();
@@ -467,4 +506,53 @@ function insertEmoji(inputId, emoji) {
     input.value = input.value.substring(0, start) + emoji + input.value.substring(end);
     input.focus();
     input.selectionStart = input.selectionEnd = start + emoji.length;
+}
+
+// =================================================================================
+// --- FILTER CONTROLS (sort + tag) ---
+// =================================================================================
+
+function initFilterControls() {
+    const sortEl = document.getElementById('forum-sort');
+    const tagEl  = document.getElementById('forum-tag');
+    if (sortEl) sortEl.value = localStorage.getItem('forum-sort') || 'newest';
+    if (tagEl)  tagEl.value  = localStorage.getItem('forum-tag')  || '';
+}
+
+function onSortChanged() {
+    const sortEl = document.getElementById('forum-sort');
+    if (!sortEl) return;
+    localStorage.setItem('forum-sort', sortEl.value);
+    loadForumPosts(currentSection);
+}
+
+function onTagChanged() {
+    const tagEl = document.getElementById('forum-tag');
+    if (!tagEl) return;
+    localStorage.setItem('forum-tag', tagEl.value);
+    loadForumPosts(currentSection);
+}
+
+// =================================================================================
+// --- TAG BADGE RENDERING ---
+// =================================================================================
+
+const TAG_META = {
+    'crypto':           { icon: '🪙', label: 'Crypto' },
+    'diy-homesteading': { icon: '🔨', label: 'DIY / Homesteading' },
+    'food-cooking':     { icon: '🍳', label: 'Food & Cooking' },
+    'markets':          { icon: '📈', label: 'Markets' },
+    'memes':            { icon: '😂', label: 'Memes' },
+    'off-topic':        { icon: '💬', label: 'Off-Topic' },
+    'politics':         { icon: '🏛️', label: 'Politics' },
+    'pop-culture':      { icon: '🎬', label: 'Pop Culture' },
+    'shitpost':         { icon: '🤡', label: 'Shitpost' },
+    'tech':             { icon: '💻', label: 'Tech' }
+};
+
+function renderTagBadge(tag) {
+    if (!tag) return '';
+    const meta = TAG_META[tag];
+    if (!meta) return '';
+    return `<span class="post-tag-badge" style="display:inline-block;margin-left:8px;padding:2px 8px;background:rgba(255,85,85,0.1);border:0.5px solid rgba(255,85,85,0.3);border-radius:4px;font-size:0.7rem;color:#ff9999;font-weight:600;vertical-align:middle;">${meta.icon} ${meta.label}</span>`;
 }
