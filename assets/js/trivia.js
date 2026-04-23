@@ -130,8 +130,8 @@ async function renderWindowOpen() {
         return;
     }
 
-    // Token gate — server-verified tier (Task 4).
-    const tierData = await window.refreshAccessTier();
+    // Token gate — server-verified tier (Task 4), 2-minute cache.
+    const tierData = await window.verifyAccessTier();
     const balance  = tierData?.access_tier_balance || 0;
     const minReq   = (typeof GATING_CONFIG !== 'undefined' && GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) || 100000;
 
