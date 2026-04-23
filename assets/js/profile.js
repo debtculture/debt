@@ -702,7 +702,6 @@ function renderSinglePost(post, isOwner) {
     return `
         <div class="post-item ${post.is_pinned ? 'pinned' : ''}" id="post-${post.id}">
             ${post.is_pinned ? '<span class="pin-badge">📌 Pinned</span>' : ''}
-            ${post.is_pinned ? '<span class="pin-badge">📌 Pinned</span>' : ''}
                ${post.category && post.category !== 'general' && typeof FORUM_SECTIONS !== 'undefined'
                    ? (() => {
                        const s = FORUM_SECTIONS.find(sec => sec.id === post.category);
