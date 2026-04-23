@@ -20,8 +20,8 @@ const PROGRESSION_CONFIG = {
     // Level is interpolated within each bracket, not stored directly
     levelThresholds: [
         { level: 1,   xp: 0      },
-        { level: 10,  xp: 500    },
-        { level: 20,  xp: 1500   },
+        { level: 10,  xp: 1000    },
+        { level: 20,  xp: 2000   },
         { level: 30,  xp: 3500   },
         { level: 40,  xp: 7000   },
         { level: 50,  xp: 12000  },
