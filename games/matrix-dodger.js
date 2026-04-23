@@ -133,6 +133,19 @@ const CONFIG = {
 };
 
 // =============================================================================
+// HAPTIC FEEDBACK — Mobile only, silently skipped on desktop/iOS
+// =============================================================================
+
+const Haptic = {
+    _supported: typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function',
+    tap(ms = 10)  { if (this._supported) navigator.vibrate(ms); },
+    hit()         { if (this._supported) navigator.vibrate([15, 30, 25]); },
+    nearMiss()    { if (this._supported) navigator.vibrate(8); },
+    levelUp()     { if (this._supported) navigator.vibrate([20, 40, 20, 40, 30]); },
+    gameOver()    { if (this._supported) navigator.vibrate([40, 50, 60]); }
+};
+
+// =============================================================================
 // AUDIO ENGINE — Procedural Web Audio API sound design
 // =============================================================================
 
@@ -671,6 +684,7 @@ const Game = {
         this.state.running = false;
         document.getElementById('pauseBtn').style.display = 'none';
         Audio.play('gameOver');
+        Haptic.gameOver();
 
         // Screen flash
         this._flashCanvas(CONFIG.flash.gameOver.color, CONFIG.flash.gameOver.alpha);
@@ -964,6 +978,7 @@ const Game = {
     // --- Level Up ---
     _onLevelUp() {
         Audio.play('levelUp');
+        Haptic.levelUp();
         this.state.levelUpDisplay = CONFIG.fx.levelUpDisplayDuration;
 
         // Slow-motion effect
@@ -1288,6 +1303,7 @@ const Game = {
         this.hud.livesFlash = CONFIG.fx.livesFlashDuration;
 
         Audio.play('hit');
+        Haptic.hit();
         this._triggerShake(CONFIG.shake.hitIntensity, CONFIG.shake.hitDuration);
         this._flashCanvas(CONFIG.flash.hit.color, CONFIG.flash.hit.alpha);
 
@@ -1310,6 +1326,7 @@ const Game = {
         this.state.nearMissFlash = CONFIG.fx.nearMissFlashDuration;
 
         Audio.play('nearMiss');
+        Haptic.nearMiss();
 
         // #1: Floating bonus text + screen flash
         this.floatingTexts.push({
