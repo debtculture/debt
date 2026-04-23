@@ -451,10 +451,16 @@ async function disconnectWallet() {
     walletProvider = null;
     cachedTokenBalance = null;
     balanceLastFetched = null;
+    cachedAccessTier = null;
+    accessTierFetchedAt = null;
     localStorage.removeItem('walletAddress');
     localStorage.removeItem('walletType');
-    
+
     updateWalletUI();
+
+    // Notify other pages that the wallet just disconnected so they can
+    // re-render gated content.
+    window.dispatchEvent(new CustomEvent('walletDisconnected'));
 
     // Hide check-in banner on disconnect
     const checkInSection = document.getElementById('checkin-section');
