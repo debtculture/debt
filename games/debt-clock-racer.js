@@ -1787,18 +1787,18 @@ async function setupScoreSubmissionUI(finalScore) {
                 const result = await window.submitScore('debt-clock-racer', finalScore);
 
                 if (result && result.success) {
-                    submitBtn.textContent = '✅ Score Submitted';
+                    btn.textContent = '✅ Score Submitted';
                     if (typeof window.showXPFeedback === 'function') {
                         window.showXPFeedback(container, result);
                     } else {
-                        statusEl.textContent = '✅ Score submitted!';
-                        statusEl.className = 'submit-status success';
+                        status.textContent = '✅ Score submitted!';
+                        status.className = 'submit-status success';
                     }
                 } else {
-                    statusEl.textContent = '❌ Failed to submit score';
-                    statusEl.className = 'submit-status error';
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = '📊 Try Again';
+                    status.textContent = '❌ Failed to submit score';
+                    status.className = 'submit-status error';
+                    btn.disabled = false;
+                    btn.textContent = '📊 Try Again';
                 }
             } catch (err) {
                 console.error('Submit error:', err);
