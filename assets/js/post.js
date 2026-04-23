@@ -491,30 +491,22 @@ async function saveEditPost(postId) {
     const title = document.getElementById(`edit-post-title-${postId}`).value.trim();
     const content = document.getElementById(`edit-post-content-${postId}`).value.trim();
     const saveBtn = document.querySelector('.modal-submit-btn');
-
     if (!title) { alert('Title cannot be empty'); return; }
     if (!content) { alert('Content cannot be empty'); return; }
-
     saveBtn.textContent = 'Saving...';
     saveBtn.disabled = true;
-
     try {
-        const { error } = await supabaseClient
-            .from('posts')
-            .update({
-                title: title,
-                content: content,
-                updated_at: new Date().toISOString()
-            })
-            .eq('id', postId);
-
+        const { error } = await supabaseClient.rpc('update_post', {
+            p_wallet_address: localStorage.getItem('walletAddress'),
+            p_post_id: postId,
+            p_title:   title,
+            p_content: content
+        });
         if (error) throw error;
-
         await loadPostData();
-
     } catch (error) {
         console.error('Error updating post:', error);
-        alert(`Failed to update post: ${error.message}`);
+        alert(`Failed to update post: ${error.message || 'Please try again.'}`);
         saveBtn.textContent = 'Save Changes';
         saveBtn.disabled = false;
     }
@@ -525,23 +517,18 @@ async function deletePost(postId) {
         alert('Please connect your wallet first');
         return;
     }
-
     if (!confirm('Are you sure you want to delete this post? This cannot be undone.')) {
         return;
     }
-
     try {
-        const { error } = await supabaseClient
-            .from('posts')
-            .delete()
-            .eq('id', postId);
-
+        const { error } = await supabaseClient.rpc('delete_post', {
+            p_wallet_address: localStorage.getItem('walletAddress'),
+            p_post_id: postId
+        });
         if (error) throw error;
-
         window.location.href = 'forums.html';
-
     } catch (error) {
         console.error('Error deleting post:', error);
-        alert(`Failed to delete post: ${error.message}`);
+        alert(`Failed to delete post: ${error.message || 'Please try again.'}`);
     }
 }
