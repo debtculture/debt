@@ -897,8 +897,7 @@ function hideWeeklyLeaderboard() {
 }
 
 function escapeHTML(s) {
-    if (window.escapeHTML) return window.escapeHTML(s);
-    if (!s) return '';
+    if (s == null) return '';
     return String(s).replace(/[&<>"']/g, c => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
     }[c]));
