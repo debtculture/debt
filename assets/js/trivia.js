@@ -213,7 +213,7 @@ function renderAlreadyPlayed() {
         <p class="trivia-window-note">
             Reveal opens <strong>${formatLocalTime(revealOpensAt)}</strong>
         </p>
-        <div class="trivia-xp-awarded">+10 XP earned for participating</div>
+        <div class="trivia-xp-awarded">+75 XP earned for participating</div>
     `;
     startCountdownTo(revealOpensAt);
 }
@@ -549,7 +549,24 @@ async function renderReveal() {
     revealPanel.style.display = 'block';
 
     const revealHeader = document.getElementById('trivia-reveal-header');
-    if (reveal.played) {
+
+    // Show connect-wallet prompt for disconnected visitors
+    if (!wallet) {
+        revealHeader.innerHTML = `
+            <div class="trivia-reveal-score-label">Reveal Period</div>
+            <div class="trivia-reveal-window-note" style="margin-top:12px;">
+                Connect your wallet to see your score, earn XP, and compete on the season leaderboard.
+            </div>
+            <button
+                onclick="if(typeof openWalletModal==='function') openWalletModal();"
+                style="margin-top:16px;padding:10px 20px;background:#ff3b3b;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer;">
+               Connect Wallet
+            </button>
+            <div class="trivia-reveal-window-note" style="margin-top:16px;">
+                Correct answers highlighted in green below.
+            </div>
+       `;
+    } else if (reveal.played) {
         const bonus = reveal.bonus_xp_awarded || 0;
         const total = reveal.total_trivia_xp || 10;
         revealHeader.innerHTML = `
