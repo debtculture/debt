@@ -317,7 +317,7 @@ function closeDropdownOnClickOutside(e) {
  * Navigates to user's profile page
  */
 function navigateToProfile() {
-    window.location.href = `profile.html?user=${currentWalletAddress}`;
+    window.location.href = `/profile.html?user=${currentWalletAddress}`;
 }
 
 /**
