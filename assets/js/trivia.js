@@ -213,7 +213,7 @@ function renderAlreadyPlayed() {
         <p class="trivia-window-note">
             Reveal opens <strong>${formatLocalTime(revealOpensAt)}</strong>
         </p>
-        <div class="trivia-xp-awarded">+75 XP earned for participating</div>
+        <div class="trivia-xp-awarded">+${(typeof PROGRESSION_CONFIG !== 'undefined' ? PROGRESSION_CONFIG.xp.triviaParticipation : 75)} XP earned for participating</div>
     `;
     startCountdownTo(revealOpensAt);
 }
