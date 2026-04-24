@@ -13,6 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/shared-styles.css">
     <link rel="stylesheet" href="assets/css/community.css">
+    <link rel="stylesheet" href="assets/css/beta-banner.css">
     <script src="assets/js/feature-config.js"></script>
     <script src="assets/js/gating-config.js"></script>
 </head>
@@ -67,6 +68,17 @@
 
     <!-- Main Content -->
     <main class="content-wrapper" role="main">
+
+        <!-- Beta Banner -->
+        <div class="beta-banner">
+            <div class="beta-banner-inner">
+                <span class="beta-banner-tag">BETA</span>
+                <p class="beta-banner-text">
+                    Debt Culture is in beta. <strong>Season 1 launches July 1, 2026</strong> — connect your wallet and create a profile now to start earning XP and lock in your spot in the Hall of Fame.
+                </p>
+            </div>
+        </div>
+
         <!-- Page Header -->
         <header>
             <h1 class="glitch" data-text="COMMUNITY">COMMUNITY</h1>
@@ -85,18 +97,18 @@
                             <span class="card-level">HOF</span>
                             <span class="card-profile-badge"></span>
                         </div>
-                        <div class="pfp-link">
+                        <a class="pfp-link" href="#">
                             <div class="card-pfp-square">
-                                <img src="https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1748906211/Drinks_tibhzd.jpg" alt="Featured member profile picture">
+                                <img src="https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1748445162/d53de7cc-4e1a-4f44-99c0-4442b755faed_oylcn6.png" alt="Featured member profile picture">
                             </div>
-                        </div>
+                        </a>
                         <div class="card-stats">
                             <p class="hof-name"></p>
                             <div class="hof-badges"></div>
                             <div class="divider"></div>
                             <div class="special-ability">
-                                <p class="ability-title">Holder Since</p>
-                                <p class="ability-content"></p>
+                                <p class="ability-title">Lifetime XP</p>
+                                <p class="ability-content">0</p>
                             </div>
                         </div>
                     </div>
@@ -104,7 +116,7 @@
                 <span class="hof-arrow hof-right-arrow" onclick="rotateHof('right')" role="button" aria-label="Next member">►</span>
             </div>
             <div style="text-align:center; margin-top: -20px;">
-                <a id="hof-profile-btn" href="#" target="_blank" class="hof-profile-btn">View Profile</a>
+                <a id="hof-profile-btn" href="#" class="hof-profile-btn">View Profile</a>
             </div>
 
             <!-- Non-Featured Members Grid (Generated Dynamically) -->
@@ -117,7 +129,7 @@
                 Badge Glossary
             </div>
             <div class="badge-glossary-content" id="badgeGlossary">
-                <p style="margin-bottom: 20px; color: var(--text-light); text-align: center;">Badges are automatically earned based on leaderboard performance and participation!</p>
+                <p style="margin-bottom: 20px; color: var(--text-light); text-align: center;">Badges are earned based on leaderboard performance, holdings, and participation.</p>
                 
                 <div class="badge-grid">
                     <!-- Season Winner Badges Row -->
@@ -167,54 +179,6 @@
                             <span class="badge-name">Merch Purchased</span>
                         </div>
                     </div>
-
-                    <!-- Milestone Badges Row 1 -->
-                    <div class="badge-row">
-                        <div class="badge-wrapper">
-                            <div class="badge-container">
-                                <div class="badge badge-milestone-50" title="Milestone: Earned 50+ total points"></div>
-                            </div>
-                            <span class="badge-name">50 Points</span>
-                        </div>
-                        <span class="badge-arrow">➔</span>
-                        <div class="badge-wrapper">
-                            <div class="badge-container">
-                                <div class="badge badge-milestone-100" title="Milestone: Earned 100+ total points"></div>
-                            </div>
-                            <span class="badge-name">100 Points</span>
-                        </div>
-                        <span class="badge-arrow">➔</span>
-                        <div class="badge-wrapper">
-                            <div class="badge-container">
-                                <div class="badge badge-milestone-250" title="Milestone: Earned 250+ total points"></div>
-                            </div>
-                            <span class="badge-name">250 Points</span>
-                        </div>
-                    </div>
-
-                    <!-- Milestone Badges Row 2 -->
-                    <div class="badge-row">
-                        <div class="badge-wrapper">
-                            <div class="badge-container">
-                                <div class="badge badge-milestone-500" title="Milestone: Earned 500+ total points"></div>
-                            </div>
-                            <span class="badge-name">500 Points</span>
-                        </div>
-                        <span class="badge-arrow">➔</span>
-                        <div class="badge-wrapper">
-                            <div class="badge-container">
-                                <div class="badge badge-milestone-1000" title="Milestone: Earned 1,000+ total points"></div>
-                            </div>
-                            <span class="badge-name">1,000 Points</span>
-                        </div>
-                        <span class="badge-arrow">➔</span>
-                        <div class="badge-wrapper">
-                            <div class="badge-container">
-                                <div class="badge badge-milestone-2000" title="Milestone: Earned 2,000+ total points"></div>
-                            </div>
-                            <span class="badge-name">2,000 Points</span>
-                        </div>
-                    </div>
                 </div>
             </div>
         </section>
@@ -232,10 +196,9 @@
             <!-- Season Selector -->
             <div id="season-selector" style="text-align:center; margin-bottom: 20px;">
                 <select id="season-dropdown" class="season-dropdown" onchange="handleSeasonChange()">
-                    <option value="1" selected>Season 1 — Genesis Era</option>
-                    <option value="2">Season 2 — Rebellion Era</option>
+                    <!-- Options populated by community.js from SEASON_CONFIG -->
                 </select>
-                <p id="season-dates" class="season-dates">Oct 1, 2025 → Apr 30, 2026</p>
+                <p id="season-dates" class="season-dates"></p>
             </div>
 
             <!-- How It Works Dropdown -->
@@ -243,16 +206,9 @@
                 How It Works
             </div>
             <div class="leaderboard-glossary-content" id="leaderboardGlossary">
-                <p>Points are awarded for participation and top performance in official weekly community events like Trivia, as well as daily check-ins.</p>
-                <ul>
-                    <li><strong>🥇 1st Place:</strong> 15 points</li>
-                    <li><strong>🥈 2nd Place:</strong> 11 points</li>
-                    <li><strong>🎤 Trivia Host:</strong> 9 points</li>
-                    <li><strong>🥉 3rd Place:</strong> 8 points</li>
-                    <li><strong>💪 Participation:</strong> 4 points</li>
-                    <li><strong>✅ Daily Check-In:</strong> 1–3 points (streak bonuses apply)</li>
-                </ul>
-                <p>Season 1 — Genesis Era is now closed. Season 2 — Rebellion Era begins May 1st, 2026. Rise through the ranks and earn your place in the Hall of Fame!</p>
+                <p>Earn season points by showing up and competing — weekly <strong>Thursday Trivia</strong>, daily <strong>check-ins</strong>, and <strong>game leaderboards</strong>. At season end, top finishers earn tiered rewards: NFTs, tokens, and Hall of Fame badges.</p>
+                <p><strong>Debt Culture is currently in beta.</strong> Season 1 runs <strong>July 1, 2026 → September 30, 2026</strong>. Final point values are being tuned during the beta phase — full breakdown coming soon.</p>
+                <p>Rise through the ranks and secure your place in the Hall of Fame.</p>
             </div>
 
             <!-- Leaderboard Table -->
@@ -284,7 +240,7 @@
     <script src="https://unpkg.com/@solana/web3.js@latest/lib/index.iife.min.js"></script>
     <script src="assets/js/wallet-manager.js"></script>
     <script defer src="assets/js/shared-scripts.js"></script>
-    <script defer src="assets/js/community-data.js"></script>
+    <script src="assets/js/progression-config.js"></script>
     <script defer src="assets/js/community.js"></script>
 </body>
 </html>
