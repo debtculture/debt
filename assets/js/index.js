@@ -9,11 +9,28 @@
 
 /**
  * Calculates points earned based on current streak day
+ * Base: 1 | Weekly landmarks: 3 | Monthly landmarks: 5 | 90-day perfect: 10
  */
 function calculateCheckInPoints(streakDay) {
-    if (streakDay === 7 || streakDay === 14) return 3;
-    if (streakDay >= 21 && streakDay <= 31) return streakDay >= 30 ? 3 : 2;
+    if (streakDay === 90) return 10;
+    if (streakDay > 0 && streakDay % 30 === 0) return 5;
+    if (streakDay > 0 && streakDay % 7  === 0) return 3;
     return 1;
+}
+
+/**
+ * Looks up the currently active season.
+ * Returns the season id, or null if no season is active.
+ */
+async function getActiveSeasonId(supabaseClient) {
+    const { data, error } = await supabaseClient
+        .from('seasons')
+        .select('id')
+        .eq('is_active', true)
+        .limit(1)
+        .maybeSingle();
+    if (error || !data) return null;
+    return data.id;
 }
 
 /**
@@ -38,18 +55,23 @@ async function handleCheckIn() {
             button.textContent = 'Checking in...';
         }
 
-        // Get last check-in for this wallet
+        const seasonId = await getActiveSeasonId(supabaseClient);
+        if (!seasonId) {
+            alert('No active season right now. Check back soon.');
+            if (button) { button.disabled = false; button.textContent = '✅ Check In'; }
+            return;
+        }
+
         const { data: lastCheckIn } = await supabaseClient
             .from('check_ins')
             .select('*')
             .eq('wallet_address', walletAddress)
             .order('checked_in_at', { ascending: false })
             .limit(1)
-            .single();
+            .maybeSingle();
 
         const now = new Date();
 
-        // Check if already checked in today
         if (lastCheckIn) {
             const lastDate = new Date(lastCheckIn.checked_in_at);
             const hoursSince = (now - lastDate) / (1000 * 60 * 60);
@@ -63,46 +85,49 @@ async function handleCheckIn() {
             }
         }
 
-        // Calculate new streak
         let newStreak = 1;
         if (lastCheckIn) {
             const lastDate = new Date(lastCheckIn.checked_in_at);
             const hoursSince = (now - lastDate) / (1000 * 60 * 60);
-            // If less than 48 hours since last check-in, streak continues
             if (hoursSince < 48) {
                 newStreak = (lastCheckIn.streak_count || 0) + 1;
             }
         }
 
-        // Calculate points
         const pointsEarned = calculateCheckInPoints(newStreak);
+        const xpEarned = (typeof PROGRESSION_CONFIG !== 'undefined')
+            ? (PROGRESSION_CONFIG.xp.dailyBonus || 10)
+            : 10;
 
-        // Insert check-in record
         await supabaseClient
             .from('check_ins')
             .insert({
                 wallet_address: walletAddress,
                 streak_count: newStreak,
                 points_earned: pointsEarned,
-                season_id: 2
+                season_id: seasonId
             });
 
-        // Insert points into season_points
         await supabaseClient
             .from('season_points')
             .insert({
                 wallet_address: walletAddress,
-                season_id: 2,
+                season_id: seasonId,
                 points: pointsEarned,
                 point_type: 'activity',
                 source: 'checkin'
             });
 
-        // Show success message
-        const isBonus = newStreak === 7 || newStreak === 14 || newStreak >= 30;
-        const message = isBonus
-            ? `🔥 Bonus check-in! Day ${newStreak} streak — ${pointsEarned} points earned!`
-            : `✅ Checked in! Day ${newStreak} streak — ${pointsEarned} point${pointsEarned !== 1 ? 's' : ''} earned.`;
+        const newXpTotal = (profile.lifetime_xp || 0) + xpEarned;
+        await supabaseClient
+            .from('profiles')
+            .update({ lifetime_xp: newXpTotal })
+            .eq('wallet_address', walletAddress);
+
+        const isMilestone = newStreak === 7 || newStreak % 30 === 0 || newStreak === 90;
+        const message = isMilestone
+            ? `🔥 Day ${newStreak} streak! +${pointsEarned} points, +${xpEarned} XP earned.`
+            : `✅ Checked in! Day ${newStreak} streak — +${pointsEarned} point${pointsEarned !== 1 ? 's' : ''}, +${xpEarned} XP.`;
 
         alert(message);
         updateCheckInButton({ streak_count: newStreak, checked_in_at: now.toISOString() });
