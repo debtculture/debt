@@ -363,28 +363,41 @@ async function submitScore(gameName, score, playerName = null) {
             .update(profileUpdate)
             .eq('id', profile.id);
 
-       // Write season points — first play of the day, on leaderboard-eligible games only.
-        // Matches the two games listed in distribute_season_game_rewards.
+       // Write season points — first play of this specific game today (UTC), on leaderboard-eligible games only.
         const LEADERBOARD_GAMES = ['matrix-dodger', 'debt-clock-racer'];
-        if (isDailyBonus && LEADERBOARD_GAMES.includes(gameName)) {
+        if (LEADERBOARD_GAMES.includes(gameName)) {
             try {
-                const { data: activeSeason } = await supabaseClient
-                    .from('seasons')
+                const todayStart = new Date();
+                todayStart.setUTCHours(0, 0, 0, 0);
+
+                const { data: existingTodayPoint } = await supabaseClient
+                    .from('season_points')
                     .select('id')
-                    .eq('is_active', true)
+                    .eq('wallet_address', userWallet)
+                    .eq('source', 'daily_play_' + gameName)
+                    .gte('earned_at', todayStart.toISOString())
                     .limit(1)
                     .maybeSingle();
 
-                if (activeSeason) {
-                    await supabaseClient
-                        .from('season_points')
-                        .insert({
-                            wallet_address: userWallet,
-                            season_id: activeSeason.id,
-                            points: 1,
-                            point_type: 'activity',
-                            source: 'daily_play_' + gameName
-                        });
+                if (!existingTodayPoint) {
+                    const { data: activeSeason } = await supabaseClient
+                        .from('seasons')
+                        .select('id')
+                        .eq('is_active', true)
+                        .limit(1)
+                        .maybeSingle();
+
+                    if (activeSeason) {
+                        await supabaseClient
+                            .from('season_points')
+                            .insert({
+                                wallet_address: userWallet,
+                                season_id: activeSeason.id,
+                                points: 1,
+                                point_type: 'activity',
+                                source: 'daily_play_' + gameName
+                            });
+                    }
                 }
             } catch (e) {
                 console.error('Season points write failed:', e);
