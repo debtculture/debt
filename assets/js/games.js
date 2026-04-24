@@ -363,6 +363,35 @@ async function submitScore(gameName, score, playerName = null) {
             .update(profileUpdate)
             .eq('id', profile.id);
 
+       // Write season points — first play of the day, on leaderboard-eligible games only.
+        // Matches the two games listed in distribute_season_game_rewards.
+        const LEADERBOARD_GAMES = ['matrix-dodger', 'debt-clock-racer'];
+        if (isDailyBonus && LEADERBOARD_GAMES.includes(gameName)) {
+            try {
+                const { data: activeSeason } = await supabaseClient
+                    .from('seasons')
+                    .select('id')
+                    .eq('is_active', true)
+                    .limit(1)
+                    .maybeSingle();
+
+                if (activeSeason) {
+                    await supabaseClient
+                        .from('season_points')
+                        .insert({
+                            wallet_address: userWallet,
+                            season_id: activeSeason.id,
+                            points: 1,
+                            point_type: 'activity',
+                            source: 'daily_play_' + gameName
+                        });
+                }
+            } catch (e) {
+                console.error('Season points write failed:', e);
+                // Don't fail the whole submission over this.
+            }
+        }
+
         // Calculate level data for feedback display
         const newLevel  = typeof xpToLevel    === 'function' ? xpToLevel(newXpTotal)    : 1;
         const levelTitle = typeof getLevelTitle === 'function' ? getLevelTitle(newLevel)  : '';
