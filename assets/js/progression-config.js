@@ -14,7 +14,7 @@ const PROGRESSION_CONFIG = {
                                  // Personal best and daily first-play bonuses still award beyond this cap.
 
         // Thursday Trivia XP (must match values in Supabase trivia functions)
-        triviaParticipation: 40,
+        triviaParticipation: 75,
         triviaPerCorrect:     7
     },
 
