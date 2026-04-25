@@ -531,7 +531,7 @@ const Game = {
         this.canvas.width = CONFIG.canvas.width;
         this.canvas.height = CONFIG.canvas.height;
 
-        this.state.highScore = parseInt(localStorage.getItem('matrixDodgerHighScore')) || 0;
+        try { this.state.highScore = parseInt(localStorage.getItem('matrixDodgerHighScore')) || 0; } catch (e) { this.state.highScore = 0; }
 
         // Cache DOM refs for 60fps updates
         this._dom.score = document.getElementById('score');
@@ -663,6 +663,7 @@ const Game = {
     togglePause() {
         if (!this.state.running) return;
         this.state.paused = !this.state.paused;
+        if (!this.state.paused) Audio.resume();
         this._updatePauseButton();
     },
 
@@ -691,7 +692,7 @@ const Game = {
 
         if (this.state.score > this.state.highScore) {
             this.state.highScore = this.state.score;
-            localStorage.setItem('matrixDodgerHighScore', this.state.highScore);
+            try { localStorage.setItem('matrixDodgerHighScore', this.state.highScore); } catch (e) {}
             document.getElementById('highScoreNotice').textContent = '🏆 NEW HIGH SCORE! 🏆';
             document.getElementById('highScoreNotice').classList.add('active');
         } else {
@@ -1013,13 +1014,13 @@ const Game = {
         }
 
         // Heart readiness
-        if (this.state.level === this.state.nextHeartLevel) {
+        if (this.state.level >= this.state.nextHeartLevel) {
             this.state.heartReady = true;
             this.state.heartSpawnTimer = 0.8 + Math.random() * 1.5;
         }
 
         // Shield readiness
-        if (this.state.level === this.state.nextShieldLevel && !this.state.hasShield) {
+        if (this.state.level >= this.state.nextShieldLevel && !this.state.hasShield) {
             this.state.shieldReady = true;
             this.state.shieldSpawnTimer = 1.0 + Math.random() * 2;
         }
