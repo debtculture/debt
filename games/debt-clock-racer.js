@@ -517,7 +517,7 @@ const Game = {
         this.canvas.width = CONFIG.canvas.width;
         this.canvas.height = CONFIG.canvas.height;
 
-        this.state.highScore = parseInt(localStorage.getItem('debtClockHighScore')) || 0;
+        try { this.state.highScore = parseInt(localStorage.getItem('debtClockHighScore')) || 0; } catch (e) { this.state.highScore = 0; }
 
         Audio.init();
         Input.init();
@@ -625,6 +625,7 @@ const Game = {
     togglePause() {
         if (!this.state.running) return;
         this.state.paused = !this.state.paused;
+        if (!this.state.paused) Audio.resume();
         const text = this.state.paused ? '▶ RESUME' : '⏸ PAUSE';
         const pb = document.getElementById('pauseBtn');
         const pm = document.getElementById('pauseBtnMobile');
@@ -633,6 +634,7 @@ const Game = {
     },
 
     endGame() {
+        if (!this.state.running) return;
         this.state.running = false;
         document.getElementById('pauseBtn').style.display = 'none';
         Audio.play('gameOver');
@@ -642,7 +644,7 @@ const Game = {
 
         if (this.state.score > this.state.highScore) {
             this.state.highScore = this.state.score;
-            localStorage.setItem('debtClockHighScore', this.state.highScore);
+            try { localStorage.setItem('debtClockHighScore', this.state.highScore); } catch (e) {}
             document.getElementById('highScoreNotice').textContent = '🏆 NEW HIGH SCORE! 🏆';
             document.getElementById('highScoreNotice').classList.add('active');
         } else {
@@ -1532,7 +1534,7 @@ const Game = {
 
         // Lives (center)
         ctx.textAlign = 'center';
-        const hearts = '❤️'.repeat(s.lives);
+        const hearts = '❤️'.repeat(Math.max(0, s.lives));
         ctx.font = '13px sans-serif';
         ctx.fillText(hearts || '💀', W / 2 - 30, y);
 
