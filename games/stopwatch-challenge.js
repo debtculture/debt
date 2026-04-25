@@ -54,12 +54,16 @@ const StopwatchChallenge = {
 
         // Keyboard shortcut — space bar
         document.addEventListener('keydown', (e) => {
-            if (e.key === ' ') {
-                e.preventDefault();
-                this.handleAction();
-            }
+            if (e.key !== ' ') return;
+            // Don't hijack space when typing in inputs or contenteditable
+            const tag = e.target.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target.isContentEditable) return;
+            // Only act if challenge is active and button is usable
+            if (!this.dom.challengeMain.classList.contains('visible')) return;
+            if (this.dom.actionBtn.disabled) return;
+            e.preventDefault();
+            this.handleAction();
         });
-
         // Gate check
         await this.checkAccess();
     },
@@ -224,6 +228,9 @@ const StopwatchChallenge = {
 
     // --- START ---
     async startAttempt() {
+        // Disable immediately to block double-click race
+        this.dom.actionBtn.disabled = true;
+
         // Hide previous result
         this.dom.resultPanel.classList.remove('visible');
         this.dom.winMessage.classList.remove('visible');
@@ -250,12 +257,14 @@ const StopwatchChallenge = {
         } catch (e) {
             console.error('Failed to start attempt:', e);
             this.dom.display.className = 'stopwatch-display';
+            this.dom.actionBtn.disabled = false;
             return;
         }
 
         // Begin local visual timer
         this.isRunning = true;
         this.localStartTime = performance.now();
+        this.dom.actionBtn.disabled = false;
         this.dom.actionBtn.textContent = 'STOP';
         this.dom.actionBtn.classList.add('stop-mode');
 
@@ -304,8 +313,10 @@ const StopwatchChallenge = {
         } catch (e) {
             console.error('Failed to stop attempt:', e);
             this.dom.actionBtn.disabled = false;
-            this.dom.actionBtn.textContent = 'STOP';
-            this.dom.actionBtn.classList.add('stop-mode');
+            this.dom.actionBtn.textContent = 'START';
+            this.dom.actionBtn.classList.remove('stop-mode');
+            this.attemptId = null;
+            this.loadAttemptsToday();
         }
     },
 
