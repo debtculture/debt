@@ -1,6 +1,6 @@
 /* =============================================================================
-   DEBT RUNNER v2.1 — Forward-Perspective Endless Runner
-   Run down the highway of a collapsing economy. Dodge the system.
+   DEBT RUNNER v3.0 — Side-Scrolling Endless Runner
+   Run for your life as the system collapses. Jump the bills. Duck the propaganda.
    "Don't Ever Believe Them"
    Vanilla JS · Canvas API · Web Audio API
    ============================================================================= */
@@ -12,144 +12,149 @@
 const CONFIG = {
     canvas: { width: 800, height: 550 },
 
-    perspective: {
-        vanishX: 400,
-        vanishY: 115,
-        horizonY: 115,
-        playerZ: 0.30,      // Aligned: z=0.30 projects to y≈420 matching player draw pos
-        spawnZ: 1.0,
-        roadWidthFar: 60,
-        roadWidthNear: 700,
-        laneCount: 3
+    player: {
+        x: 150,                     // fixed horizontal position
+        width: 40,
+        height: 64,
+        duckHeight: 36,             // height while ducking
+        jumpForce: -820,            // px/sec (negative = up)
+        gravity: 2400,              // px/sec²
+        invincTime: 1.5,            // seconds after hit
+        startLives: 3,
+        maxLives: 5,
+        hitboxInsetX: 0.18,         // 18% inset on each side for forgiveness
+        hitboxInsetY: 0.12,
+        trailLength: 6
     },
 
-    player: {
-        y: 420,
-        width: 36,
-        height: 60,
-        switchTime: 0.09,
-        startLane: 1,
-        invincTime: 1.5
+    ground: {
+        y: 460,                     // top of ground line
+        stripeWidth: 60,
+        stripeGap: 30,
+        stripeColor: '#ffffff22'
     },
 
     speed: {
-        base: 0.213,            // Scaled for playerZ=0.30 (0.70/0.92 travel ratio)
-        accelPerPhase: 0.046,
-        max: 0.647,
-        accelSmooth: 0.030      // per 100 score — disabled at max phase
+        // World scroll speed in px/sec by phase
+        byPhase: [320, 400, 490, 590, 700, 820],
+        // Smooth interpolation between phase speeds takes this many seconds
+        rampTime: 1.5
     },
 
-    lives: { start: 3, max: 5 },
-
-    scoring: {
-        distanceRate: 12,
-        tokenBase: 15,
-        nearMissBonus: 30,
-        comboLength: 5,
-        comboBonus: 75,
-        multiplierTiers: [
-            { min: 0,   mult: 1 },
-            { min: 10,  mult: 2 },
-            { min: 25,  mult: 3 },
-            { min: 50,  mult: 5 },
-            { min: 100, mult: 8 }
-        ]
+    spawn: {
+        // [minSec, maxSec] gap between obstacles per phase
+        intervalByPhase: [
+            [1.4, 2.1],
+            [1.2, 1.8],
+            [1.0, 1.6],
+            [0.9, 1.4],
+            [0.8, 1.2],
+            [0.7, 1.05]
+        ],
+        // After an obstacle, chance to also spawn a token in the gap
+        tokenChance: 0.55,
+        // Chance that an obstacle is HIGH (duck) vs LOW (jump). Ramps up with phase.
+        highChanceByPhase: [0.20, 0.28, 0.34, 0.40, 0.45, 0.50]
     },
-
-    nearMiss: { zMargin: 0.025 },
 
     obstacles: {
-        baseInterval: 2.2,
-        minInterval: 0.45,
-        types: [
-            { name: 'Debt Collector', w: 0.7, h: 1.0, lanes: 1, phase: 0, weight: 10, color: '#cc2222' },
-            { name: 'Repo Man',       w: 1.0, h: 0.7, lanes: 1, phase: 0, weight: 8,  color: '#aa3333' },
-            { name: 'IRS Agent',      w: 0.8, h: 0.9, lanes: 1, phase: 1, weight: 7,  color: '#334488' },
-            { name: 'Banker',         w: 0.9, h: 1.1, lanes: 1, phase: 1, weight: 7,  color: '#885522' },
-            { name: 'Subpoena',       w: 0.5, h: 0.6, lanes: 1, phase: 0, weight: 9,  color: '#dddddd' },
-            { name: 'Tax Bill',       w: 0.7, h: 0.8, lanes: 1, phase: 0, weight: 8,  color: '#cc3333' },
-            { name: 'Rate Hike Wall', w: 1.4, h: 1.3, lanes: 2, phase: 3, weight: 3,  color: '#882222', death: true },
-            { name: 'Foreclosure',    w: 0.6, h: 0.7, lanes: 1, phase: 2, weight: 5,  color: '#994411' }
+        // LOW obstacles — sit on ground, must JUMP to clear
+        low: [
+            { name: 'TAX BILL',    w: 32, h: 38, color: '#cc2222', accent: '#ffaa44' },
+            { name: 'SUBPOENA',    w: 28, h: 42, color: '#dddddd', accent: '#cc2222' },
+            { name: 'AUDIT',       w: 42, h: 34, color: '#aa6622', accent: '#ffcc66' },
+            { name: 'REPO NOTICE', w: 34, h: 40, color: '#882211', accent: '#ff5544' }
+        ],
+        // HIGH obstacles — float at head-height, must DUCK to pass under
+        // gapBottom = ground.y - this many px (the duckable space below)
+        high: [
+            { name: 'BAILOUT', w: 96, h: 32, color: '#444466', accent: '#88aaff', gapBottom: 38 },
+            { name: 'FED DRONE', w: 64, h: 36, color: '#222222', accent: '#aa44ff', gapBottom: 42 },
+            { name: 'INFLATION', w: 80, h: 30, color: '#aa3333', accent: '#ffcc44', gapBottom: 36 }
         ]
     },
 
-    collectibles: {
-        tokenInterval: 0.7,
-        powerUpChance: 0.07,
-        goldCoinChance: 0.05,
-        extraLifeScore: 600
+    token: {
+        size: 24,
+        spawnY: 380,                // floats just above jump-peak height
+        bobAmount: 8,
+        bobSpeed: 4,
+        value: 50,
+        magnetRange: 80
     },
 
-    powerUps: {
-        offGrid:     { duration: 3.0, name: 'OFF GRID',     color: '#33ff88' },
-        burnNotice:  { duration: 0,   name: 'BURN NOTICE',  color: '#ff8833' },
-        insiderInfo: { duration: 4.0, name: 'INSIDER INFO', color: '#3388ff' }
+    nearMiss: {
+        margin: 12,                 // px of clearance considered "near miss"
+        bonus: 30
     },
 
-    theFed: { firstPhase: 3, chance: 0.03, warningTime: 2.0 },
-
-    clutchSave: {
-        zRange: 0.06,       // wider pre-detection zone
-        timeScale: 0.35,
-        duration: 0.12
+    streak: {
+        // Consecutive obstacles dodged for each multiplier tier
+        tiers: [
+            { min: 0,  mult: 1 },
+            { min: 5,  mult: 2 },
+            { min: 12, mult: 3 },
+            { min: 25, mult: 5 },
+            { min: 50, mult: 10 }
+        ]
     },
 
-    deathSlowMo: {
-        timeScale: 0.25,
-        duration: 0.3
-    },
-
-    patterns: {
-        firstPhase: 2,
-        chance: 0.15,       // per spawn cycle at eligible phases
-        types: ['zigzag', 'gauntlet', 'corridor']
-    },
-
-    nearMissStreak: {
-        maxMultiplier: 3    // consecutive near miss bonus cap
+    scoring: {
+        distancePerSec: 12,         // base distance score per second at phase 0
+        dodgeBase: 10,              // points per obstacle dodged (× multiplier × phase factor)
+        phaseMultiplier: [1, 1.2, 1.5, 1.8, 2.2, 2.6]
     },
 
     phases: [
-        { name: 'DAY SHIFT',       score: 0,     skyTop: '#2a3a5a', skyBot: '#5a7090', road: '#1a1a22', line: '#ffffff20', hl: '' },
-        { name: 'RUSH HOUR',       score: 400,   skyTop: '#4a3020', skyBot: '#8a5a30', road: '#1a1510', line: '#ffffff18', hl: 'ECONOMY STILL FINE' },
-        { name: 'DEBT NOTICE',     score: 1200,  skyTop: '#5a2010', skyBot: '#993a15', road: '#1a0e08', line: '#ffffff15', hl: 'NOTHING TO SEE HERE' },
-        { name: 'AUDIT',           score: 3000,  skyTop: '#0a0a28', skyBot: '#1a1a40', road: '#0a0a14', line: '#ffffff12', hl: 'THE FED IS WATCHING' },
-        { name: 'FORECLOSURE',     score: 6000,  skyTop: '#2a0505', skyBot: '#500a0a', road: '#0e0404', line: '#ff333310', hl: 'MARKETS IN FREEFALL' },
-        { name: 'SYSTEM COLLAPSE', score: 12000, skyTop: '#060000', skyBot: '#1a0303', road: '#080202', line: '#ff333318', hl: 'DONT EVER BELIEVE THEM' }
+        { name: 'DAY SHIFT',       score: 0,     skyTop: '#1a2540', skyBot: '#3a5070', ground: '#1a1a22', headline: '' },
+        { name: 'RUSH HOUR',       score: 250,   skyTop: '#3a2515', skyBot: '#7a4520', ground: '#1a1510', headline: 'ECONOMY STILL FINE' },
+        { name: 'DEBT NOTICE',     score: 800,   skyTop: '#5a1810', skyBot: '#993a18', ground: '#1a0e08', headline: 'NOTHING TO SEE HERE' },
+        { name: 'AUDIT',           score: 2000,  skyTop: '#0a0a28', skyBot: '#1a1a48', ground: '#0a0a14', headline: 'THE FED IS WATCHING' },
+        { name: 'FORECLOSURE',     score: 4500,  skyTop: '#2a0505', skyBot: '#500a0a', ground: '#0e0404', headline: 'MARKETS IN FREEFALL' },
+        { name: 'SYSTEM COLLAPSE', score: 9000,  skyTop: '#080000', skyBot: '#220404', ground: '#080202', headline: 'DONT EVER BELIEVE THEM' }
     ],
 
     fx: {
-        flashDecay: 0.87,
-        nearMissFlashDur: 0.6,
-        comboDisplayDur: 1.5,
-        comboBreakDur: 0.8,
-        levelUpDisplayDur: 2.2,
-        scoreSmoothing: 0.12,
-        hitParticles: 25,
-        nearMissParticles: 10,
-        tokenParticles: 6,
-        comboParticles: 15,
+        scoreSmoothing: 0.14,
+        flashDecay: 0.86,
+        hitParticles: 24,
+        nearMissParticles: 8,
+        tokenParticles: 10,
         phaseParticles: 30,
-        dangerPulseSpeed: 4,
-        gameOverDelay: 500,
-        laneIndicatorFlashDur: 0.3
+        comboParticles: 14,
+        comboDisplayDur: 1.4,
+        comboBreakDur: 0.8,
+        levelUpDisplayDur: 2.0,
+        nearMissFlashDur: 0.5,
+        gameOverDelay: 500
     },
 
-    shake: { hitIntensity: 8, hitDuration: 0.28 },
-    particles: { max: 400 },
-    audio: { master: 0.20 }
+    flash: {
+        hit:      { color: '#ff2222', alpha: 0.35 },
+        nearMiss: { color: '#ffdd44', alpha: 0.08 },
+        token:    { color: '#33ff88', alpha: 0.10 },
+        phase:    { color: '#ffcc00', alpha: 0.12 },
+        gameOver: { color: '#ff0000', alpha: 0.45 }
+    },
+
+    shake: { hitIntensity: 7, hitDuration: 0.28 },
+    particles: { max: 320 },
+    audio: { master: 0.22 }
 };
 
-const HEADLINES = [
-    "ECONOMY STILL FINE — EXPERTS",
-    "DON'T EVER BELIEVE THEM",
-    "FED: 'EVERYTHING IS TRANSITORY'",
-    "NATIONAL DEBT PASSES $37 TRILLION",
-    "$DEBT — THE ONLY HONEST ASSET",
-    "CONGRESS APPROVES SPENDING THEY DIDN'T READ",
-    "YOUR SHARE: $110,000 AND RISING",
-    "MONEY PRINTER DEVELOPS SENTIENCE"
-];
+// =============================================================================
+// HAPTIC
+// =============================================================================
+
+const Haptic = {
+    _supported: typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function',
+    tap()       { if (this._supported) navigator.vibrate(10); },
+    hit()       { if (this._supported) navigator.vibrate([15, 30, 25]); },
+    nearMiss()  { if (this._supported) navigator.vibrate(8); },
+    token()     { if (this._supported) navigator.vibrate(6); },
+    phase()     { if (this._supported) navigator.vibrate([20, 40, 20, 40, 30]); },
+    gameOver()  { if (this._supported) navigator.vibrate([40, 50, 60]); }
+};
 
 // =============================================================================
 // AUDIO
@@ -162,105 +167,79 @@ const Audio = {
     init() {
         try {
             this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        } catch (e) {
-            this.enabled = false;
-        }
+        } catch (e) { this.enabled = false; }
     },
 
     resume() {
         if (this.ctx?.state === 'suspended') this.ctx.resume();
     },
 
-    tone(f, d, type, vol, del = 0) {
+    tone(freq, dur, type, vol, delay = 0) {
         if (!this.ctx || !this.enabled) return;
-        const t = this.ctx.currentTime + del;
+        const t = this.ctx.currentTime + delay;
         const o = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         o.type = type;
-        o.frequency.setValueAtTime(f, t);
+        o.frequency.setValueAtTime(freq, t);
         g.gain.setValueAtTime(vol * CONFIG.audio.master, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + d);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
         o.connect(g).connect(this.ctx.destination);
         o.start(t);
-        o.stop(t + d + 0.01);
+        o.stop(t + dur + 0.01);
     },
 
-    noise(d, vol, del = 0) {
+    noise(dur, vol) {
         if (!this.ctx || !this.enabled) return;
         const sr = this.ctx.sampleRate;
-        const buf = this.ctx.createBuffer(1, sr * d, sr);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < ch.length; i++) {
-            ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 3);
+        const buf = this.ctx.createBuffer(1, sr * dur, sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) {
+            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
         }
         const s = this.ctx.createBufferSource();
         const g = this.ctx.createGain();
         s.buffer = buf;
         g.gain.value = vol * CONFIG.audio.master;
         s.connect(g).connect(this.ctx.destination);
-        s.start(this.ctx.currentTime + del);
+        s.start();
     },
 
-    play(snd, ex) {
+    play(sound) {
         if (!this.ctx || !this.enabled) return;
-        switch (snd) {
-            case 'switch':
-                this.noise(0.05, 0.18);
-                this.tone(500, 0.04, 'sine', 0.1);
+        switch (sound) {
+            case 'jump':
+                this.tone(440, 0.06, 'sine', 0.15);
+                this.tone(660, 0.08, 'sine', 0.12, 0.04);
+                break;
+            case 'duck':
+                this.tone(220, 0.08, 'sine', 0.12);
                 break;
             case 'hit':
-                this.noise(0.15, 0.35);
-                this.tone(80, 0.3, 'square', 0.2);
+                this.noise(0.18, 0.4);
+                this.tone(90, 0.25, 'square', 0.2);
                 break;
-            case 'death':
-                this.noise(0.2, 0.4);
-                this.tone(60, 0.5, 'sawtooth', 0.15);
-                this.tone(50, 0.6, 'sawtooth', 0.12, 0.2);
-                break;
-            case 'token': {
-                const p = 600 + (ex || 0) * 12;
-                this.tone(Math.min(p, 1400), 0.06, 'sine', 0.15);
-                this.tone(Math.min(p + 200, 1600), 0.07, 'sine', 0.1, 0.03);
-                break;
-            }
-            case 'goldCoin':
-                this.tone(800, 0.07, 'sine', 0.18);
-                this.tone(1000, 0.07, 'sine', 0.15, 0.05);
-                this.tone(1200, 0.1, 'sine', 0.18, 0.1);
+            case 'token':
+                this.tone(880, 0.05, 'sine', 0.14);
+                this.tone(1320, 0.08, 'sine', 0.12, 0.03);
                 break;
             case 'nearMiss':
-                this.tone(900, 0.05, 'sine', 0.15);
-                this.tone(1400, 0.05, 'sine', 0.1, 0.02);
-                break;
-            case 'combo':
-                this.tone(700, 0.07, 'sine', 0.16);
-                this.tone(880, 0.07, 'sine', 0.14, 0.05);
-                this.tone(1100, 0.1, 'sine', 0.18, 0.1);
-                break;
-            case 'powerUp':
-                this.tone(523, 0.07, 'sine', 0.14);
-                this.tone(659, 0.07, 'sine', 0.14, 0.06);
-                this.tone(784, 0.07, 'sine', 0.14, 0.12);
-                this.tone(1047, 0.12, 'sine', 0.17, 0.18);
-                break;
-            case 'usePowerUp':
-                this.tone(1047, 0.05, 'sine', 0.18);
-                this.tone(1319, 0.05, 'sine', 0.15, 0.04);
-                this.tone(1568, 0.08, 'sine', 0.2, 0.08);
-                break;
-            case 'burnNotice':
-                this.noise(0.3, 0.28);
-                this.tone(200, 0.35, 'sawtooth', 0.12);
-                break;
-            case 'fedWarning':
-                this.tone(55, 1.0, 'sine', 0.2);
-                this.tone(58, 1.0, 'sine', 0.17);
+                this.tone(1100, 0.04, 'sine', 0.14);
+                this.tone(1600, 0.05, 'sine', 0.10, 0.02);
                 break;
             case 'phaseUp':
-                this.noise(0.25, 0.2);
-                this.tone(440, 0.12, 'sine', 0.15);
-                this.tone(554, 0.12, 'sine', 0.15, 0.1);
-                this.tone(659, 0.18, 'sine', 0.2, 0.2);
+                this.tone(523, 0.1, 'sine', 0.16);
+                this.tone(659, 0.1, 'sine', 0.16, 0.08);
+                this.tone(784, 0.12, 'sine', 0.18, 0.16);
+                this.tone(1047, 0.2, 'sine', 0.20, 0.24);
+                break;
+            case 'comboBreak':
+                this.tone(280, 0.12, 'sawtooth', 0.10);
+                this.tone(180, 0.15, 'sawtooth', 0.08, 0.06);
+                break;
+            case 'comboTier':
+                this.tone(880, 0.06, 'sine', 0.14);
+                this.tone(1100, 0.08, 'sine', 0.14, 0.05);
+                this.tone(1320, 0.1, 'sine', 0.16, 0.10);
                 break;
             case 'gameOver':
                 this.tone(440, 0.3, 'sawtooth', 0.12);
@@ -269,8 +248,8 @@ const Audio = {
                 break;
             case 'start':
                 this.tone(523, 0.06, 'sine', 0.12);
-                this.tone(659, 0.06, 'sine', 0.12, 0.07);
-                this.tone(784, 0.1, 'sine', 0.15, 0.14);
+                this.tone(659, 0.06, 'sine', 0.12, 0.06);
+                this.tone(784, 0.12, 'sine', 0.15, 0.12);
                 break;
         }
     }
@@ -281,26 +260,24 @@ const Audio = {
 // =============================================================================
 
 class Particles {
-    constructor(max) {
-        this.pool = [];
-        this.max = max;
-    }
+    constructor(max) { this.pool = []; this.max = max; }
 
     emit(x, y, count, cfg) {
         for (let i = 0; i < count && this.pool.length < this.max; i++) {
-            const a = cfg.angle != null
+            const angle = cfg.angle != null
                 ? cfg.angle + (Math.random() - 0.5) * (cfg.spread || Math.PI)
                 : Math.random() * Math.PI * 2;
-            const spd = (cfg.speed || 120) * (0.4 + Math.random() * 0.6);
+            const speed = (cfg.speed || 120) * (0.4 + Math.random() * 0.7);
             this.pool.push({
                 x, y,
-                vx: Math.cos(a) * spd,
-                vy: Math.sin(a) * spd,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
                 life: 1,
                 decay: 1 / ((cfg.life || 0.5) * 60),
                 size: cfg.size || 3,
-                color: cfg.color || '#ff3333',
-                gravity: cfg.gravity || 0
+                color: cfg.color || '#ff5555',
+                gravity: cfg.gravity || 0,
+                shape: cfg.shape || 'rect'
             });
         }
     }
@@ -325,7 +302,13 @@ class Particles {
             const s = p.size * (0.3 + a * 0.7);
             ctx.globalAlpha = a * 0.85;
             ctx.fillStyle = p.color;
-            ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+            if (p.shape === 'circle') {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+            }
         }
         ctx.globalAlpha = 1;
     }
@@ -334,53 +317,18 @@ class Particles {
 }
 
 // =============================================================================
-// PERSPECTIVE
-// =============================================================================
-
-const Perspective = {
-    project(z, lane) {
-        const P = CONFIG.perspective;
-        const H = CONFIG.canvas.height;
-        const cz = Math.max(0.01, z);
-
-        // #4: Exponential ease near player — objects accelerate visually
-        // as they approach, fixing the "bunching/slowing" perception
-        let t = cz;
-        if (t < 0.3) {
-            // In the near zone, apply a mild exponential curve
-            // so the last 30% of z-space maps to more screen-Y movement
-            t = 0.3 * Math.pow(t / 0.3, 0.75);
-        }
-
-        const y = P.vanishY + (H - P.vanishY) * (1 - t);
-        const roadW = P.roadWidthFar + (P.roadWidthNear - P.roadWidthFar) * (1 - t);
-        const laneSpacing = roadW / P.laneCount;
-        const x = P.vanishX + lane * laneSpacing;
-        const scale = (1 - t) * 1.2 + 0.05;
-        return { x, y, scale, roadW };
-    },
-
-    getLaneCenters() {
-        return [-1, 0, 1].map(l => this.project(CONFIG.perspective.playerZ, l).x);
-    },
-
-    roadEdges(z) {
-        const p = this.project(z, 0);
-        return { left: p.x - p.roadW / 2, right: p.x + p.roadW / 2, y: p.y, roadW: p.roadW };
-    }
-};
-
-// =============================================================================
 // INPUT
 // =============================================================================
 
 const Input = {
-    switchDir: 0,
-    usePowerUp: false,
-    _tapQueue: [],       // #3: Buffer for rapid mobile taps
-    _lastTapTime: 0,
+    jumpQueued: false,
+    duckHeld: false,
+    isMobile: false,
+    _touchIds: { duck: null },
 
     init() {
+        this.isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
         document.addEventListener('keydown', (e) => {
             const k = e.key.toLowerCase();
             if (k === 'p' || k === 'escape') {
@@ -389,497 +337,177 @@ const Input = {
                 return;
             }
             if (!Game.state.running || Game.state.paused) return;
-            if (k === 'arrowleft' || k === 'a') { e.preventDefault(); this.switchDir = -1; }
-            if (k === 'arrowright' || k === 'd') { e.preventDefault(); this.switchDir = 1; }
-            if (k === ' ') { e.preventDefault(); this.usePowerUp = true; }
+            if (k === ' ' || k === 'arrowup' || k === 'w') {
+                e.preventDefault();
+                this.jumpQueued = true;
+            }
+            if (k === 's' || k === 'arrowdown' || k === 'shift') {
+                e.preventDefault();
+                this.duckHeld = true;
+            }
         });
 
+        document.addEventListener('keyup', (e) => {
+            const k = e.key.toLowerCase();
+            if (k === 's' || k === 'arrowdown' || k === 'shift') {
+                this.duckHeld = false;
+            }
+        });
+
+        // Bind touch on canvas after Game.canvas exists
         setTimeout(() => {
             if (!Game.canvas) return;
-
-            // Mouse input — immediate direction
-            Game.canvas.addEventListener('mousedown', (e) => {
-                if (!Game.state.running || Game.state.paused) return;
-                const rect = Game.canvas.getBoundingClientRect();
-                const xRatio = (e.clientX - rect.left) / rect.width;
-                const dir = xRatio < 0.5 ? -1 : 1;
-                this.switchDir = dir;
-                Game.state.laneIndicatorFlash = dir;
-                Game.state.laneIndicatorTimer = CONFIG.fx.laneIndicatorFlashDur;
-            });
-
-            // Touch input — swipe detection with tap fallback
-            let touchStartX = 0;
-            let touchStartTime = 0;
-
             Game.canvas.addEventListener('touchstart', (e) => {
                 if (!Game.state.running || Game.state.paused) return;
                 e.preventDefault();
-                const touch = e.touches[0];
-                touchStartX = touch.clientX;
-                touchStartTime = performance.now();
+                for (const t of e.changedTouches) {
+                    const rect = Game.canvas.getBoundingClientRect();
+                    const yRatio = (t.clientY - rect.top) / rect.height;
+                    if (yRatio < 0.55) {
+                        this.jumpQueued = true;
+                    } else {
+                        this.duckHeld = true;
+                        this._touchIds.duck = t.identifier;
+                    }
+                }
             }, { passive: false });
 
             Game.canvas.addEventListener('touchend', (e) => {
+                for (const t of e.changedTouches) {
+                    if (t.identifier === this._touchIds.duck) {
+                        this.duckHeld = false;
+                        this._touchIds.duck = null;
+                    }
+                }
+            }, { passive: false });
+
+            Game.canvas.addEventListener('touchcancel', () => {
+                this.duckHeld = false;
+                this._touchIds.duck = null;
+            }, { passive: false });
+
+            // Mouse fallback for desktop testing
+            Game.canvas.addEventListener('mousedown', (e) => {
                 if (!Game.state.running || Game.state.paused) return;
                 e.preventDefault();
-                const touch = e.changedTouches[0];
-                const deltaX = touch.clientX - touchStartX;
-                const elapsed = performance.now() - touchStartTime;
+                const rect = Game.canvas.getBoundingClientRect();
+                const yRatio = (e.clientY - rect.top) / rect.height;
+                if (yRatio < 0.55) this.jumpQueued = true;
+                else this.duckHeld = true;
+            });
 
-                let dir;
-                if (Math.abs(deltaX) > 30) {
-                    // Swipe detected — use swipe direction
-                    dir = deltaX > 0 ? 1 : -1;
-                } else {
-                    // Tap fallback — use position
-                    const rect = Game.canvas.getBoundingClientRect();
-                    const xRatio = (touch.clientX - rect.left) / rect.width;
-                    dir = xRatio < 0.5 ? -1 : 1;
-                }
+            Game.canvas.addEventListener('mouseup', () => {
+                this.duckHeld = false;
+            });
 
-                // Buffer rapid inputs
-                const now = performance.now();
-                if (now - this._lastTapTime < 80 && this.switchDir !== 0) {
-                    this._tapQueue.push(dir);
-                } else {
-                    this.switchDir = dir;
-                }
-                this._lastTapTime = now;
-
-                Game.state.laneIndicatorFlash = dir;
-                Game.state.laneIndicatorTimer = CONFIG.fx.laneIndicatorFlashDur;
-            }, { passive: false });
+            Game.canvas.addEventListener('mouseleave', () => {
+                this.duckHeld = false;
+            });
         }, 0);
     },
 
-    flush() {
-        let d = this.switchDir;
-        const pu = this.usePowerUp;
-        this.switchDir = 0;
-        this.usePowerUp = false;
-
-        // If no direct input but queue has something, pop it
-        if (d === 0 && this._tapQueue.length > 0) {
-            d = this._tapQueue.shift();
-        }
-        // Clear stale queue entries (only keep 1 buffered)
-        if (this._tapQueue.length > 1) this._tapQueue.length = 1;
-
-        return { dir: d, pu };
-    }
-};
-
-// =============================================================================
-// ROAD RENDERER
-// =============================================================================
-
-const Road = {
-    scrollOffset: 0,
-    _skyline: null,
-    _skylinePhase: -1,
-
-    draw(ctx, phase, speed) {
-        const W = CONFIG.canvas.width;
-        const H = CONFIG.canvas.height;
-        const P = CONFIG.perspective;
-        const ph = CONFIG.phases[phase];
-
-        // Sky gradient
-        const sg = ctx.createLinearGradient(0, 0, 0, P.horizonY + 30);
-        sg.addColorStop(0, ph.skyTop);
-        sg.addColorStop(1, ph.skyBot);
-        ctx.fillStyle = sg;
-        ctx.fillRect(0, 0, W, P.horizonY + 30);
-
-        // Skyline
-        if (this._skylinePhase !== phase) {
-            this._skyline = [];
-            let bx = 0;
-            while (bx < W) {
-                const bw = 15 + Math.random() * 40;
-                const bh = 15 + Math.random() * 60;
-                this._skyline.push({ x: bx, w: bw, h: bh });
-                bx += bw + 2 + Math.random() * 8;
-            }
-            this._skylinePhase = phase;
-        }
-        ctx.fillStyle = ph.road;
-        for (const b of this._skyline) {
-            ctx.fillRect(b.x, P.horizonY - b.h, b.w, b.h + 5);
-        }
-
-        // Road trapezoid
-        const fe = Perspective.roadEdges(0.98);
-        const ne = Perspective.roadEdges(0.01);
-        ctx.fillStyle = ph.road;
-        ctx.beginPath();
-        ctx.moveTo(fe.left, fe.y);
-        ctx.lineTo(fe.right, fe.y);
-        ctx.lineTo(ne.right, ne.y);
-        ctx.lineTo(ne.left, ne.y);
-        ctx.closePath();
-        ctx.fill();
-
-        // Lane dividers
-        ctx.strokeStyle = ph.line;
-        ctx.lineWidth = 1;
-        for (let i = -1; i <= 1; i += 2) {
-            const fp = Perspective.project(0.98, i * 0.5);
-            const np = Perspective.project(0.02, i * 0.5);
-            ctx.beginPath();
-            ctx.moveTo(fp.x, fp.y);
-            ctx.lineTo(np.x, np.y);
-            ctx.stroke();
-        }
-
-        // Edge lines
-        ctx.lineWidth = 2;
-        for (const side of [-1, 1]) {
-            const fp = Perspective.project(0.98, side * 1.5);
-            const np = Perspective.project(0.02, side * 1.5);
-            ctx.beginPath();
-            ctx.moveTo(fp.x, fp.y);
-            ctx.lineTo(np.x, np.y);
-            ctx.stroke();
-        }
-
-        // Scrolling dashes
-        this.scrollOffset += speed * 0.5;
-        if (this.scrollOffset > 1) this.scrollOffset -= 1;
-        ctx.strokeStyle = ph.line;
-        ctx.lineWidth = 1.5;
-        for (let i = 0; i < 20; i++) {
-            const z1 = (i / 20 + this.scrollOffset / 20) % 1;
-            const z2 = ((i + 0.4) / 20 + this.scrollOffset / 20) % 1;
-            if (z1 > 0.98 || z2 > 0.98) continue;
-            const p1 = Perspective.project(z1, 0);
-            const p2 = Perspective.project(z2, 0);
-            ctx.globalAlpha = (1 - z1) * 0.4;
-            ctx.beginPath();
-            ctx.moveTo(p1.x, p1.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.stroke();
-        }
-        ctx.globalAlpha = 1;
-    }
-};
-
-// =============================================================================
-// RENDERERS
-// =============================================================================
-
-const ObstacleRenderer = {
-    draw(ctx, ob) {
-        const proj = Perspective.project(ob.z, ob.lane);
-        const bs = 32;
-        const w = bs * ob.tw * proj.scale;
-        const h = bs * ob.th * proj.scale;
-        const x = proj.x - w / 2;
-        const y = proj.y - h;
-
-        if (proj.scale < 0.05 || y < CONFIG.perspective.horizonY - 10) return;
-
-        // #2: Lane approach marker — shows where obstacle will arrive
-        // Only for far obstacles where lane is ambiguous near vanishing point
-        if (ob.z > 0.50 && ob.type !== 'The Fed') {
-            const playerY = CONFIG.player.y;
-            // Project the obstacle's lane at player depth for marker position
-            const markerProj = Perspective.project(CONFIG.perspective.playerZ, ob.lane);
-            const markerAlpha = Math.min(0.25, (ob.z - 0.25) * 0.5) * Math.min(1, proj.scale * 4);
-            ctx.fillStyle = ob.color || '#cc2222';
-            ctx.globalAlpha = markerAlpha;
-            ctx.beginPath();
-            ctx.ellipse(markerProj.x, playerY + 12, 8, 2.5, 0, 0, Math.PI * 2);
-            ctx.fill();
-            // Thin connecting line from marker to obstacle
-            ctx.strokeStyle = ob.color || '#cc2222';
-            ctx.lineWidth = 0.5;
-            ctx.globalAlpha = markerAlpha * 0.4;
-            ctx.setLineDash([4, 6]);
-            ctx.beginPath();
-            ctx.moveTo(markerProj.x, playerY + 10);
-            ctx.lineTo(proj.x, proj.y);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.globalAlpha = 1;
-        }
-
-        // Shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.3)';
-        ctx.beginPath();
-        ctx.ellipse(proj.x, proj.y + 2, w * 0.4, h * 0.1 * proj.scale, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = ob.color || '#cc2222';
-        ctx.globalAlpha = Math.min(1, proj.scale * 3);
-
-        // The Fed — special rendering
-        if (ob.type === 'The Fed') {
-            const fw = w * 2.5;
-            const fh = h * 1.8;
-            ctx.fillStyle = '#0a000a';
-            ctx.fillRect(proj.x - fw / 2, proj.y - fh, fw, fh);
-
-            // Eye
-            ctx.fillStyle = '#ff000066';
-            ctx.beginPath();
-            ctx.arc(proj.x, proj.y - fh * 0.65, fw * 0.08, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Safe gap — BRIGHT and pulsing, clamped to road bounds
-            if (ob.gapLane !== undefined) {
-                const gp = Perspective.project(ob.z, ob.gapLane);
-                const pulse = 0.5 + Math.sin(Date.now() * 0.008) * 0.2;
-
-                // #6: Clamp gap highlight to road edges
-                const roadEdges = Perspective.roadEdges(ob.z);
-                const gapHalfW = w * 0.7;
-                const gapLeft = Math.max(roadEdges.left, gp.x - gapHalfW);
-                const gapRight = Math.min(roadEdges.right, gp.x + gapHalfW);
-                const gapW = gapRight - gapLeft;
-
-                // Bright green column
-                ctx.fillStyle = `rgba(51, 255, 136, ${pulse * 0.4})`;
-                ctx.fillRect(gapLeft, proj.y - fh, gapW, fh);
-
-                // Strong green border
-                ctx.strokeStyle = `rgba(51, 255, 136, ${pulse * 0.8})`;
-                ctx.lineWidth = 2.5;
-                ctx.strokeRect(gapLeft, proj.y - fh, gapW, fh);
-
-                // "SAFE" label — large and bright
-                if (proj.scale > 0.15) {
-                    ctx.font = `bold ${Math.max(10, Math.floor(16 * proj.scale))}px "Courier New"`;
-                    ctx.fillStyle = `rgba(51, 255, 136, ${pulse * 0.9})`;
-                    ctx.textAlign = 'center';
-                    ctx.fillText('▼ SAFE ▼', gp.x, proj.y - fh * 0.5);
-                }
-            }
-            ctx.globalAlpha = 1;
-            return;
-        }
-
-        // Standard obstacle types
-        switch (ob.type) {
-            case 'Debt Collector':
-                this._person(ctx, proj.x, proj.y, w, h, false);
-                ctx.fillRect(proj.x + w * 0.2, proj.y - h * 0.35, w * 0.25, h * 0.15);
-                break;
-            case 'Repo Man':
-                ctx.fillRect(x, proj.y - h * 0.6, w * 0.65, h * 0.55);
-                ctx.fillRect(x + w * 0.5, proj.y - h * 0.8, w * 0.5, h * 0.75);
-                break;
-            case 'IRS Agent':
-                ctx.beginPath();
-                ctx.moveTo(x, proj.y - h * 0.2);
-                ctx.lineTo(x + w * 0.15, proj.y - h * 0.55);
-                ctx.lineTo(x + w * 0.4, proj.y - h * 0.7);
-                ctx.lineTo(x + w * 0.7, proj.y - h * 0.7);
-                ctx.lineTo(x + w * 0.9, proj.y - h * 0.4);
-                ctx.lineTo(x + w, proj.y - h * 0.2);
-                ctx.closePath();
-                ctx.fill();
-                break;
-            case 'Banker':
-                this._person(ctx, proj.x, proj.y, w * 0.9, h * 0.85, true);
-                ctx.fillRect(proj.x - w * 0.12, proj.y - h * 0.98, w * 0.24, h * 0.06);
-                ctx.fillRect(proj.x - w * 0.08, proj.y - h * 0.98 - h * 0.15, w * 0.16, h * 0.16);
-                break;
-            case 'Subpoena':
-                ctx.fillStyle = '#ddd';
-                ctx.save();
-                ctx.translate(proj.x, proj.y - h * 0.5);
-                ctx.rotate(Math.sin(Date.now() * 0.006) * 0.15);
-                ctx.fillRect(-w * 0.4, -h * 0.4, w * 0.8, h * 0.8);
-                ctx.fillStyle = '#aa3333';
-                ctx.fillRect(-w * 0.3, -h * 0.25, w * 0.6, h * 0.06);
-                ctx.restore();
-                break;
-            case 'Tax Bill':
-                ctx.fillStyle = '#882222';
-                ctx.fillRect(x + w * 0.1, proj.y - h * 0.75, w * 0.8, h * 0.7);
-                ctx.fillStyle = '#cc3333';
-                ctx.beginPath();
-                ctx.moveTo(x + w * 0.1, proj.y - h * 0.75);
-                ctx.lineTo(proj.x, proj.y - h * 0.35);
-                ctx.lineTo(x + w * 0.9, proj.y - h * 0.75);
-                ctx.closePath();
-                ctx.fill();
-                break;
-            case 'Rate Hike Wall':
-                ctx.fillStyle = '#442222';
-                ctx.fillRect(x, proj.y - h, w, h);
-                ctx.font = `bold ${Math.max(8, Math.floor(14 * proj.scale))}px "Courier New"`;
-                ctx.fillStyle = '#ff4444';
-                ctx.textAlign = 'center';
-                ctx.fillText('%', proj.x, proj.y - h * 0.4);
-                if (proj.scale > 0.3) {
-                    ctx.shadowColor = '#ff0000';
-                    ctx.shadowBlur = 8;
-                    ctx.strokeStyle = '#ff3333';
-                    ctx.lineWidth = 1.5;
-                    ctx.strokeRect(x, proj.y - h, w, h);
-                    ctx.shadowBlur = 0;
-                }
-                break;
-            case 'Foreclosure':
-                ctx.fillStyle = '#553322';
-                ctx.fillRect(proj.x - 1.5, proj.y - h * 0.3, 3, h * 0.35);
-                ctx.fillStyle = '#882222';
-                ctx.fillRect(x + w * 0.1, proj.y - h * 0.85, w * 0.8, h * 0.5);
-                break;
-            default:
-                ctx.fillRect(x, proj.y - h, w, h);
-        }
-
-        // #5: Bright outline for silhouette clarity at speed
-        if (proj.scale > 0.15 && ob.type !== 'Subpoena') {
-            ctx.strokeStyle = ob.color || '#cc2222';
-            ctx.lineWidth = 1;
-            ctx.globalAlpha = Math.min(0.5, proj.scale * 1.5);
-            ctx.strokeRect(x, proj.y - h, w, h);
-        }
-
-        // #4: Obstacle type label
-        if (proj.scale > 0.18) {
-            ctx.font = `bold ${Math.max(7, Math.floor(9 * proj.scale))}px "Courier New"`;
-            ctx.fillStyle = '#ffffff';
-            ctx.globalAlpha = 0.6 * Math.min(1, proj.scale * 2);
-            ctx.textAlign = 'center';
-            ctx.fillText(ob.type.toUpperCase(), proj.x, proj.y - h - 4);
-        }
-
-        ctx.globalAlpha = 1;
+    consumeJump() {
+        const j = this.jumpQueued;
+        this.jumpQueued = false;
+        return j;
     },
 
-    _person(ctx, cx, cy, w, h, fat) {
-        const bw = fat ? w * 0.5 : w * 0.3;
-        ctx.beginPath();
-        ctx.arc(cx, cy - h * 0.82, w * 0.14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillRect(cx - bw / 2, cy - h * 0.7, bw, h * 0.4);
-        ctx.fillRect(cx - bw * 0.4, cy - h * 0.3, bw * 0.3, h * 0.28);
-        ctx.fillRect(cx + bw * 0.1, cy - h * 0.3, bw * 0.3, h * 0.28);
+    reset() {
+        this.jumpQueued = false;
+        this.duckHeld = false;
+        this._touchIds.duck = null;
     }
 };
 
-const CollectibleRenderer = {
-    draw(ctx, c, ticks) {
-        const proj = Perspective.project(c.z, c.lane);
-        if (proj.scale < 0.05) return;
-        const s = 10 * proj.scale;
-        const bob = Math.sin(ticks * 0.1 + c.z * 20) * 2 * proj.scale;
-        const cx = proj.x;
-        const cy = proj.y - s - 4 + bob;
-        ctx.globalAlpha = Math.min(1, proj.scale * 3);
+// =============================================================================
+// PARALLAX BACKGROUND
+// =============================================================================
 
-        switch (c.ctype) {
-            case 'token':
-                // #1: Gold tokens — clearly distinct from red obstacles
-                ctx.fillStyle = '#ffcc00';
-                ctx.shadowColor = '#ffcc00';
-                ctx.shadowBlur = 10 * proj.scale;
-                ctx.beginPath();
-                ctx.moveTo(cx, cy - s);
-                ctx.lineTo(cx + s * 0.7, cy);
-                ctx.lineTo(cx, cy + s);
-                ctx.lineTo(cx - s * 0.7, cy);
-                ctx.closePath();
-                ctx.fill();
-                ctx.shadowBlur = 0;
-                if (proj.scale > 0.3) {
-                    ctx.font = `bold ${Math.max(6, Math.floor(8 * proj.scale))}px "Courier New"`;
-                    ctx.fillStyle = '#553300';
-                    ctx.textAlign = 'center';
-                    ctx.fillText('$', cx, cy + s * 0.35);
-                }
-                break;
-            case 'goldCoin':
-                // #1: Gold coins — spinning ellipse to differentiate from tokens
-                const spinW = Math.abs(Math.cos(ticks * 0.08 + c.z * 10)) * s * 0.8;
-                ctx.fillStyle = '#ffe066';
-                ctx.shadowColor = '#ffcc00';
-                ctx.shadowBlur = 10 * proj.scale;
-                ctx.beginPath();
-                ctx.ellipse(cx, cy, Math.max(1, spinW), s * 0.8, 0, 0, Math.PI * 2);
-                ctx.fill();
-                // Bright edge highlight at widest point
-                if (spinW > s * 0.3) {
-                    ctx.strokeStyle = '#fff8';
-                    ctx.lineWidth = 1;
-                    ctx.stroke();
-                }
-                ctx.shadowBlur = 0;
-                break;
-            case 'extraLife':
-                ctx.fillStyle = '#ff4477';
-                ctx.font = `${Math.max(10, Math.floor(16 * proj.scale))}px sans-serif`;
-                ctx.textAlign = 'center';
-                ctx.fillText('❤️', cx, cy + s * 0.4);
-                break;
-            case 'offGrid':
-            case 'burnNotice':
-            case 'insiderInfo':
-                const col = CONFIG.powerUps[c.ctype].color;
-                ctx.fillStyle = col;
-                ctx.shadowColor = col;
-                ctx.shadowBlur = 8 * proj.scale;
-                ctx.beginPath();
-                ctx.arc(cx, cy, s * 0.7, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.shadowBlur = 0;
-                break;
+const Bg = {
+    farOffset: 0,    // distant skyline
+    midOffset: 0,    // mid buildings
+    groundOffset: 0, // ground stripes
+    skyline: [],     // pre-generated silhouette points
+
+    init() {
+        // Pre-generate distant skyline silhouette (200 segments wide)
+        this.skyline = [];
+        for (let i = 0; i < 200; i++) {
+            this.skyline.push({
+                x: i * 24,
+                w: 18 + Math.random() * 14,
+                h: 30 + Math.random() * 80
+            });
         }
-        ctx.globalAlpha = 1;
-    }
-};
+    },
 
-const PlayerRenderer = {
-    draw(ctx, player, state, ticks) {
-        const x = player.screenX;
-        const y = CONFIG.player.y;
-        const w = CONFIG.player.width;
-        const h = CONFIG.player.height;
+    update(worldSpeed) {
+        const dt = 1 / 60;
+        this.farOffset    += worldSpeed * dt * 0.08;
+        this.midOffset    += worldSpeed * dt * 0.30;
+        this.groundOffset += worldSpeed * dt;
 
-        // Blink during invincibility
-        if (state.invincTimer > 0 && Math.floor(ticks / 4) % 2 === 0) return;
+        const W = CONFIG.canvas.width;
+        if (this.farOffset > W * 4)    this.farOffset    -= W * 4;
+        if (this.midOffset > W * 2)    this.midOffset    -= W * 2;
+        if (this.groundOffset > 1000)  this.groundOffset -= 1000;
+    },
 
-        // Off Grid glow
-        if (state.offGridTimer > 0) {
-            ctx.shadowColor = '#33ff88';
-            ctx.shadowBlur = 18;
+    draw(ctx, phase) {
+        const W = CONFIG.canvas.width;
+        const H = CONFIG.canvas.height;
+        const groundY = CONFIG.ground.y;
+        const ph = CONFIG.phases[Math.min(phase, CONFIG.phases.length - 1)];
+
+        // Sky gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, groundY);
+        grad.addColorStop(0, ph.skyTop);
+        grad.addColorStop(1, ph.skyBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, groundY);
+
+        // Distant skyline
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        const skyLen = this.skyline.length * 24;
+        for (let pass = 0; pass < 2; pass++) {
+            const baseX = -((this.farOffset) % skyLen) + pass * skyLen;
+            for (const b of this.skyline) {
+                const x = baseX + b.x;
+                if (x + b.w < 0 || x > W) continue;
+                ctx.fillRect(x, groundY - b.h, b.w, b.h);
+            }
         }
 
-        ctx.fillStyle = '#0e0e18';
+        // Mid signs (red glow rectangles, like billboards)
+        ctx.fillStyle = 'rgba(80, 10, 10, 0.35)';
+        for (let i = 0; i < 8; i++) {
+            const seed = i * 137;
+            const x = ((-this.midOffset + seed) % (W * 2)) - 100;
+            if (x < -120 || x > W) continue;
+            const y = groundY - 130 - (i % 3) * 18;
+            ctx.fillRect(x, y, 70, 30);
+            ctx.fillStyle = '#ff333344';
+            ctx.fillRect(x + 4, y + 4, 62, 22);
+            ctx.fillStyle = 'rgba(80, 10, 10, 0.35)';
+        }
 
-        // Legs (running animation)
-        const legOff = [0, -3, 3][player.animFrame];
-        ctx.fillRect(x - w * 0.2, y - 2 + legOff, w * 0.15, h * 0.2);
-        ctx.fillRect(x + w * 0.05, y - 2 - legOff, w * 0.15, h * 0.2);
+        // Ground
+        ctx.fillStyle = ph.ground;
+        ctx.fillRect(0, groundY, W, H - groundY);
 
-        // Body
-        ctx.fillRect(x - w * 0.25, y - h * 0.55, w * 0.5, h * 0.5);
+        // Ground stripes (fast scroll = world speed)
+        const sw = CONFIG.ground.stripeWidth;
+        const sg = CONFIG.ground.stripeGap;
+        const stripePeriod = sw + sg;
+        const startX = -((this.groundOffset) % stripePeriod);
+        ctx.fillStyle = CONFIG.ground.stripeColor;
+        for (let x = startX; x < W; x += stripePeriod) {
+            ctx.fillRect(x, groundY + 8, sw, 4);
+        }
 
-        // Hoodie
-        ctx.beginPath();
-        ctx.arc(x, y - h * 0.6, w * 0.35, Math.PI, 0);
-        ctx.lineTo(x + w * 0.3, y - h * 0.35);
-        ctx.lineTo(x - w * 0.3, y - h * 0.35);
-        ctx.closePath();
-        ctx.fill();
-
-        // Edge glow
-        ctx.strokeStyle = '#ff555540';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Eyes
-        ctx.fillStyle = '#ff555580';
-        ctx.fillRect(x - w * 0.1, y - h * 0.52, 2, 2);
-        ctx.fillRect(x + w * 0.08, y - h * 0.52, 2, 2);
-
-        ctx.shadowBlur = 0;
+        // Top edge of ground (highlight line)
+        ctx.fillStyle = 'rgba(255, 80, 80, 0.20)';
+        ctx.fillRect(0, groundY, W, 2);
     }
 };
 
@@ -899,56 +527,49 @@ const Game = {
         ticks: 0,
         score: 0,
         displayScore: 0,
-        distance: 0,
+        distance: 0,             // px traveled
         lives: 3,
         phase: 0,
-        speed: CONFIG.speed.base,
-        totalTokens: 0,
-        tokensInCombo: 0,
-        tokenMultiplier: 1,
-        obstaclesDodged: 0,
-        closestCall: Infinity,
-        closestCallMs: 999,
-        invincTimer: 0,
-        storedPowerUp: null,
-        offGridTimer: 0,
-        insiderInfoTimer: 0,
-        nearMissFlash: 0,
-        comboDisplay: 0,
-        comboBreakDisplay: 0,
-        headlineDisplay: 0,
-        headlineText: '',
-        phaseDisplay: 0,
-        dangerPulse: 0,
-        fedWarning: 0,
-        fedActive: false,
-        nextLifeScore: CONFIG.collectibles.extraLifeScore,
-        highScore: 0,
-        bestCombo: 0,
+        prevPhase: 0,
+        worldSpeed: 320,
+        targetSpeed: 320,
+        spawnTimer: 0,
+        invinc: 0,
+        streak: 0,
+        bestStreak: 0,
         peakMultiplier: 1,
-        prevMultiplier: 1,
+        multiplier: 1,
+        totalTokens: 0,
+        obstaclesDodged: 0,
         nearMissCount: 0,
-        nearMissStreak: 0,
-        phaseSlowMo: 0,
-        clutchSaveTimer: 0,
-        deathSlowMoTimer: 0,
-        multTierDisplay: 0,
-        multTierText: '',
-        fedSpawnPause: false,
-        patternQueue: [],
-        laneIndicatorFlash: 0,
-        laneIndicatorTimer: 0
+        closestPx: 999,
+        highScore: 0,
+        comboDisplayTimer: 0,
+        comboBreakTimer: 0,
+        comboBreakText: '',
+        levelUpTimer: 0,
+        nearMissFlash: 0,
+        flashAlpha: 0,
+        flashColor: '#ffffff',
+        phaseHeadline: '',
+        phaseHeadlineTimer: 0,
+        gameOverScheduled: false
     },
 
-    player: { lane: 1, screenX: 0, animFrame: 0, stepTimer: 0 },
+    player: {
+        y: 0,
+        velocityY: 0,
+        isOnGround: true,
+        isDucking: false,
+        trail: [],
+        runFrame: 0
+    },
+
     obstacles: [],
-    collectibles: [],
+    tokens: [],
     floatingTexts: [],
-    spawnTimer: 1.5,
-    collectSpawnTimer: 0.5,
+
     shake: { timer: 0, duration: 0, intensity: 0, x: 0, y: 0 },
-    flashAlpha: 0,
-    flashColor: '#ff0000',
 
     // ==========================================================================
     // INIT
@@ -956,14 +577,27 @@ const Game = {
 
     init() {
         this.canvas = document.getElementById('gameCanvas');
+        if (!this.canvas) return;
         this.ctx = this.canvas.getContext('2d');
         this.canvas.width = CONFIG.canvas.width;
         this.canvas.height = CONFIG.canvas.height;
-        this.state.highScore = parseInt(localStorage.getItem('debtRunnerHighScore')) || 0;
+
+        try {
+            this.state.highScore = parseInt(localStorage.getItem('debtRunnerHighScore')) || 0;
+        } catch (e) {
+            this.state.highScore = 0;
+        }
 
         Audio.init();
         Input.init();
+        Bg.init();
 
+        // Reset player to ground
+        this.player.y = CONFIG.ground.y - CONFIG.player.height;
+        this.player.velocityY = 0;
+        this.player.isOnGround = true;
+
+        // Buttons
         document.getElementById('startBtn')?.addEventListener('click', () => this.start());
         document.getElementById('restartBtn')?.addEventListener('click', () => this.restart());
         document.getElementById('pauseBtn')?.addEventListener('click', () => this.togglePause());
@@ -972,20 +606,26 @@ const Game = {
         window.addEventListener('resize', () => this._resize());
         this._resize();
 
-        this.player.screenX = Perspective.getLaneCenters()[1];
+        // Auto-pause on tab hide
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && this.state.running && !this.state.paused) {
+                this.togglePause();
+            }
+        });
+
+        // Start render loop
         this._lastTime = 0;
         this._accumulator = 0;
         requestAnimationFrame((t) => this._loop(t));
     },
 
-    // #9: Mobile landscape handling
     _resize() {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const ratio = CONFIG.canvas.width / CONFIG.canvas.height;
         if (vw <= 768 || (vh <= 500 && vw <= 1024)) {
-            const maxW = vw - 8;
-            const maxH = vh * (vh <= 500 ? 0.75 : 0.55);
+            const maxW = vw - 12;
+            const maxH = vh * (vh <= 500 ? 0.78 : 0.60);
             let dw = maxW, dh = dw / ratio;
             if (dh > maxH) { dh = maxH; dw = dh * ratio; }
             this.canvas.style.width = dw + 'px';
@@ -997,162 +637,162 @@ const Game = {
     },
 
     // ==========================================================================
-    // GAME CONTROL
+    // CONTROL
     // ==========================================================================
 
     start() {
-        document.getElementById('startScreen').style.display = 'none';
-        document.getElementById('pauseBtn').style.display = 'block';
+        const startEl = document.getElementById('startScreen');
+        if (startEl) startEl.style.display = 'none';
+        const pauseEl = document.getElementById('pauseBtn');
+        if (pauseEl) pauseEl.style.display = 'block';
+
         Audio.resume();
         Audio.play('start');
 
         const s = this.state;
-        Object.assign(s, {
-            running: true, paused: false, gameTime: 0, ticks: 0,
-            score: 0, displayScore: 0, distance: 0,
-            lives: CONFIG.lives.start, phase: 0, speed: CONFIG.speed.base,
-            totalTokens: 0, tokensInCombo: 0, tokenMultiplier: 1,
-            obstaclesDodged: 0, closestCall: Infinity, closestCallMs: 999,
-            invincTimer: 0, storedPowerUp: null,
-            offGridTimer: 0, insiderInfoTimer: 0,
-            nearMissFlash: 0, comboDisplay: 0, comboBreakDisplay: 0,
-            headlineDisplay: 0, headlineText: '', phaseDisplay: 0,
-            dangerPulse: 0, fedWarning: 0, fedActive: false,
-            nextLifeScore: CONFIG.collectibles.extraLifeScore,
-            bestCombo: 0, peakMultiplier: 1, prevMultiplier: 1,
-            nearMissCount: 0, nearMissStreak: 0, phaseSlowMo: 0,
-            clutchSaveTimer: 0, deathSlowMoTimer: 0,
-            multTierDisplay: 0, multTierText: '',
-            fedSpawnPause: false, patternQueue: [],
-            laneIndicatorFlash: 0, laneIndicatorTimer: 0
-        });
+        s.running = true;
+        s.paused = false;
+        s.gameTime = 0;
+        s.ticks = 0;
+        s.score = 0;
+        s.displayScore = 0;
+        s.distance = 0;
+        s.lives = CONFIG.player.startLives;
+        s.phase = 0;
+        s.prevPhase = 0;
+        s.worldSpeed = CONFIG.speed.byPhase[0];
+        s.targetSpeed = CONFIG.speed.byPhase[0];
+        s.spawnTimer = 1.0;
+        s.invinc = 0;
+        s.streak = 0;
+        s.bestStreak = 0;
+        s.peakMultiplier = 1;
+        s.multiplier = 1;
+        s.totalTokens = 0;
+        s.obstaclesDodged = 0;
+        s.nearMissCount = 0;
+        s.closestPx = 999;
+        s.comboDisplayTimer = 0;
+        s.comboBreakTimer = 0;
+        s.comboBreakText = '';
+        s.levelUpTimer = 0;
+        s.nearMissFlash = 0;
+        s.flashAlpha = 0;
+        s.phaseHeadline = '';
+        s.phaseHeadlineTimer = 0;
+        s.gameOverScheduled = false;
 
-        this.player = {
-            lane: 1,
-            screenX: Perspective.getLaneCenters()[1],
-            animFrame: 0,
-            stepTimer: 0
-        };
+        this.player.y = CONFIG.ground.y - CONFIG.player.height;
+        this.player.velocityY = 0;
+        this.player.isOnGround = true;
+        this.player.isDucking = false;
+        this.player.trail = [];
+        this.player.runFrame = 0;
+
         this.obstacles = [];
-        this.collectibles = [];
+        this.tokens = [];
         this.floatingTexts = [];
-        this.spawnTimer = 0.8;
-        this.collectSpawnTimer = 0.3;
         this.particles.clear();
         this.shake = { timer: 0, duration: 0, intensity: 0, x: 0, y: 0 };
-        this.flashAlpha = 0;
-        Input.flush();
+
+        Input.reset();
     },
 
     restart() {
-        document.getElementById('gameOverScreen').classList.remove('active');
+        const goEl = document.getElementById('gameOverScreen');
+        if (goEl) goEl.classList.remove('active');
         this.start();
     },
 
     togglePause() {
         if (!this.state.running) return;
         this.state.paused = !this.state.paused;
-        const t = this.state.paused ? '▶ RESUME' : '⏸ PAUSE';
-        document.getElementById('pauseBtn').textContent = t;
-        document.getElementById('pauseBtnMobile').textContent = t;
+        if (!this.state.paused) Audio.resume();
+        const text = this.state.paused ? '▶ RESUME' : '⏸ PAUSE';
+        const pb = document.getElementById('pauseBtn');
+        const pm = document.getElementById('pauseBtnMobile');
+        if (pb) pb.textContent = text;
+        if (pm) pm.textContent = text;
     },
 
     endGame() {
+        if (!this.state.running) return;
         this.state.running = false;
-        document.getElementById('pauseBtn').style.display = 'none';
+        this.state.gameOverScheduled = false;
+
+        const pauseEl = document.getElementById('pauseBtn');
+        if (pauseEl) pauseEl.style.display = 'none';
+
         Audio.play('gameOver');
-        this.flashAlpha = 0.5;
-        this.flashColor = '#ff0000';
+        Haptic.gameOver();
+        this.state.flashAlpha = CONFIG.flash.gameOver.alpha;
+        this.state.flashColor = CONFIG.flash.gameOver.color;
 
         const s = this.state;
-
-        // High score
         if (s.score > s.highScore) {
             s.highScore = s.score;
-            localStorage.setItem('debtRunnerHighScore', s.highScore);
-            document.getElementById('highScoreNotice').textContent = '🏆 NEW HIGH SCORE! 🏆';
-            document.getElementById('highScoreNotice').classList.add('active');
+            try { localStorage.setItem('debtRunnerHighScore', s.highScore); } catch (e) {}
+            const hsn = document.getElementById('highScoreNotice');
+            if (hsn) {
+                hsn.textContent = '🏆 NEW HIGH SCORE! 🏆';
+                hsn.classList.add('active');
+            }
         } else {
-            document.getElementById('highScoreNotice').classList.remove('active');
+            const hsn = document.getElementById('highScoreNotice');
+            if (hsn) hsn.classList.remove('active');
         }
 
-        // Stats
-        document.getElementById('finalScore').textContent = s.score.toLocaleString();
-        document.getElementById('finalPhase').textContent = CONFIG.phases[Math.min(s.phase, CONFIG.phases.length - 1)].name;
-        document.getElementById('finalDistance').textContent = Math.floor(s.distance * 10);
-        document.getElementById('finalTokens').textContent = s.totalTokens;
-        document.getElementById('finalDodged').textContent = s.obstaclesDodged;
-        document.getElementById('finalClosest').textContent = s.closestCallMs < 999 ? s.closestCallMs + 'ms' : '—';
-        document.getElementById('finalNearMisses').textContent = s.nearMissCount;
-        document.getElementById('finalPeakMult').textContent = '×' + s.peakMultiplier;
+        // Populate final-stats DOM (preserved IDs from original)
+        const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        set('finalScore', s.score.toLocaleString());
+        set('finalPhase', CONFIG.phases[Math.min(s.phase, CONFIG.phases.length - 1)].name);
+        set('finalDistance', Math.floor(s.distance).toLocaleString());
+        set('finalTokens', s.totalTokens);
+        set('finalDodged', s.obstaclesDodged);
+        // closestPx → ms (time-to-impact at current world speed)
+        if (s.closestPx < 999 && s.worldSpeed > 0) {
+            set('finalClosest', Math.round(s.closestPx / s.worldSpeed * 1000) + 'ms');
+        } else {
+            set('finalClosest', '—');
+        }
+        set('finalNearMisses', s.nearMissCount);
+        set('finalPeakMult', '×' + s.peakMultiplier);
 
+        // Vanity: debt dodged (each obstacle = $250M dodged)
         const dd = s.obstaclesDodged * 250_000_000;
-        document.getElementById('finalDebtDodged').textContent =
+        set('finalDebtDodged',
             dd >= 1e12 ? '$' + (dd / 1e12).toFixed(1) + 'T' :
             dd >= 1e9  ? '$' + (dd / 1e9).toFixed(1) + 'B' :
-            '$' + (dd / 1e6).toFixed(0) + 'M';
+            '$' + (dd / 1e6).toFixed(0) + 'M');
 
-        // "Almost" messaging
+        // "Almost" message
         const almostEl = document.getElementById('almostMessage');
         if (almostEl) {
             let msg = '';
-            const nextPhaseIdx = Math.min(s.phase + 1, CONFIG.phases.length - 1);
-
-            if (nextPhaseIdx > s.phase) {
-                const nextScore = CONFIG.phases[nextPhaseIdx].score;
-                const gap = nextScore - s.score;
+            const nextIdx = Math.min(s.phase + 1, CONFIG.phases.length - 1);
+            if (nextIdx > s.phase) {
+                const nextScore = CONFIG.phases[nextIdx].score;
                 const prevScore = CONFIG.phases[s.phase].score;
                 const progress = (s.score - prevScore) / (nextScore - prevScore);
                 if (progress >= 0.6) {
-                    msg = '🔥 ' + gap.toLocaleString() + ' points from ' + CONFIG.phases[nextPhaseIdx].name + ' — you were so close';
+                    msg = '🔥 ' + (nextScore - s.score).toLocaleString() + ' points from ' +
+                        CONFIG.phases[nextIdx].name + ' — you were so close';
                 }
             } else {
                 msg = '💀 You reached SYSTEM COLLAPSE — respect';
             }
-
-            // #9: Multiplier tier proximity
-            if (!msg) {
-                const tiers = CONFIG.scoring.multiplierTiers;
-                for (let i = tiers.length - 1; i >= 0; i--) {
-                    if (s.totalTokens < tiers[i].min && s.totalTokens >= tiers[i].min - 5) {
-                        const needed = tiers[i].min - s.totalTokens;
-                        msg = '💰 ' + needed + ' more tokens for ×' + tiers[i].mult + ' — so close';
-                        break;
-                    }
-                }
-            }
-
-            // Closest call
-            if (!msg && s.closestCallMs < 20) {
-                msg = '⚡ ' + s.closestCallMs + 'ms from death — that was insane';
-            }
-
-            // Near miss count
-            if (!msg && s.nearMissCount >= 5) {
-                msg = '🎯 ' + s.nearMissCount + ' near misses — you live on the edge';
-            }
-
-            // Best combo chain
-            if (!msg && s.bestCombo >= 3) {
-                msg = '🔗 ' + s.bestCombo + ' token combo chain — keep chasing them';
-            }
-
-            if (msg) {
-                almostEl.textContent = msg;
-                almostEl.style.display = 'block';
-            } else {
-                almostEl.style.display = 'none';
-            }
+            almostEl.textContent = msg;
         }
 
         setTimeout(() => {
-            document.getElementById('gameOverScreen').classList.add('active');
+            const goEl = document.getElementById('gameOverScreen');
+            if (goEl) goEl.classList.add('active');
             setupScoreSubmissionUI(s.score);
         }, CONFIG.fx.gameOverDelay);
     },
 
     // ==========================================================================
-    // GAME LOOP
+    // MAIN LOOP — fixed timestep
     // ==========================================================================
 
     _loop(now) {
@@ -1163,15 +803,21 @@ const Game = {
             if (dt > 0.25) dt = 0.25;
             this._accumulator += dt;
 
-            while (this._accumulator >= 1 / 60) {
-                this._update();
-                this._accumulator -= 1 / 60;
+            const STEP = 1 / 60;
+            while (this._accumulator >= STEP) {
+                this._update(STEP);
+                this._accumulator -= STEP;
                 this.state.ticks++;
             }
         }
         this._lastTime = now;
 
-        if (!this.state.paused) this.particles.update();
+        // Always update visual systems (background continues animating on menus)
+        if (!this.state.paused) {
+            this.particles.update();
+            Bg.update(this.state.running ? this.state.worldSpeed : 200);
+        }
+
         this._render();
     },
 
@@ -1179,659 +825,459 @@ const Game = {
     // UPDATE
     // ==========================================================================
 
-    _update() {
-        const DT = 1 / 60;
+    _update(dt) {
         const s = this.state;
+        s.gameTime += dt;
 
-        // Time scaling
-        let ts = 1;
-        if (s.insiderInfoTimer > 0) ts = 0.5;
-        if (s.phaseSlowMo > 0) ts = 0.4;
-        if (s.clutchSaveTimer > 0) ts = CONFIG.clutchSave.timeScale;
-        if (s.deathSlowMoTimer > 0) ts = CONFIG.deathSlowMo.timeScale;
-        const eDT = DT * ts;
-        s.gameTime += eDT;
-
-        // Input
-        const input = Input.flush();
-        if (input.dir !== 0) {
-            const nl = this.player.lane + input.dir;
-            if (nl >= 0 && nl <= 2 && nl !== this.player.lane) {
-                this.player.lane = nl;
-                Audio.play('switch');
-            }
-        }
-        if (input.pu && s.storedPowerUp) this._activatePowerUp();
-
-        // Player screen position lerp
-        const centers = Perspective.getLaneCenters();
-        const tgt = centers[this.player.lane];
-        const dx = tgt - this.player.screenX;
-        if (Math.abs(dx) > 1) {
-            this.player.screenX += dx * Math.min(1, (1 / CONFIG.player.switchTime) * DT);
-        } else {
-            this.player.screenX = tgt;
-        }
-
-        // Speed — #5: cap score-based accel at max phase
-        const maxPhaseIdx = CONFIG.phases.length - 1;
-        const scoreAccel = s.phase >= maxPhaseIdx ? 0 : Math.floor(s.score / 100) * CONFIG.speed.accelSmooth;
-        s.speed = Math.min(CONFIG.speed.max,
-            CONFIG.speed.base + s.phase * CONFIG.speed.accelPerPhase + scoreAccel);
-
-        // Distance / score
-        s.distance += s.speed * eDT;
-        s.score = Math.max(s.score,
-            Math.floor(s.gameTime * CONFIG.scoring.distanceRate) + s.totalTokens * CONFIG.scoring.tokenBase);
-
-        // Running animation
-        this.player.stepTimer -= eDT;
-        if (this.player.stepTimer <= 0) {
-            this.player.animFrame = (this.player.animFrame + 1) % 3;
-            this.player.stepTimer = Math.max(0.06, 0.2 - s.speed * 0.15);
-        }
-
-        // Spawning
-        this._spawnObstacles(eDT);
-        this._spawnCollectibles(eDT);
-
-        // Entity updates
-        this._updateObstacles(eDT);
-        this._updateCollectibles(eDT);
-
-        // Timers
-        s.invincTimer = Math.max(0, s.invincTimer - DT);
-        s.offGridTimer = Math.max(0, s.offGridTimer - DT);
-        s.insiderInfoTimer = Math.max(0, s.insiderInfoTimer - DT);
-        s.nearMissFlash = Math.max(0, s.nearMissFlash - DT);
-        s.comboDisplay = Math.max(0, s.comboDisplay - DT);
-        s.comboBreakDisplay = Math.max(0, s.comboBreakDisplay - DT);
-        s.headlineDisplay = Math.max(0, s.headlineDisplay - DT);
-        s.phaseDisplay = Math.max(0, s.phaseDisplay - DT);
-        s.phaseSlowMo = Math.max(0, s.phaseSlowMo - DT);
-        s.clutchSaveTimer = Math.max(0, s.clutchSaveTimer - DT);
-        s.multTierDisplay = Math.max(0, s.multTierDisplay - DT);
-        s.laneIndicatorTimer = Math.max(0, s.laneIndicatorTimer - DT);
-        if (s.fedWarning > 0) s.fedWarning -= DT;
-
-        // Death slow-mo — countdown then endGame
-        if (s.deathSlowMoTimer > 0) {
-            s.deathSlowMoTimer -= DT;
-            if (s.deathSlowMoTimer <= 0) {
-                this.endGame();
-            }
-        }
-
-        // Danger pulse
-        if (s.lives === 1) {
-            s.dangerPulse += DT * CONFIG.fx.dangerPulseSpeed;
-        } else {
-            s.dangerPulse = 0;
-        }
-
-        // Shake
-        if (this.shake.timer > 0) {
-            this.shake.timer -= DT;
-            const p = this.shake.timer / this.shake.duration;
-            this.shake.x = (Math.random() - 0.5) * this.shake.intensity * p * 2;
-            this.shake.y = (Math.random() - 0.5) * this.shake.intensity * p * 2;
-        } else {
-            this.shake.x = 0;
-            this.shake.y = 0;
-        }
-
-        // Score display smoothing
-        if (s.displayScore < s.score) {
-            s.displayScore += Math.ceil((s.score - s.displayScore) * CONFIG.fx.scoreSmoothing);
-        }
-
-        // Floating texts
-        for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
-            const ft = this.floatingTexts[i];
-            ft.y -= 1.2;
-            ft.life -= DT * 1.4;
-            if (ft.life <= 0) this.floatingTexts.splice(i, 1);
-        }
-
-        // Phase check
+        this._updateSpeed(dt);
+        this._updatePlayer(dt);
+        this._updateObstacles(dt);
+        this._updateTokens(dt);
+        this._spawn(dt);
+        this._checkCollisions();
+        this._updateScore(dt);
         this._checkPhase();
+        this._updateTimers(dt);
+        this._updateShake(dt);
     },
 
-    // --- Obstacle Spawning ---
-    _spawnObstacles(dt) {
+    _updateSpeed(dt) {
         const s = this.state;
+        const targetIdx = Math.min(s.phase, CONFIG.speed.byPhase.length - 1);
+        s.targetSpeed = CONFIG.speed.byPhase[targetIdx];
+        // Smooth interpolation
+        const k = Math.min(1, dt / CONFIG.speed.rampTime);
+        s.worldSpeed += (s.targetSpeed - s.worldSpeed) * k;
+    },
 
-        // #8: Pause spawning during Fed warning
-        if (s.fedSpawnPause) return;
+    _updatePlayer(dt) {
+        const p = this.player;
+        const s = this.state;
+        const groundTop = CONFIG.ground.y;
 
-        // #4: Process pattern queue first
-        if (s.patternQueue.length > 0) {
-            this.spawnTimer -= dt;
-            if (this.spawnTimer > 0) return;
-            const next = s.patternQueue.shift();
-            this.spawnTimer = next.delay || 0.35;
-            this._spawnSingleObstacle(next.lane, next.type);
-            return;
+        // Jump input — only when on ground and not ducking
+        if (Input.consumeJump() && p.isOnGround && !p.isDucking) {
+            p.velocityY = CONFIG.player.jumpForce;
+            p.isOnGround = false;
+            Audio.play('jump');
+            Haptic.tap();
         }
 
-        this.spawnTimer -= dt;
-        if (this.spawnTimer > 0) return;
-
-        const phase = Math.min(s.phase, CONFIG.phases.length - 1);
-        const interval = Math.max(CONFIG.obstacles.minInterval,
-            CONFIG.obstacles.baseInterval - phase * 0.25 - s.speed * 0.5);
-        this.spawnTimer = interval * (0.8 + Math.random() * 0.4);
-
-        // #3: Guarantee first obstacle within 1.2s
-        if (s.gameTime < 0.5 && s.obstaclesDodged === 0 && this.obstacles.length === 0) {
-            this.spawnTimer = 0;
+        // Ducking — only on ground
+        const wasDucking = p.isDucking;
+        p.isDucking = Input.duckHeld && p.isOnGround;
+        if (p.isDucking && !wasDucking) {
+            Audio.play('duck');
         }
 
-        // #4: Occasionally trigger patterns at phase 2+
-        if (phase >= CONFIG.patterns.firstPhase && Math.random() < CONFIG.patterns.chance) {
-            this._queuePattern(phase);
-            return;
-        }
+        // Gravity
+        if (!p.isOnGround) {
+            p.velocityY += CONFIG.player.gravity * dt;
+            p.y += p.velocityY * dt;
 
-        const avail = CONFIG.obstacles.types.filter(t => phase >= t.phase);
-        if (!avail.length) return;
-
-        // Weighted random selection
-        const totalW = avail.reduce((sum, t) => sum + t.weight, 0);
-        let roll = Math.random() * totalW;
-        let chosen = avail[0];
-        for (const t of avail) {
-            roll -= t.weight;
-            if (roll <= 0) { chosen = t; break; }
-        }
-
-        let lane = Math.floor(Math.random() * 3);
-        if (chosen.lanes === 2) lane = Math.floor(Math.random() * 2);
-
-        // #5: Safe-lane guarantee — don't spawn if all 3 lanes are already covered
-        const incomingLanes = new Set();
-        for (const ob of this.obstacles) {
-            if (ob.z > CONFIG.perspective.playerZ + 0.10 && !ob.passed) {
-                for (const l of ob.occupiedLanes) incomingLanes.add(l);
+            const restingY = groundTop - CONFIG.player.height;
+            if (p.y >= restingY) {
+                p.y = restingY;
+                p.velocityY = 0;
+                p.isOnGround = true;
             }
-        }
-        if (incomingLanes.has(0) && incomingLanes.has(1) && incomingLanes.has(2)) {
-            // All lanes blocked by incoming obstacles — skip this spawn
-            return;
+        } else {
+            // Snap to ground (covers ducking shrink)
+            p.y = groundTop - CONFIG.player.height;
         }
 
-        this.obstacles.push({
-            type: chosen.name,
-            z: CONFIG.perspective.spawnZ,
-            lane: lane - 1 + (chosen.lanes === 2 ? 0.5 : 0),
-            tw: chosen.w * (chosen.lanes === 2 ? 2 : 1),
-            th: chosen.h,
-            lanes: chosen.lanes,
-            occupiedLanes: chosen.lanes === 2 ? [lane, lane + 1] : [lane],
-            color: chosen.color,
-            death: chosen.death || false,
-            passed: false,
-            nearMissed: false
-        });
+        // Run animation cycle
+        p.runFrame += dt * 12;
 
-        // #8: Enhanced Fed spawn — pause normal spawns during warning
-        if (phase >= CONFIG.theFed.firstPhase && Math.random() < CONFIG.theFed.chance && !s.fedActive) {
-            s.fedWarning = CONFIG.theFed.warningTime;
-            s.fedActive = true;
-            s.fedSpawnPause = true;
-            Audio.play('fedWarning');
-            setTimeout(() => {
-                if (!s.running) return;
-                s.fedSpawnPause = false;
-                const gl = Math.floor(Math.random() * 3);
-                this.obstacles.push({
-                    type: 'The Fed',
-                    z: CONFIG.perspective.spawnZ,
-                    lane: 0,
-                    tw: 3, th: 2,
-                    lanes: 3,
-                    occupiedLanes: [0, 1, 2].filter(l => l !== gl),
-                    gapLane: gl - 1,
-                    color: '#0a000a',
-                    death: false,
-                    passed: false,
-                    nearMissed: false
-                });
-                setTimeout(() => { s.fedActive = false; }, 4000);
-            }, CONFIG.theFed.warningTime * 1000);
+        // Trail (only mid-jump for visual flair)
+        if (!p.isOnGround) {
+            p.trail.unshift({ x: CONFIG.player.x, y: p.y });
+            if (p.trail.length > CONFIG.player.trailLength) p.trail.pop();
+        } else if (p.trail.length > 0) {
+            p.trail.pop();
         }
     },
 
-    // #4: Pattern queue helper — spawns a single obstacle by lane index
-    _spawnSingleObstacle(laneIdx, typeName) {
-        const phase = Math.min(this.state.phase, CONFIG.phases.length - 1);
-        const avail = CONFIG.obstacles.types.filter(t => phase >= t.phase && t.lanes === 1);
-        const chosen = typeName
-            ? avail.find(t => t.name === typeName) || avail[0]
-            : avail[Math.floor(Math.random() * avail.length)];
-        if (!chosen) return;
-
-        this.obstacles.push({
-            type: chosen.name,
-            z: CONFIG.perspective.spawnZ,
-            lane: laneIdx - 1,
-            tw: chosen.w,
-            th: chosen.h,
-            lanes: 1,
-            occupiedLanes: [laneIdx],
-            color: chosen.color,
-            death: chosen.death || false,
-            passed: false,
-            nearMissed: false
-        });
-    },
-
-    // #4: Queue a named pattern
-    _queuePattern(phase) {
-        const type = CONFIG.patterns.types[Math.floor(Math.random() * CONFIG.patterns.types.length)];
-        const q = this.state.patternQueue;
-        const spd = Math.max(0.2, 0.4 - phase * 0.03); // faster spacing at higher phases
-
-        switch (type) {
-            case 'zigzag':
-                // Alternating lanes: left, right, left
-                q.push({ lane: 0, delay: spd });
-                q.push({ lane: 2, delay: spd });
-                q.push({ lane: 0, delay: spd });
-                break;
-            case 'gauntlet':
-                // 3 single-lane obstacles with clear gaps
-                const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
-                q.push({ lane: lanes[0], delay: spd });
-                q.push({ lane: lanes[1], delay: spd });
-                q.push({ lane: lanes[2], delay: spd });
-                break;
-            case 'corridor':
-                // Two adjacent lanes blocked, one escape — repeated twice
-                const escape = Math.floor(Math.random() * 3);
-                const blocked = [0, 1, 2].filter(l => l !== escape);
-                q.push({ lane: blocked[0], delay: 0.05 }); // near-simultaneous
-                q.push({ lane: blocked[1], delay: spd * 1.5 });
-                q.push({ lane: blocked[0], delay: 0.05 });
-                q.push({ lane: blocked[1], delay: spd });
-                break;
+    _hitbox() {
+        const p = this.player;
+        const groundTop = CONFIG.ground.y;
+        const w = CONFIG.player.width;
+        let h, y;
+        if (p.isDucking) {
+            h = CONFIG.player.duckHeight;
+            y = groundTop - h;
+        } else {
+            h = CONFIG.player.height;
+            y = p.y;
         }
+        const insetX = w * CONFIG.player.hitboxInsetX;
+        const insetY = h * CONFIG.player.hitboxInsetY;
+        return {
+            x: CONFIG.player.x + insetX,
+            y: y + insetY,
+            w: w - insetX * 2,
+            h: h - insetY * 2,
+            // Visual bounds (no inset) for closest-px tracking
+            visX: CONFIG.player.x,
+            visY: y,
+            visW: w,
+            visH: h
+        };
     },
 
-    // --- Obstacle Update ---
     _updateObstacles(dt) {
         const s = this.state;
-        const pZ = CONFIG.perspective.playerZ;
-
         for (let i = this.obstacles.length - 1; i >= 0; i--) {
-            const ob = this.obstacles[i];
-            ob.z -= s.speed * dt;
+            const o = this.obstacles[i];
+            o.x -= s.worldSpeed * dt;
 
-            // Off screen
-            if (ob.z < -0.1) {
-                if (!ob.passed) {
-                    ob.passed = true;
-                    s.obstaclesDodged++;
-                }
-                this.obstacles.splice(i, 1);
-                continue;
-            }
-
-            if (ob.passed) continue;
-
-            const inv = s.offGridTimer > 0 || s.invincTimer > 0;
-
-            // #1: Clutch save — wider pre-detection zone triggers slow-mo
-            const clutchRange = CONFIG.clutchSave.zRange;
-            if (!inv && s.clutchSaveTimer <= 0 && s.deathSlowMoTimer <= 0 &&
-                Math.abs(ob.z - pZ) < clutchRange && Math.abs(ob.z - pZ) >= 0.035) {
-                if (ob.occupiedLanes.includes(this.player.lane)) {
-                    s.clutchSaveTimer = CONFIG.clutchSave.duration;
-                }
-            }
-
-            // Collision zone
-            if (Math.abs(ob.z - pZ) < 0.035) {
-                const hit = ob.occupiedLanes.includes(this.player.lane);
-
-                if (hit && !inv) {
-                    this._onHit(i, ob.death);
-                    continue;
-                }
-
-                // Phase through with Off Grid
-                if (hit && s.offGridTimer > 0) {
-                    const p = Perspective.project(ob.z, ob.lane);
-                    this.particles.emit(p.x, p.y, 5, {
-                        color: '#33ff88', speed: 80, life: 0.3, size: 3
-                    });
-                    this.obstacles.splice(i, 1);
-                    s.obstaclesDodged++;
-                    continue;
-                }
-
-                // Near miss
-                if (!hit && !ob.nearMissed) {
-                    ob.nearMissed = true;
-                    if (ob.occupiedLanes.some(l => Math.abs(l - this.player.lane) === 1)) {
-                        this._onNearMiss(ob);
+            // Track closest approach (visual bounds vs visual obstacle bounds)
+            if (!o.scored && !o.hit) {
+                const hb = this._hitbox();
+                // Check if obstacle is overlapping vertically with player visual
+                const yOverlap = !(o.y + o.h < hb.visY || o.y > hb.visY + hb.visH);
+                if (yOverlap) {
+                    // Horizontal distance between bboxes
+                    let xDist = Math.max(0,
+                        Math.max(hb.visX - (o.x + o.w), o.x - (hb.visX + hb.visW)));
+                    if (xDist < s.closestPx && xDist >= 0) {
+                        // Only update closest when obstacle is in front of or overlapping player
+                        if (o.x + o.w > hb.visX - 50) {
+                            s.closestPx = xDist;
+                        }
                     }
                 }
             }
 
-            // Mark passed
-            if (ob.z < pZ - 0.04 && !ob.passed) {
-                ob.passed = true;
-                s.obstaclesDodged++;
-                // Reset near miss streak if this wasn't a near miss
-                if (!ob.nearMissed) s.nearMissStreak = 0;
+            // Score when obstacle fully passes the player
+            if (!o.scored && (o.x + o.w) < CONFIG.player.x) {
+                o.scored = true;
+                this._onDodge(o);
+            }
+
+            // Remove off-screen
+            if (o.x + o.w < -50) {
+                this.obstacles.splice(i, 1);
             }
         }
     },
 
-    // --- Hit Handler ---
-    _onHit(idx, death) {
+    _updateTokens(dt) {
         const s = this.state;
-        this.obstacles.splice(idx, 1);
+        const hb = this._hitbox();
+        const playerCx = hb.visX + hb.visW / 2;
+        const playerCy = hb.visY + hb.visH / 2;
 
-        if (death) {
-            s.lives = 0;
-            Audio.play('death');
-        } else {
-            s.lives--;
-            Audio.play('hit');
-        }
+        for (let i = this.tokens.length - 1; i >= 0; i--) {
+            const tk = this.tokens[i];
+            tk.x -= s.worldSpeed * dt;
+            tk.bobPhase += dt * CONFIG.token.bobSpeed;
 
-        // #6: Combo break feedback
-        if (s.tokensInCombo > 0) {
-            s.comboBreakDisplay = CONFIG.fx.comboBreakDur;
-            this.floatingTexts.push({
-                x: this.player.screenX,
-                y: CONFIG.player.y - 80,
-                text: 'COMBO BROKEN',
-                color: '#ff4444',
-                life: 0.8
-            });
-        }
-
-        s.invincTimer = CONFIG.player.invincTime;
-        s.tokensInCombo = 0;
-        s.nearMissStreak = 0;
-
-        this.shake.intensity = CONFIG.shake.hitIntensity;
-        this.shake.duration = CONFIG.shake.hitDuration;
-        this.shake.timer = CONFIG.shake.hitDuration;
-        this.flashAlpha = 0.3;
-        this.flashColor = death ? '#ffffff' : '#ff0000';
-
-        this.particles.emit(this.player.screenX, CONFIG.player.y - 20,
-            CONFIG.fx.hitParticles,
-            { color: '#ff3333', speed: 180, life: 0.5, size: 4 }
-        );
-
-        if (s.lives <= 0) {
-            // #5: Cinematic death slow-mo before game over
-            s.deathSlowMoTimer = CONFIG.deathSlowMo.duration;
-        }
-    },
-
-    // --- Near Miss ---
-    _onNearMiss(ob) {
-        const s = this.state;
-
-        // #7: Consecutive near miss streak — escalating bonus
-        s.nearMissStreak++;
-        const streakMult = Math.min(s.nearMissStreak, CONFIG.nearMissStreak.maxMultiplier);
-        const bonus = CONFIG.scoring.nearMissBonus * s.tokenMultiplier * streakMult;
-
-        s.score += bonus;
-        s.nearMissFlash = CONFIG.fx.nearMissFlashDur;
-        s.nearMissCount++;
-
-        const ms = Math.max(1, Math.round(Math.abs(ob.z - CONFIG.perspective.playerZ) / s.speed * 1000));
-        if (ms < s.closestCallMs) s.closestCallMs = ms;
-
-        Audio.play('nearMiss');
-
-        const streakLabel = streakMult > 1 ? ' (×' + streakMult + ' STREAK)' : '';
-        this.floatingTexts.push({
-            x: this.player.screenX,
-            y: CONFIG.player.y - 60,
-            text: 'NEAR MISS! +' + bonus + streakLabel,
-            color: streakMult >= 3 ? '#ffaa00' : '#ffdd44',
-            life: 1
-        });
-        this.particles.emit(this.player.screenX, CONFIG.player.y - 30,
-            CONFIG.fx.nearMissParticles + streakMult * 3,
-            { color: streakMult >= 3 ? '#ffaa00' : '#ffdd44', speed: 140 + streakMult * 20, life: 0.4, size: 3 }
-        );
-    },
-
-    // --- Collectible Spawning ---
-    _spawnCollectibles(dt) {
-        const s = this.state;
-        this.collectSpawnTimer -= dt;
-        if (this.collectSpawnTimer > 0) return;
-
-        this.collectSpawnTimer = CONFIG.collectibles.tokenInterval * (0.8 + Math.random() * 0.4);
-        const lane = Math.floor(Math.random() * 3);
-        let ctype = 'token';
-        const roll = Math.random();
-
-        if (roll < CONFIG.collectibles.powerUpChance) {
-            ctype = ['offGrid', 'burnNotice', 'insiderInfo'][Math.floor(Math.random() * 3)];
-        } else if (roll < CONFIG.collectibles.powerUpChance + CONFIG.collectibles.goldCoinChance) {
-            ctype = 'goldCoin';
-        }
-
-        if (s.score >= s.nextLifeScore && s.lives < CONFIG.lives.max) {
-            ctype = 'extraLife';
-            s.nextLifeScore += CONFIG.collectibles.extraLifeScore;
-        }
-
-        this.collectibles.push({
-            z: CONFIG.perspective.spawnZ,
-            lane: lane - 1,
-            laneIdx: lane,
-            ctype
-        });
-    },
-
-    // --- Collectible Update ---
-    _updateCollectibles(dt) {
-        const s = this.state;
-
-        for (let i = this.collectibles.length - 1; i >= 0; i--) {
-            const c = this.collectibles[i];
-            c.z -= s.speed * dt;
-
-            if (c.z < -0.1) {
-                if (c.ctype === 'token') s.tokensInCombo = 0;
-                this.collectibles.splice(i, 1);
+            // Off-screen
+            if (tk.x + CONFIG.token.size < -20) {
+                this.tokens.splice(i, 1);
                 continue;
             }
 
-            // Collection check
-            if (Math.abs(c.z - CONFIG.perspective.playerZ) < 0.04 && c.laneIdx === this.player.lane) {
-                this.collectibles.splice(i, 1);
-                this._onCollect(c);
+            const tkY = tk.baseY + Math.sin(tk.bobPhase) * CONFIG.token.bobAmount;
+            const tkCx = tk.x + CONFIG.token.size / 2;
+            const tkCy = tkY + CONFIG.token.size / 2;
+
+            // Collision check (circle-rect)
+            const dx = Math.max(hb.x - tkCx, 0, tkCx - (hb.x + hb.w));
+            const dy = Math.max(hb.y - tkCy, 0, tkCy - (hb.y + hb.h));
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < CONFIG.token.size / 2) {
+                this.tokens.splice(i, 1);
+                this._collectToken(tkCx, tkCy);
             }
         }
     },
 
-    // --- Collect Handler ---
-    _onCollect(c) {
+    _spawn(dt) {
         const s = this.state;
-        const proj = Perspective.project(CONFIG.perspective.playerZ, c.lane);
+        s.spawnTimer -= dt;
+        if (s.spawnTimer > 0) return;
 
-        switch (c.ctype) {
-            case 'token':
-                s.score += CONFIG.scoring.tokenBase * s.tokenMultiplier;
-                s.totalTokens++;
-                s.tokensInCombo++;
-                Audio.play('token', s.tokensInCombo);
+        const phaseIdx = Math.min(s.phase, CONFIG.spawn.intervalByPhase.length - 1);
+        const [minI, maxI] = CONFIG.spawn.intervalByPhase[phaseIdx];
+        s.spawnTimer = minI + Math.random() * (maxI - minI);
 
-                // Combo check
-                if (s.tokensInCombo >= CONFIG.scoring.comboLength) {
-                    const cb = CONFIG.scoring.comboBonus * s.tokenMultiplier;
-                    s.score += cb;
-                    if (s.tokensInCombo > s.bestCombo) s.bestCombo = s.tokensInCombo;
-                    s.tokensInCombo = 0;
-                    s.comboDisplay = CONFIG.fx.comboDisplayDur;
-                    Audio.play('combo');
-                    this.floatingTexts.push({
-                        x: proj.x, y: proj.y - 30,
-                        text: 'COMBO! +' + cb, color: '#ffcc00', life: 1
-                    });
-                    this.particles.emit(proj.x, proj.y, CONFIG.fx.comboParticles, {
-                        color: '#ffcc00', speed: 140, life: 0.5, size: 3
-                    });
-                }
+        // Decide LOW vs HIGH
+        const highChance = CONFIG.spawn.highChanceByPhase[phaseIdx];
+        const isHigh = Math.random() < highChance;
 
-                this._updateMult();
-                this.particles.emit(proj.x, proj.y, CONFIG.fx.tokenParticles, {
-                    color: '#ffcc00', speed: 80, life: 0.3, size: 2
-                });
-                break;
+        const W = CONFIG.canvas.width;
+        const groundY = CONFIG.ground.y;
 
-            case 'goldCoin':
-                s.score += 50 * s.tokenMultiplier;
-                Audio.play('goldCoin');
-                this.floatingTexts.push({
-                    x: proj.x, y: proj.y - 30,
-                    text: '+' + (50 * s.tokenMultiplier), color: '#ffcc00', life: 0.8
-                });
-                break;
+        if (isHigh) {
+            const pool = CONFIG.obstacles.high;
+            const def = pool[Math.floor(Math.random() * pool.length)];
+            this.obstacles.push({
+                type: 'high',
+                name: def.name,
+                x: W + 10,
+                y: groundY - def.gapBottom - def.h,
+                w: def.w,
+                h: def.h,
+                color: def.color,
+                accent: def.accent,
+                scored: false,
+                hit: false
+            });
+        } else {
+            const pool = CONFIG.obstacles.low;
+            const def = pool[Math.floor(Math.random() * pool.length)];
+            this.obstacles.push({
+                type: 'low',
+                name: def.name,
+                x: W + 10,
+                y: groundY - def.h,
+                w: def.w,
+                h: def.h,
+                color: def.color,
+                accent: def.accent,
+                scored: false,
+                hit: false
+            });
+        }
 
-            case 'extraLife':
-                if (s.lives < CONFIG.lives.max) {
-                    s.lives++;
-                    Audio.play('powerUp');
-                }
-                break;
-
-            case 'offGrid':
-            case 'burnNotice':
-            case 'insiderInfo':
-                // #4: Power-up overwrite notification
-                if (s.storedPowerUp && s.storedPowerUp !== c.ctype) {
-                    const oldName = CONFIG.powerUps[s.storedPowerUp].name;
-                    this.floatingTexts.push({
-                        x: proj.x, y: proj.y - 50,
-                        text: 'REPLACED: ' + oldName, color: '#ff888888', life: 0.7
-                    });
-                }
-                s.storedPowerUp = c.ctype;
-                Audio.play('powerUp');
-                this.floatingTexts.push({
-                    x: proj.x, y: proj.y - 30,
-                    text: CONFIG.powerUps[c.ctype].name,
-                    color: CONFIG.powerUps[c.ctype].color, life: 1
-                });
-                break;
+        // Maybe spawn a token in the gap (after the next obstacle)
+        if (Math.random() < CONFIG.spawn.tokenChance) {
+            const tokenDelay = (minI + Math.random() * (maxI - minI)) * 0.5;
+            const tokenX = W + 10 + s.worldSpeed * tokenDelay;
+            this.tokens.push({
+                x: tokenX,
+                baseY: CONFIG.token.spawnY,
+                bobPhase: Math.random() * Math.PI * 2
+            });
         }
     },
 
-    // --- Power-Up Activation ---
-    _activatePowerUp() {
+    _checkCollisions() {
         const s = this.state;
-        const pu = s.storedPowerUp;
-        if (!pu) return;
-        s.storedPowerUp = null;
-        Audio.play('usePowerUp');
+        if (s.invinc > 0) return;
 
-        switch (pu) {
-            case 'offGrid':
-                s.offGridTimer = CONFIG.powerUps.offGrid.duration;
-                this.flashAlpha = 0.18;
-                this.flashColor = '#33ff88';
-                this.particles.emit(this.player.screenX, CONFIG.player.y - 20, 12, {
-                    color: '#33ff88', speed: 120, life: 0.5, size: 3
-                });
-                break;
-
-            case 'burnNotice':
-                Audio.play('burnNotice');
-                for (const ob of this.obstacles) {
-                    const p = Perspective.project(ob.z, ob.lane);
-                    this.particles.emit(p.x, p.y, 10, {
-                        color: '#ff8833', speed: 160, life: 0.4, size: 4
-                    });
-                }
-                this.obstacles = [];
-                this.flashAlpha = 0.25;
-                this.flashColor = '#ff8833';
-                this.shake.intensity = 6;
-                this.shake.duration = 0.2;
-                this.shake.timer = 0.2;
-                break;
-
-            case 'insiderInfo':
-                s.insiderInfoTimer = CONFIG.powerUps.insiderInfo.duration;
-                this.flashAlpha = 0.12;
-                this.flashColor = '#3388ff';
-                this.particles.emit(this.player.screenX, CONFIG.player.y - 20, 8, {
-                    color: '#3388ff', speed: 100, life: 0.4, size: 3
-                });
-                break;
+        const hb = this._hitbox();
+        for (const o of this.obstacles) {
+            if (o.hit || o.scored) continue;
+            // Tight AABB
+            if (hb.x < o.x + o.w &&
+                hb.x + hb.w > o.x &&
+                hb.y < o.y + o.h &&
+                hb.y + hb.h > o.y) {
+                o.hit = true;
+                this._onHit(o);
+                return; // one hit per frame
+            }
         }
     },
 
-    // --- Multiplier ---
-    _updateMult() {
+    _onHit(obstacle) {
         const s = this.state;
-        const prevMult = s.tokenMultiplier;
-        let m = 1;
-        for (const t of CONFIG.scoring.multiplierTiers) {
-            if (s.totalTokens >= t.min) m = t.mult;
-        }
-        s.tokenMultiplier = m;
-        if (m > s.peakMultiplier) s.peakMultiplier = m;
+        s.lives = Math.max(0, s.lives - 1);
+        s.invinc = CONFIG.player.invincTime;
 
-        // #2 & #10: Visual feedback on genuine multiplier increase (not reset)
-        if (m > prevMult && prevMult >= 1 && s.running) {
-            s.multTierDisplay = 1.0;
-            s.multTierText = '×' + m + '!';
+        // Streak break feedback
+        if (s.streak > 0 && s.multiplier > 1) {
+            s.comboBreakTimer = CONFIG.fx.comboBreakDur;
+            s.comboBreakText = '×' + s.multiplier + ' STREAK LOST';
+            Audio.play('comboBreak');
+        }
+        s.streak = 0;
+        s.multiplier = 1;
+
+        Audio.play('hit');
+        Haptic.hit();
+        this._triggerShake(CONFIG.shake.hitIntensity, CONFIG.shake.hitDuration);
+        s.flashAlpha = CONFIG.flash.hit.alpha;
+        s.flashColor = CONFIG.flash.hit.color;
+
+        const hb = this._hitbox();
+        this.particles.emit(
+            hb.visX + hb.visW / 2,
+            hb.visY + hb.visH / 2,
+            CONFIG.fx.hitParticles,
+            { color: '#ff3333', speed: 200, life: 0.5, size: 4 }
+        );
+
+        if (s.lives <= 0 && !s.gameOverScheduled) {
+            s.gameOverScheduled = true;
+            setTimeout(() => this.endGame(), CONFIG.fx.gameOverDelay);
+        }
+    },
+
+    _onDodge(obstacle) {
+        const s = this.state;
+        s.streak++;
+        if (s.streak > s.bestStreak) s.bestStreak = s.streak;
+        s.obstaclesDodged++;
+        this._updateMultiplier();
+
+        // Award dodge points
+        const phaseFactor = CONFIG.scoring.phaseMultiplier[Math.min(s.phase, CONFIG.scoring.phaseMultiplier.length - 1)];
+        const pts = Math.round(CONFIG.scoring.dodgeBase * s.multiplier * phaseFactor);
+        s.score += pts;
+
+        // Was it a near miss? Compare visual bounds
+        const hb = this._hitbox();
+        const xGap = Math.max(0, hb.visX - (obstacle.x + obstacle.w));
+        const yOverlap = !(obstacle.y + obstacle.h < hb.visY || obstacle.y > hb.visY + hb.visH);
+        // For high obstacles, "near miss" = tight clearance overhead/below while passing under
+        let nearMiss = false;
+        if (obstacle.type === 'high') {
+            const headRoom = hb.visY - (obstacle.y + obstacle.h);
+            if (headRoom >= 0 && headRoom <= CONFIG.nearMiss.margin) nearMiss = true;
+        } else {
+            // Low obstacle: cleared by jumping. Near miss if feet were close to top of obstacle.
+            const clearance = obstacle.y - (hb.visY + hb.visH);
+            if (clearance >= 0 && clearance <= CONFIG.nearMiss.margin) nearMiss = true;
+        }
+
+        if (nearMiss) {
+            const bonus = CONFIG.nearMiss.bonus * s.multiplier;
+            s.score += bonus;
+            s.nearMissCount++;
+            s.nearMissFlash = CONFIG.fx.nearMissFlashDur;
+            s.flashAlpha = CONFIG.flash.nearMiss.alpha;
+            s.flashColor = CONFIG.flash.nearMiss.color;
+            Audio.play('nearMiss');
+            Haptic.nearMiss();
             this.floatingTexts.push({
-                x: this.player.screenX,
-                y: CONFIG.player.y - 80,
-                text: '×' + m + ' MULTIPLIER!',
-                color: '#ffcc00',
-                life: 1.0
+                x: hb.visX + hb.visW / 2,
+                y: hb.visY - 16,
+                text: 'NEAR MISS +' + bonus,
+                color: '#ffdd44',
+                life: 0.8
             });
-            this.particles.emit(this.player.screenX, CONFIG.player.y - 40, 12, {
-                color: '#ffcc00', speed: 120, life: 0.5, size: 3
-            });
-        }
-    },
-
-    // --- Phase Check ---
-    _checkPhase() {
-        const s = this.state;
-        let np = 0;
-        for (let i = CONFIG.phases.length - 1; i >= 0; i--) {
-            if (s.score >= CONFIG.phases[i].score) { np = i; break; }
-        }
-
-        if (np > s.phase) {
-            s.phase = np;
-            const ph = CONFIG.phases[np];
-            s.headlineText = ph.hl || HEADLINES[Math.floor(Math.random() * HEADLINES.length)];
-            s.headlineDisplay = CONFIG.fx.levelUpDisplayDur;
-            s.phaseDisplay = 0.5;
-            s.phaseSlowMo = 0.5;
-            Audio.play('phaseUp');
-            Road._skylinePhase = -1;
-            this.flashAlpha = 0.15;
-            this.flashColor = '#ff3333';
-            this.shake.intensity = 4;
-            this.shake.duration = 0.15;
-            this.shake.timer = 0.15;
-            this.particles.emit(CONFIG.canvas.width / 2, CONFIG.canvas.height / 2,
-                CONFIG.fx.phaseParticles,
-                { color: '#ff3333', speed: 200, life: 0.8, size: 4 }
+            this.particles.emit(
+                hb.visX + hb.visW / 2,
+                hb.visY,
+                CONFIG.fx.nearMissParticles,
+                { color: '#ffdd44', speed: 140, life: 0.4, size: 3, shape: 'circle' }
             );
         }
+    },
+
+    _updateMultiplier() {
+        const s = this.state;
+        const old = s.multiplier;
+        let mult = 1;
+        for (const t of CONFIG.streak.tiers) {
+            if (s.streak >= t.min) mult = t.mult;
+        }
+        s.multiplier = mult;
+        if (mult > s.peakMultiplier) s.peakMultiplier = mult;
+
+        if (mult > old) {
+            s.comboDisplayTimer = CONFIG.fx.comboDisplayDur;
+            Audio.play('comboTier');
+            this.particles.emit(
+                CONFIG.canvas.width / 2,
+                CONFIG.canvas.height / 2,
+                CONFIG.fx.comboParticles,
+                { color: '#ffcc00', speed: 180, life: 0.7, size: 4 }
+            );
+        }
+    },
+
+    _collectToken(cx, cy) {
+        const s = this.state;
+        const phaseFactor = CONFIG.scoring.phaseMultiplier[Math.min(s.phase, CONFIG.scoring.phaseMultiplier.length - 1)];
+        const pts = Math.round(CONFIG.token.value * phaseFactor);
+        s.score += pts;
+        s.totalTokens++;
+
+        Audio.play('token');
+        Haptic.token();
+        s.flashAlpha = CONFIG.flash.token.alpha;
+        s.flashColor = CONFIG.flash.token.color;
+
+        this.floatingTexts.push({
+            x: cx, y: cy - 10,
+            text: '+' + pts,
+            color: '#33ff88',
+            life: 0.7
+        });
+        this.particles.emit(cx, cy, CONFIG.fx.tokenParticles, {
+            color: '#33ff88', speed: 120, life: 0.5, size: 3, shape: 'circle'
+        });
+    },
+
+    _updateScore(dt) {
+        const s = this.state;
+        const phaseFactor = CONFIG.scoring.phaseMultiplier[Math.min(s.phase, CONFIG.scoring.phaseMultiplier.length - 1)];
+        s.score += CONFIG.scoring.distancePerSec * phaseFactor * dt;
+        s.distance += s.worldSpeed * dt / 10; // arbitrary distance unit
+
+        // Smooth display
+        if (s.displayScore < s.score) {
+            s.displayScore += Math.ceil((s.score - s.displayScore) * CONFIG.fx.scoreSmoothing);
+        }
+    },
+
+    _checkPhase() {
+        const s = this.state;
+        let newPhase = s.phase;
+        for (let i = CONFIG.phases.length - 1; i >= 0; i--) {
+            if (s.score >= CONFIG.phases[i].score) { newPhase = i; break; }
+        }
+        if (newPhase > s.phase) {
+            s.phase = newPhase;
+            s.levelUpTimer = CONFIG.fx.levelUpDisplayDur;
+            const ph = CONFIG.phases[newPhase];
+            if (ph.headline) {
+                s.phaseHeadline = ph.headline;
+                s.phaseHeadlineTimer = 2.5;
+            }
+            Audio.play('phaseUp');
+            Haptic.phase();
+            s.flashAlpha = CONFIG.flash.phase.alpha;
+            s.flashColor = CONFIG.flash.phase.color;
+            this.particles.emit(
+                CONFIG.canvas.width / 2,
+                CONFIG.canvas.height / 2,
+                CONFIG.fx.phaseParticles,
+                { color: '#ffcc00', speed: 200, life: 0.9, size: 4 }
+            );
+        }
+    },
+
+    _updateTimers(dt) {
+        const s = this.state;
+        if (s.invinc > 0) s.invinc = Math.max(0, s.invinc - dt);
+        if (s.comboDisplayTimer > 0) s.comboDisplayTimer = Math.max(0, s.comboDisplayTimer - dt);
+        if (s.comboBreakTimer > 0) s.comboBreakTimer = Math.max(0, s.comboBreakTimer - dt);
+        if (s.levelUpTimer > 0) s.levelUpTimer = Math.max(0, s.levelUpTimer - dt);
+        if (s.nearMissFlash > 0) s.nearMissFlash = Math.max(0, s.nearMissFlash - dt);
+        if (s.phaseHeadlineTimer > 0) s.phaseHeadlineTimer = Math.max(0, s.phaseHeadlineTimer - dt);
+
+        // Floating texts
+        for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+            const ft = this.floatingTexts[i];
+            ft.y -= 1;
+            ft.life -= dt * 1.4;
+            if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+        }
+    },
+
+    _updateShake(dt) {
+        if (this.shake.timer > 0) {
+            this.shake.timer -= dt;
+            const p = Math.max(0, this.shake.timer / this.shake.duration);
+            const ci = this.shake.intensity * p;
+            this.shake.x = (Math.random() - 0.5) * ci * 2;
+            this.shake.y = (Math.random() - 0.5) * ci * 2;
+        } else {
+            this.shake.x = 0;
+            this.shake.y = 0;
+        }
+    },
+
+    _triggerShake(intensity, duration) {
+        this.shake.intensity = intensity;
+        this.shake.duration = duration;
+        this.shake.timer = duration;
     },
 
     // ==========================================================================
@@ -1842,279 +1288,337 @@ const Game = {
         const ctx = this.ctx;
         const W = CONFIG.canvas.width;
         const H = CONFIG.canvas.height;
-        const s = this.state;
-        const phase = Math.min(s.phase, CONFIG.phases.length - 1);
 
-        // Road + sky
-        Road.draw(ctx, phase, s.speed);
+        // Background (always renders, even on menu)
+        Bg.draw(ctx, this.state.phase);
 
+        // Apply shake to game-world layer
         ctx.save();
         ctx.translate(this.shake.x, this.shake.y);
 
-        // #7: Lane indicator glow under player
-        const laneCenters = Perspective.getLaneCenters();
-        const playerProj = Perspective.project(CONFIG.perspective.playerZ, 0);
-        ctx.fillStyle = 'rgba(255, 80, 80, 0.08)';
-        ctx.beginPath();
-        ctx.ellipse(this.player.screenX, CONFIG.player.y + 8,
-            playerProj.roadW / CONFIG.perspective.laneCount * 0.35, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
+        // Tokens (behind player so player can occlude during pickup)
+        this._drawTokens(ctx);
 
-        // Sort by depth (far first)
-        const sorted = [...this.obstacles].sort((a, b) => b.z - a.z);
-        const sortedC = [...this.collectibles].sort((a, b) => b.z - a.z);
-
-        // Draw far collectibles
-        for (const c of sortedC) {
-            if (c.z > CONFIG.perspective.playerZ) CollectibleRenderer.draw(ctx, c, s.ticks);
-        }
-
-        // Draw obstacles
-        for (const ob of sorted) {
-            ObstacleRenderer.draw(ctx, ob);
-        }
-
-        // Draw near collectibles
-        for (const c of sortedC) {
-            if (c.z <= CONFIG.perspective.playerZ) CollectibleRenderer.draw(ctx, c, s.ticks);
-        }
+        // Obstacles
+        this._drawObstacles(ctx);
 
         // Player
-        PlayerRenderer.draw(ctx, this.player, s, s.ticks);
+        if (this.state.running || this.state.paused) this._drawPlayer(ctx);
 
         // Particles
         this.particles.draw(ctx);
 
-        // Floating texts
+        ctx.restore();
+
+        // Floating texts (overlay layer, no shake)
+        this._drawFloatingTexts(ctx);
+
+        // HUD
+        if (this.state.running || this.state.paused) this._drawHUD(ctx);
+
+        // Phase / combo overlays
+        if (this.state.levelUpTimer > 0) this._drawLevelUpOverlay(ctx);
+        if (this.state.phaseHeadlineTimer > 0) this._drawPhaseHeadline(ctx);
+        if (this.state.comboBreakTimer > 0) this._drawComboBreak(ctx);
+        if (this.state.nearMissFlash > 0) this._drawNearMissText(ctx);
+
+        // Screen flash
+        if (this.state.flashAlpha > 0) {
+            ctx.fillStyle = this.state.flashColor;
+            ctx.globalAlpha = this.state.flashAlpha;
+            ctx.fillRect(0, 0, W, H);
+            ctx.globalAlpha = 1;
+            this.state.flashAlpha *= CONFIG.fx.flashDecay;
+            if (this.state.flashAlpha < 0.005) this.state.flashAlpha = 0;
+        }
+
+        // Pause overlay
+        if (this.state.paused && this.state.running) {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+            ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 44px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('PAUSED', W / 2, H / 2 - 18);
+            ctx.font = '16px "Inter", sans-serif';
+            ctx.fillStyle = '#aaaaaa';
+            ctx.fillText('Press P or tap Resume', W / 2, H / 2 + 22);
+        }
+    },
+
+    _drawPlayer(ctx) {
+        const p = this.player;
+        const s = this.state;
+        const x = CONFIG.player.x;
+
+        let h, y;
+        if (p.isDucking) {
+            h = CONFIG.player.duckHeight;
+            y = CONFIG.ground.y - h;
+        } else {
+            h = CONFIG.player.height;
+            y = p.y;
+        }
+        const w = CONFIG.player.width;
+
+        // Invincibility blink
+        if (s.invinc > 0) {
+            if (Math.floor(s.ticks / 4) % 2 === 0) return;
+        }
+
+        // Trail (jumping only)
+        for (let i = 0; i < p.trail.length; i++) {
+            const t = p.trail[i];
+            const a = (1 - i / p.trail.length) * 0.20;
+            ctx.globalAlpha = a;
+            ctx.fillStyle = '#ff5555';
+            ctx.fillRect(t.x + 4, t.y + 4, w - 8, CONFIG.player.height - 8);
+        }
+        ctx.globalAlpha = 1;
+
+        // Body — angular runner silhouette
+        ctx.fillStyle = '#ff5555';
+        // Torso
+        ctx.fillRect(x + 6, y + h * 0.20, w - 12, h * 0.55);
+        // Head
+        ctx.fillStyle = '#ff7777';
+        ctx.fillRect(x + 10, y, w - 20, h * 0.22);
+        // Hood/stripe accent
+        ctx.fillStyle = '#cc2222';
+        ctx.fillRect(x + 10, y, w - 20, h * 0.07);
+
+        // Legs animate via runFrame
+        const legPhase = Math.sin(p.runFrame) * 0.5;
+        ctx.fillStyle = '#cc2222';
+        if (p.isOnGround && !p.isDucking) {
+            // Running legs
+            const legW = 8;
+            const legH = h * 0.25;
+            const legY = y + h - legH;
+            ctx.fillRect(x + 8 + legPhase * 4, legY, legW, legH);
+            ctx.fillRect(x + w - 16 - legPhase * 4, legY, legW, legH);
+        } else if (!p.isOnGround) {
+            // Jump legs (tucked)
+            ctx.fillRect(x + 10, y + h - 18, 8, 18);
+            ctx.fillRect(x + w - 18, y + h - 14, 8, 14);
+        } else {
+            // Ducking legs (extended forward)
+            ctx.fillRect(x + 10, y + h - 14, w - 20, 14);
+        }
+
+        // Glow outline
+        ctx.strokeStyle = 'rgba(255, 100, 100, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 6, y, w - 12, h);
+    },
+
+    _drawObstacles(ctx) {
+        for (const o of this.obstacles) {
+            // Body
+            ctx.fillStyle = o.color;
+            ctx.fillRect(o.x, o.y, o.w, o.h);
+
+            // Accent bar
+            ctx.fillStyle = o.accent;
+            if (o.type === 'low') {
+                ctx.fillRect(o.x, o.y, o.w, 4);
+            } else {
+                ctx.fillRect(o.x, o.y + o.h - 4, o.w, 4);
+            }
+
+            // Label (only if obstacle is wide enough and on-screen)
+            if (o.w >= 40 && o.x < CONFIG.canvas.width && o.x + o.w > 0) {
+                ctx.fillStyle = '#ffffffcc';
+                ctx.font = 'bold 9px "Courier New", monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(o.name, o.x + o.w / 2, o.y + o.h / 2);
+            }
+
+            // Shadow on ground (low obstacles only)
+            if (o.type === 'low') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+                ctx.fillRect(o.x - 2, CONFIG.ground.y, o.w + 4, 3);
+            }
+        }
+    },
+
+    _drawTokens(ctx) {
+        for (const tk of this.tokens) {
+            const y = tk.baseY + Math.sin(tk.bobPhase) * CONFIG.token.bobAmount;
+            const cx = tk.x + CONFIG.token.size / 2;
+            const cy = y + CONFIG.token.size / 2;
+            const r = CONFIG.token.size / 2;
+
+            // Glow
+            ctx.shadowColor = '#33ff88';
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = '#33ff88';
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // Inner
+            ctx.fillStyle = '#1a4a30';
+            ctx.beginPath();
+            ctx.arc(cx, cy, r * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // $ symbol
+            ctx.fillStyle = '#aaffcc';
+            ctx.font = 'bold 14px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('$', cx, cy + 1);
+        }
+    },
+
+    _drawFloatingTexts(ctx) {
         for (const ft of this.floatingTexts) {
             ctx.globalAlpha = Math.max(0, ft.life);
-            ctx.font = 'bold 16px "Inter", sans-serif';
+            ctx.font = 'bold 14px "Inter", sans-serif';
             ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
             ctx.fillStyle = ft.color;
             ctx.fillText(ft.text, ft.x, ft.y);
         }
         ctx.globalAlpha = 1;
+    },
 
-        ctx.restore();
+    _drawHUD(ctx) {
+        const W = CONFIG.canvas.width;
+        const s = this.state;
 
-        // --- HUD ---
-        ctx.fillStyle = 'rgba(0,0,0,0.5)';
-        ctx.fillRect(0, 0, W, 26);
+        // Top HUD strip
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.fillRect(0, 0, W, 36);
 
-        ctx.font = 'bold 12px "Inter", sans-serif';
-        ctx.textBaseline = 'middle';
+        // Score (left)
+        ctx.font = 'bold 14px "Inter", sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#fff';
-        ctx.fillText('SCORE: ' + s.displayScore.toLocaleString(), 10, 13);
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('SCORE: ' + Math.floor(s.displayScore).toLocaleString(), 12, 18);
 
-        // #2: High score in HUD
+        // High score below
         if (s.highScore > 0) {
             const beating = s.score >= s.highScore && s.score > 0;
-            ctx.font = '9px "Inter", sans-serif';
-            ctx.fillStyle = beating ? '#ffcc00' : '#ffffff35';
-            ctx.fillText(beating ? '★ NEW BEST' : 'HI: ' + s.highScore.toLocaleString(), 10, 22);
+            ctx.font = '10px "Inter", sans-serif';
+            ctx.fillStyle = beating ? '#ffcc00' : '#ffffff44';
+            ctx.fillText(beating ? '★ NEW BEST' : 'HI: ' + s.highScore.toLocaleString(), 12, 30);
         }
 
+        // Lives (center)
         ctx.textAlign = 'center';
-        ctx.font = '12px sans-serif';
-        ctx.fillText('❤️'.repeat(s.lives) || '💀', W * 0.38, 13);
+        ctx.font = '14px sans-serif';
+        const livesClamped = Math.max(0, s.lives);
+        const hearts = '❤️'.repeat(livesClamped);
+        ctx.fillText(hearts || '💀', W / 2 - 50, 18);
 
-        if (s.tokenMultiplier > 1) {
-            ctx.font = 'bold 13px "Inter", sans-serif';
+        // Multiplier
+        if (s.multiplier > 1) {
+            ctx.font = 'bold 16px "Inter", sans-serif';
             ctx.fillStyle = '#ffcc00';
-            ctx.textAlign = 'center';
-            ctx.fillText('×' + s.tokenMultiplier, W * 0.55, 13);
+            ctx.fillText('×' + s.multiplier, W / 2 + 50, 18);
+            if (s.comboDisplayTimer > 0) {
+                ctx.font = '10px "Inter", sans-serif';
+                ctx.fillStyle = '#ffcc00aa';
+                ctx.fillText(s.streak + ' streak', W / 2 + 50, 30);
+            }
         }
 
-        ctx.font = 'bold 10px "Inter", sans-serif';
+        // Phase (right)
+        ctx.font = 'bold 12px "Inter", sans-serif';
         ctx.textAlign = 'right';
+        ctx.fillStyle = '#ff6666';
+        const ph = CONFIG.phases[Math.min(s.phase, CONFIG.phases.length - 1)];
+        ctx.fillText(ph.name, W - 12, 12);
+
+        ctx.font = '10px "Inter", sans-serif';
+        ctx.fillStyle = '#ffffff66';
+        ctx.fillText('DIST ' + Math.floor(s.distance), W - 12, 26);
+
+        // Mobile control hint at bottom edge of canvas
+        if (Input.isMobile && s.gameTime < 6) {
+            ctx.font = '11px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(255,255,255,' + Math.max(0, 1 - s.gameTime / 6) * 0.6 + ')';
+            ctx.fillText('TAP TOP = JUMP   ·   HOLD BOTTOM = DUCK', W / 2, CONFIG.canvas.height - 14);
+        } else if (!Input.isMobile && s.gameTime < 5) {
+            ctx.font = '11px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(255,255,255,' + Math.max(0, 1 - s.gameTime / 5) * 0.6 + ')';
+            ctx.fillText('SPACE / W / ↑  JUMP    ·    S / ↓ / SHIFT  DUCK', W / 2, CONFIG.canvas.height - 14);
+        }
+    },
+
+    _drawLevelUpOverlay(ctx) {
+        const s = this.state;
+        const W = CONFIG.canvas.width;
+        const H = CONFIG.canvas.height;
+        const progress = s.levelUpTimer / CONFIG.fx.levelUpDisplayDur;
+        const alpha = Math.min(1, s.levelUpTimer * 1.5);
+        const ph = CONFIG.phases[Math.min(s.phase, CONFIG.phases.length - 1)];
+
+        ctx.globalAlpha = alpha;
+        ctx.font = 'bold 44px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffcc00';
+        ctx.shadowColor = '#ffcc00';
+        ctx.shadowBlur = 20;
+        ctx.fillText(ph.name, W / 2, H * 0.35);
+        ctx.shadowBlur = 0;
+        ctx.font = '13px "Inter", sans-serif';
+        ctx.fillStyle = '#ff8888';
+        ctx.fillText("DON'T EVER BELIEVE THEM", W / 2, H * 0.35 + 28);
+        ctx.globalAlpha = 1;
+    },
+
+    _drawPhaseHeadline(ctx) {
+        const s = this.state;
+        const W = CONFIG.canvas.width;
+        const H = CONFIG.canvas.height;
+        ctx.globalAlpha = Math.min(1, s.phaseHeadlineTimer);
+        ctx.font = 'bold 16px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
         ctx.fillStyle = '#ff5555';
-        ctx.fillText(CONFIG.phases[phase].name, W - 10, 13);
+        ctx.fillText(s.phaseHeadline, W / 2, H * 0.55);
+        ctx.globalAlpha = 1;
+    },
 
-        // Power-up slot
-        if (s.storedPowerUp) {
-            const pu = CONFIG.powerUps[s.storedPowerUp];
-            ctx.fillStyle = 'rgba(0,0,0,0.6)';
-            ctx.fillRect(W - 95, H - 28, 90, 23);
-            ctx.strokeStyle = pu.color + '60';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(W - 95, H - 28, 90, 23);
-            ctx.font = 'bold 9px "Inter", sans-serif';
-            ctx.fillStyle = pu.color;
-            ctx.textAlign = 'center';
-            ctx.fillText('[SPACE] ' + pu.name, W - 50, H - 16);
-        }
+    _drawComboBreak(ctx) {
+        const s = this.state;
+        const W = CONFIG.canvas.width;
+        const H = CONFIG.canvas.height;
+        ctx.globalAlpha = Math.min(1, s.comboBreakTimer * 1.3);
+        ctx.font = 'bold 18px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ff4444';
+        ctx.fillText(s.comboBreakText, W / 2, H * 0.62);
+        ctx.globalAlpha = 1;
+    },
 
-        // Next phase progress bar
-        if (s.running && s.phase < CONFIG.phases.length - 1) {
-            const nextIdx = s.phase + 1;
-            const prevScore = CONFIG.phases[s.phase].score;
-            const nextScore = CONFIG.phases[nextIdx].score;
-            const progress = Math.min(1, (s.score - prevScore) / (nextScore - prevScore));
-            const barW = 80, barH = 3, barX = W - barW - 10, barY = 22;
-            ctx.fillStyle = 'rgba(255,255,255,0.08)';
-            ctx.fillRect(barX, barY, barW, barH);
-            ctx.fillStyle = progress > 0.7 ? '#ffcc00' : '#ff555555';
-            ctx.fillRect(barX, barY, barW * progress, barH);
-            if (progress > 0.7) {
-                ctx.font = '7px "Inter", sans-serif';
-                ctx.textAlign = 'right';
-                ctx.fillStyle = '#ffcc0088';
-                ctx.fillText(CONFIG.phases[nextIdx].name + ' →', W - 10, barY + 11);
-            }
-        }
-
-        // #3: Mobile lane indicators
-        if (s.laneIndicatorTimer > 0 && s.running) {
-            const alpha = s.laneIndicatorTimer / CONFIG.fx.laneIndicatorFlashDur * 0.35;
-            ctx.globalAlpha = alpha;
-            ctx.font = 'bold 28px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillStyle = '#ff5555';
-            if (s.laneIndicatorFlash === -1) {
-                ctx.fillText('◄', 30, H * 0.5);
-            } else if (s.laneIndicatorFlash === 1) {
-                ctx.fillText('►', W - 30, H * 0.5);
-            }
-            ctx.globalAlpha = 1;
-        }
-
-        // --- OVERLAYS ---
-
-        // Screen flash
-        if (this.flashAlpha > 0) {
-            ctx.fillStyle = this.flashColor;
-            ctx.globalAlpha = this.flashAlpha;
-            ctx.fillRect(0, 0, W, H);
-            ctx.globalAlpha = 1;
-            this.flashAlpha *= CONFIG.fx.flashDecay;
-            if (this.flashAlpha < 0.005) this.flashAlpha = 0;
-        }
-
-        // Phase transition
-        if (s.phaseDisplay > 0) {
-            ctx.globalAlpha = s.phaseDisplay;
-            ctx.fillStyle = 'rgba(255,50,50,0.1)';
-            ctx.fillRect(0, 0, W, H);
-            ctx.globalAlpha = 1;
-        }
-
-        // Fed warning
-        // #8: Enhanced Fed warning — boss event feel
-        if (s.fedWarning > 0) {
-            const p = Math.sin(s.fedWarning * 8) * 0.5 + 0.5;
-            const intensity = Math.min(1, (CONFIG.theFed.warningTime - s.fedWarning) / 0.5);
-
-            // Dark purple vignette
-            ctx.fillStyle = `rgba(60,0,100,${(0.06 + p * 0.08) * intensity})`;
-            ctx.fillRect(0, 0, W, H);
-
-            // Pulsing border
-            ctx.strokeStyle = `rgba(130,0,200,${(0.2 + p * 0.3) * intensity})`;
-            ctx.lineWidth = 3;
-            ctx.strokeRect(4, 4, W - 8, H - 8);
-
-            // Warning text — large and bold
-            ctx.font = 'bold 32px "Courier New", monospace';
-            ctx.textAlign = 'center';
-            ctx.fillStyle = `rgba(160,0,220,${(0.6 + p * 0.4) * intensity})`;
-            ctx.fillText('⚠ THE FED APPROACHES ⚠', W / 2, H * 0.33);
-
-            // Countdown hint
-            ctx.font = '14px "Courier New", monospace';
-            ctx.fillStyle = `rgba(180,100,255,${0.4 * intensity})`;
-            ctx.fillText('FIND THE GAP', W / 2, H * 0.33 + 28);
-        }
-
-        // Headline
-        if (s.headlineDisplay > 0) {
-            ctx.globalAlpha = Math.min(1, s.headlineDisplay * 1.2);
-            ctx.font = 'bold 20px "Courier New", monospace';
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#ff5555';
-            ctx.fillText(s.headlineText, W / 2, H * 0.22);
-            ctx.font = 'bold 13px "Inter", sans-serif';
-            ctx.fillStyle = '#ffffff88';
-            ctx.fillText('— ' + CONFIG.phases[phase].name + ' —', W / 2, H * 0.22 + 24);
-            ctx.globalAlpha = 1;
-        }
-
-        // Near miss flash
-        if (s.nearMissFlash > 0) {
-            ctx.globalAlpha = s.nearMissFlash;
-            ctx.font = 'bold 18px "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#ffdd44';
-            ctx.fillText('NEAR MISS!', W / 2, H * 0.3);
-            ctx.globalAlpha = 1;
-        }
-
-        // Combo break
-        if (s.comboBreakDisplay > 0) {
-            ctx.globalAlpha = Math.min(1, s.comboBreakDisplay);
-            ctx.font = 'bold 18px "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#ff4444';
-            ctx.fillText('COMBO BROKEN', W / 2, H * 0.55);
-            ctx.globalAlpha = 1;
-        }
-
-        // Danger vignette
-        if (s.dangerPulse > 0) {
-            const p = Math.sin(s.dangerPulse) * 0.5 + 0.5;
-            ctx.fillStyle = `rgba(255,0,0,${0.03 + p * 0.05})`;
-            ctx.fillRect(0, 0, W, H);
-        }
-
-        // Off Grid border
-        if (s.offGridTimer > 0) {
-            ctx.strokeStyle = `rgba(51,255,136,${0.15 + Math.sin(s.ticks * 0.12) * 0.08})`;
-            ctx.lineWidth = 3;
-            ctx.strokeRect(3, 3, W - 6, H - 6);
-        }
-
-        // Combo display
-        if (s.comboDisplay > 0) {
-            ctx.globalAlpha = Math.min(1, s.comboDisplay);
-            ctx.font = 'bold 24px "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#ffcc00';
-            ctx.fillText('×' + s.tokenMultiplier + ' COMBO', W / 2, H * 0.45);
-            ctx.globalAlpha = 1;
-        }
-
-        // Multiplier tier announcement
-        if (s.multTierDisplay > 0) {
-            ctx.globalAlpha = Math.min(1, s.multTierDisplay * 2);
-            ctx.font = 'bold 26px "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#ffcc00';
-            ctx.shadowColor = '#ffcc00';
-            ctx.shadowBlur = 10;
-            ctx.fillText(s.multTierText, W / 2, H * 0.38);
-            ctx.shadowBlur = 0;
-            ctx.globalAlpha = 1;
-        }
-
-        // Pause overlay
-        if (s.paused && s.running) {
-            ctx.fillStyle = 'rgba(0,0,0,0.75)';
-            ctx.fillRect(0, 0, W, H);
-            ctx.font = 'bold 44px "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillStyle = '#fff';
-            ctx.fillText('PAUSED', W / 2, H / 2 - 16);
-            ctx.font = '15px "Inter", sans-serif';
-            ctx.fillStyle = '#aaa';
-            ctx.fillText('Press P or tap to resume', W / 2, H / 2 + 20);
-        }
+    _drawNearMissText(ctx) {
+        const s = this.state;
+        const W = CONFIG.canvas.width;
+        const H = CONFIG.canvas.height;
+        ctx.globalAlpha = Math.min(1, s.nearMissFlash * 1.6);
+        ctx.font = 'bold 18px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffdd44';
+        ctx.fillText('NEAR MISS!', W / 2, H * 0.25);
+        ctx.globalAlpha = 1;
     }
 };
 
 // =============================================================================
-// SCORE SUBMISSION
+// SCORE SUBMISSION UI — Same pattern as other games (slug: 'debt-runner')
 // =============================================================================
 
 async function setupScoreSubmissionUI(finalScore) {
@@ -2165,12 +1669,11 @@ async function setupScoreSubmissionUI(finalScore) {
         }
 
         const balance = await window.fetchTokenBalance();
-        const minBal = (typeof GATING_CONFIG !== 'undefined' && GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) || 0;
-
-        if (balance < minBal) {
+        const minBalance = (typeof GATING_CONFIG !== 'undefined' && GATING_CONFIG.GAME_SCORE_SUBMIT_MIN) || 0;
+        if (balance < minBalance) {
             container.innerHTML = `
                 <div class="score-gate-message">
-                    <p style="color:#ff5555;font-size:0.95rem;">⚠️ Requires ${minBal.toLocaleString()} $DEBT</p>
+                    <p style="color:#ff5555;font-size:0.95rem;">⚠️ Requires ${minBalance.toLocaleString()} $DEBT</p>
                     <p style="color:#666;font-size:0.85rem;">Balance: ${balance.toLocaleString()} $DEBT</p>
                 </div>`;
             return;
@@ -2184,35 +1687,37 @@ async function setupScoreSubmissionUI(finalScore) {
 
         const btn = document.getElementById('submitScoreBtn');
         const status = document.getElementById('submitStatus');
-
         btn.onclick = async () => {
             btn.disabled = true;
             btn.textContent = 'Submitting...';
             status.textContent = '';
-
             try {
                 if (typeof window.submitScore !== 'function') throw new Error('unavailable');
-                const ok = await window.submitScore('debt-runner', finalScore);
-                if (ok) {
-                    status.textContent = '✅ Submitted!';
-                    status.className = 'submit-status success';
-                    btn.textContent = '✅ Submitted';
+                const result = await window.submitScore('debt-runner', finalScore);
+                if (result && result.success) {
+                    btn.textContent = '✅ Score Submitted';
+                    if (typeof window.showXPFeedback === 'function') {
+                        window.showXPFeedback(container, result);
+                    } else {
+                        status.textContent = '✅ Score submitted!';
+                        status.className = 'submit-status success';
+                    }
                 } else {
-                    status.textContent = '❌ Failed';
+                    status.textContent = '❌ Failed to submit score';
                     status.className = 'submit-status error';
                     btn.disabled = false;
-                    btn.textContent = '📊 Retry';
+                    btn.textContent = '📊 Try Again';
                 }
-            } catch (e) {
-                console.error(e);
-                status.textContent = '❌ Error';
+            } catch (err) {
+                console.error('Submit error:', err);
+                status.textContent = '❌ Submission error';
                 status.className = 'submit-status error';
                 btn.disabled = false;
-                btn.textContent = '📊 Retry';
+                btn.textContent = '📊 Try Again';
             }
         };
-    } catch (e) {
-        console.error(e);
+    } catch (err) {
+        console.error('Score submission UI error:', err);
         container.innerHTML = `<p style="color:#888;font-size:0.9rem;">Score submission unavailable</p>`;
     }
 }
