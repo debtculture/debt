@@ -1,8 +1,8 @@
 const FEATURES = {
-    walletConnect: true,
-    forums: true,
-    games: true,
-    checkIn: true,
+    walletConnect: false,
+    forums: false,
+    games: false,
+    checkIn: false,
 };
 
 // force redeploy 2026-04-24
