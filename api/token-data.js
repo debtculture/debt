@@ -8,7 +8,7 @@
  * Serverless function handler for token data requests
  * Endpoints:
  *   - /api/token-data?type=tokenomics - Fetches supply data
- *   - /api/token-data?type=balance&publicKey={wallet} - Fetches wallet balance
+ *   - /api/token-data?type=balance - turned off (returns 410)
  * 
  * @param {Object} request - Vercel request object
  * @param {Object} response - Vercel response object
@@ -39,7 +39,7 @@ export default async function handler(request, response) {
     };
 
     // Parse query parameters
-    const { type, publicKey } = request.query;
+    const { type } = request.query;
 
     // Set CORS headers (adjust origin as needed for production)
     response.setHeader('Access-Control-Allow-Origin', '*');
@@ -53,15 +53,21 @@ export default async function handler(request, response) {
                 return await handleTokenomics(response, HELIUS_API_KEY, TOKEN_CONFIG);
             
             case 'balance':
-                return await handleBalance(response, HELIUS_API_KEY, publicKey);
+                // Turned off: this answered any wallet address for anyone, spending the
+                // project's Helius credits. Wallet features are disabled (feature-config.js),
+                // so nothing on the site uses it. Restore it only with an origin check and
+                // rate limiting when wallet features come back.
+                return response.status(410).json({
+                    error: 'Gone',
+                    message: 'Wallet balance lookups are turned off.'
+                });
             
             default:
                 return response.status(400).json({ 
                     error: 'Invalid request type',
-                    message: 'Valid types are: "tokenomics" or "balance"',
+                    message: 'Valid type is: "tokenomics"',
                     examples: [
-                        '/api/token-data?type=tokenomics',
-                        '/api/token-data?type=balance&publicKey=YOUR_WALLET_ADDRESS'
+                        '/api/token-data?type=tokenomics'
                     ]
                 });
         }
