@@ -1,35 +1,46 @@
 @import "tailwindcss";
 
+/*
+ * Debt Culture HQ: the live site's look (near-black, signal red, heavy type,
+ * matrix rain), tightened up.
+ *
+ * `font-serif` is the display face used by every heading in the app. It is no
+ * longer a serif; the token kept its name so the pages did not all need edits.
+ */
 @theme {
-  --font-serif: "Newsreader", "Iowan Old Style", Georgia, serif;
-  --font-sans: "IBM Plex Sans", "Avenir Next", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-serif: "Archivo Black", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
 
-  --color-bg: #090a0c;
-  --color-fg: #efeae2;
-  --color-muted: #9a948a;
-  --color-line: #2c3036;
-  --color-surface: #121418;
-  --color-surface-2: #1c2026;
-  --color-signal: #e23b2f;
-  --color-signal-dim: #4a1814;
-  --color-paper: #efeae2;
+  /* Panels are slightly see-through so the rain reads as texture behind them. */
+  --color-bg: rgb(10 10 11 / 0.86);
+  --color-fg: #f2f2f2;
+  --color-muted: #a7a7ad;
+  --color-line: #2b2b31;
+  --color-surface: rgb(20 20 23 / 0.9);
+  --color-surface-2: #1d1d22;
+  --color-signal: #ff3b3b;
+  --color-signal-dim: #3d1416;
+  --color-paper: #ffffff;
+  --color-ink: #0a0a0b;
 }
 
 @layer base {
   html {
     color-scheme: dark;
+    background: #0a0a0b;
   }
 
   body {
     margin: 0;
     min-height: 100vh;
-    background: var(--color-bg);
+    background: #0a0a0b;
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-size: 1.0625rem;
-    line-height: 1.55;
+    line-height: 1.6;
     text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
   }
 
   button:not(:disabled),
@@ -45,6 +56,42 @@
   :focus-visible {
     outline: 2px solid var(--color-signal);
     outline-offset: 3px;
+  }
+
+  /* Primary buttons everywhere get the live site's red glow. */
+  a.bg-signal,
+  button.bg-signal {
+    box-shadow:
+      0 0 0 1px var(--color-signal),
+      0 10px 30px -10px rgb(255 59 59 / 0.75);
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.15s ease,
+      filter 0.15s ease;
+  }
+
+  a.bg-signal:hover,
+  button.bg-signal:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow:
+      0 0 0 1px var(--color-signal),
+      0 14px 36px -10px rgb(255 59 59 / 0.9);
+  }
+
+  /* Outlined buttons and tiles light up red on hover. */
+  a.border-line:hover,
+  button.border-line:hover {
+    border-color: var(--color-signal);
+    box-shadow: 0 0 0 1px rgb(255 59 59 / 0.35), 0 0 24px -6px rgb(255 59 59 / 0.45);
+  }
+
+  a.border-line,
+  button.border-line {
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease,
+      color 0.15s ease;
   }
 
   .redact {
@@ -71,17 +118,106 @@
   letter-spacing: 0.22em;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+/* Soft red bloom for display text. */
+@utility text-glow {
+  text-shadow:
+    0 0 18px rgb(255 59 59 / 0.35),
+    0 0 2px rgb(255 59 59 / 0.4);
+}
+
+/* ---------------------------------------------------------------- glitch */
+/* RGB-split slices that flicker across a heading now and then. The heading
+   needs data-text equal to its text. */
+.glitch {
+  position: relative;
+}
+
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  text-shadow: none;
+  mix-blend-mode: screen;
+  clip-path: inset(0 0 100% 0);
+}
+
+.glitch::before {
+  color: var(--color-signal);
+  transform: translateX(-5px);
+  animation: glitch-a 4.2s infinite steps(1, end);
+}
+
+.glitch::after {
+  color: #2aabee;
+  transform: translateX(5px);
+  animation: glitch-b 3.6s infinite steps(1, end);
+}
+
+@keyframes glitch-a {
+  0%,
+  70%,
+  100% {
+    clip-path: inset(0 0 100% 0);
+  }
+  72% {
+    clip-path: inset(12% 0 70% 0);
+  }
+  75% {
+    clip-path: inset(58% 0 22% 0);
+  }
+  78% {
+    clip-path: inset(30% 0 48% 0);
+  }
+  81% {
+    clip-path: inset(80% 0 4% 0);
+  }
+  84% {
+    clip-path: inset(0 0 100% 0);
   }
 }
 
+@keyframes glitch-b {
+  0%,
+  60%,
+  100% {
+    clip-path: inset(0 0 100% 0);
+  }
+  62% {
+    clip-path: inset(66% 0 14% 0);
+  }
+  65% {
+    clip-path: inset(8% 0 78% 0);
+  }
+  68% {
+    clip-path: inset(40% 0 36% 0);
+  }
+  71% {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+/* ------------------------------------------------------------ background */
+/* Sits over the rain canvas: darker at the edges so text stays readable. */
+.rain-vignette {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgb(255 59 59 / 0.07), transparent 55%),
+    radial-gradient(140% 100% at 50% 40%, rgb(10 10 11 / 0.1), rgb(10 10 11 / 0.72) 80%);
+}
+
+/* Faint CRT scanlines for hero blocks. */
+.scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.025) 0,
+    rgb(255 255 255 / 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* ------------------------------------------------------------- live dot */
 /* "Live now" marker for a Space that is on air. */
 .live-dot::before {
   content: "";
@@ -91,6 +227,7 @@
   margin-right: 0.45rem;
   border-radius: 9999px;
   background: var(--color-signal);
+  box-shadow: 0 0 10px var(--color-signal);
   vertical-align: middle;
   animation: live-pulse 1.4s ease-in-out infinite;
 }
@@ -106,7 +243,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .live-dot::before {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .glitch::before,
+  .glitch::after {
+    display: none;
   }
 }

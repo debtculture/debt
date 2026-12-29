@@ -1,6 +1,6 @@
 # Debt Culture HQ
 
-The rebuilt debtculture.xyz: HQ, Arsenal, This Week, Record, Desk and About, with Play and Dossier in the footer.
+The rebuilt debtculture.xyz: HQ, Arsenal, Holders, This Week, Record, Desk and About, with Play and Dossier in the footer. The matrix rain from the old site is a switch in the header: on by default on desktop, off on phones, with reduced motion or with data saver, and remembered per device.
 
 It started as an app made in Grok's App Builder (October 2026). This branch keeps the site and removes the builder's scaffolding: sign-in, database, multiplayer, install page and preview bridge. The site never used any of it.
 
@@ -29,5 +29,6 @@ npm start            # serves .output on port 3000
 - `src/data/arsenal.json`: the Arsenal files. `src/data/media.ts` hides entries whose download points at the wrong video until it's fixed.
 - `src/data/posts.ts`: the Desk post templates.
 - `src/lib/hq.functions.ts`: the server calls (DexScreener market data and wallet balance lookups). If `HELIUS_API_KEY` is set on the server, balance lookups fall back to Helius when the public Solana RPC refuses.
-- `src/lib/share.ts`: link-preview tags (the picture and title X, Telegram and Discord show).
+- `src/data/rewards.ts`: the holder program. Tenure tiers, the minimum balance, bounties and their rewards, the lock rules, the monthly cap, and the public rewards ledger (`LEDGER`). Add a payout there, with its Streamflow link, and it shows on /holders.
+- `src/lib/holders.functions.ts`: the holder receipt. Reads a wallet's $DEBT history from the chain and finds the last time its balance went down. Uses Helius when `HELIUS_API_KEY` is set (strongly recommended: the public Solana RPC rate-limits transaction reads, so receipts there often come back as a safe "held at least since" date instead of the full one).- `src/lib/share.ts`: link-preview tags (the picture and title X, Telegram and Discord show).
 - `vite.config.ts`: build setup, plus permanent redirects from the old site's `.html` pages.

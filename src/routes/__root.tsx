@@ -14,7 +14,7 @@ export const Route = createRootRoute({
         content:
           "Debt Culture HQ. A Solana culture built around one sentence: Don't Ever Believe Them. Archive, week, desk, and a room that does not require a wallet.",
       },
-      { name: "theme-color", content: "#090a0c" },
+      { name: "theme-color", content: "#0a0a0b" },
       ...shareMeta({
         title: "DEBT — Don't Ever Believe Them",
         description:
@@ -22,7 +22,16 @@ export const Route = createRootRoute({
       }),
     ],
     links: [
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      {
+        rel: "icon",
+        type: "image/png",
+        href: "https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto,w_64,h_64/v1748445162/d53de7cc-4e1a-4f44-99c0-4442b755faed_oylcn6.png",
+      },
+      {
+        rel: "apple-touch-icon",
+        href: "https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto,w_180,h_180/v1748445162/d53de7cc-4e1a-4f44-99c0-4442b755faed_oylcn6.png",
+      },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: appCss },
       {
         rel: "preconnect",
@@ -30,7 +39,7 @@ export const Route = createRootRoute({
       },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,550&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap",
       },
     ],
   }),

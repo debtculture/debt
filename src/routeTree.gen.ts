@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as DeskRouteImport } from './routes/desk'
 import { Route as DossierRouteImport } from './routes/dossier'
+import { Route as HoldersRouteImport } from './routes/holders'
 import { Route as WeekRouteImport } from './routes/week'
 import { Route as ArsenalIndexRouteImport } from './routes/arsenal/index'
 import { Route as ArsenalSlugRouteImport } from './routes/arsenal/$slug'
@@ -40,6 +41,11 @@ const DeskRoute = DeskRouteImport.update({
 const DossierRoute = DossierRouteImport.update({
   id: '/dossier',
   path: '/dossier',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HoldersRoute = HoldersRouteImport.update({
+  id: '/holders',
+  path: '/holders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WeekRoute = WeekRouteImport.update({
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/desk': typeof DeskRoute
   '/dossier': typeof DossierRoute
+  '/holders': typeof HoldersRoute
   '/week': typeof WeekRoute
   '/arsenal/$slug': typeof ArsenalSlugRoute
   '/play/dodger': typeof PlayDodgerRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/desk': typeof DeskRoute
   '/dossier': typeof DossierRoute
+  '/holders': typeof HoldersRoute
   '/week': typeof WeekRoute
   '/arsenal/$slug': typeof ArsenalSlugRoute
   '/play/dodger': typeof PlayDodgerRoute
@@ -117,6 +125,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/desk': typeof DeskRoute
   '/dossier': typeof DossierRoute
+  '/holders': typeof HoldersRoute
   '/week': typeof WeekRoute
   '/arsenal/$slug': typeof ArsenalSlugRoute
   '/play/dodger': typeof PlayDodgerRoute
@@ -133,6 +142,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/desk'
     | '/dossier'
+    | '/holders'
     | '/week'
     | '/arsenal/$slug'
     | '/play/dodger'
@@ -147,6 +157,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/desk'
     | '/dossier'
+    | '/holders'
     | '/week'
     | '/arsenal/$slug'
     | '/play/dodger'
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/desk'
     | '/dossier'
+    | '/holders'
     | '/week'
     | '/arsenal/$slug'
     | '/play/dodger'
@@ -176,6 +188,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   DeskRoute: typeof DeskRoute
   DossierRoute: typeof DossierRoute
+  HoldersRoute: typeof HoldersRoute
   WeekRoute: typeof WeekRoute
   ArsenalSlugRoute: typeof ArsenalSlugRoute
   PlayDodgerRoute: typeof PlayDodgerRoute
@@ -214,6 +227,13 @@ declare module '@tanstack/react-router' {
       path: '/dossier'
       fullPath: '/dossier'
       preLoaderRoute: typeof DossierRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/holders': {
+      id: '/holders'
+      path: '/holders'
+      fullPath: '/holders'
+      preLoaderRoute: typeof HoldersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/week': {
@@ -280,6 +300,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   DeskRoute: DeskRoute,
   DossierRoute: DossierRoute,
+  HoldersRoute: HoldersRoute,
   WeekRoute: WeekRoute,
   ArsenalSlugRoute: ArsenalSlugRoute,
   PlayDodgerRoute: PlayDodgerRoute,

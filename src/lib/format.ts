@@ -32,6 +32,9 @@ export function formatCompact(value: number): string {
 
 export const MINT = "9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump";
 
+/** On-chain supply after the November 2024 burn. */
+export const TOTAL_SUPPLY = 933_450_168;
+
 export const LAUNCH_ISO = "2024-07-21T16:00:00Z";
 
 export function tokenAge(from = new Date()): string {

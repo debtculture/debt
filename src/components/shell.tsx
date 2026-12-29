@@ -1,16 +1,29 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Mark } from "@/components/mark";
+import { MatrixRain, RainToggle } from "@/components/matrix-rain";
 import { cn } from "@/lib/cn";
 import { hydrateHq } from "@/lib/hq-store";
+import { MINT } from "@/lib/format";
+
+export const LOGO =
+  "https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto,w_96,h_96/v1748445162/d53de7cc-4e1a-4f44-99c0-4442b755faed_oylcn6.png";
 
 const NAV = [
   { to: "/", label: "HQ" },
   { to: "/arsenal", label: "Arsenal" },
+  { to: "/holders", label: "Holders" },
   { to: "/week", label: "This Week" },
   { to: "/record", label: "Record" },
   { to: "/desk", label: "Desk" },
   { to: "/about", label: "About" },
+] as const;
+
+const SOCIALS = [
+  { href: "https://x.com/DebtCulture", label: "X" },
+  { href: "https://t.me/debtportal420", label: "Telegram" },
+  { href: "https://discord.gg/qA6Tq8TvG2", label: "Discord" },
+  { href: "https://youtube.com/@DebtCulture", label: "YouTube" },
+  { href: `https://solscan.io/token/${MINT}`, label: "Solscan" },
 ] as const;
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -20,84 +33,113 @@ export function Shell({ children }: { children: ReactNode }) {
     hydrateHq();
   }, []);
 
+  const isActive = (to: string) => (to === "/" ? path === "/" : path.startsWith(to));
+
   return (
-    <div className="min-h-screen bg-bg text-fg">
-      <header className="sticky top-0 z-40 border-b border-line bg-bg/92 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link to="/" className="flex items-center gap-2 text-fg no-underline">
-            <Mark className="size-7 text-signal" />
-            <span className="font-mono text-xs tracking-stamp">DEBT</span>
-          </Link>
-          <nav className="ml-4 hidden items-center gap-1 lg:flex" aria-label="Primary">
-            {NAV.map((item) => {
-              const active = item.to === "/" ? path === "/" : path.startsWith(item.to);
-              return (
+    <div className="relative min-h-screen text-fg">
+      <MatrixRain />
+      <div className="relative z-10 flex min-h-screen flex-col">
+        <header className="sticky top-0 z-40 border-b border-line bg-[rgb(10_10_11/0.78)] backdrop-blur-md">
+          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+            <Link to="/" className="group flex items-center gap-2.5 text-fg no-underline">
+              <img
+                src={LOGO}
+                alt=""
+                width={36}
+                height={36}
+                className="size-9 rounded-full transition-transform duration-300 group-hover:rotate-[-8deg]"
+              />
+              <span className="font-mono text-xs leading-tight tracking-stamp">
+                DEBT
+                <span className="block text-[10px] text-muted">CULTURE</span>
+              </span>
+            </Link>
+            <nav className="ml-6 hidden items-center gap-0.5 lg:flex" aria-label="Primary">
+              {NAV.map((item) => (
                 <Link
                   key={item.to}
                   to={item.to}
                   className={cn(
-                    "px-2.5 py-2 font-mono text-xs tracking-widest uppercase no-underline",
-                    active ? "text-fg" : "text-muted hover:text-fg",
+                    "relative px-3 py-2 font-mono text-xs tracking-widest uppercase no-underline transition-colors",
+                    isActive(item.to) ? "text-fg" : "text-muted hover:text-fg",
                   )}
                 >
                   {item.label}
+                  {isActive(item.to) ? (
+                    <span className="absolute inset-x-3 -bottom-[13px] h-0.5 bg-signal shadow-[0_0_10px_#ff3b3b]" />
+                  ) : null}
                 </Link>
-              );
-            })}
-          </nav>
-        </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden" aria-label="Primary">
-          {NAV.map((item) => {
-            const active = item.to === "/" ? path === "/" : path.startsWith(item.to);
-            return (
+              ))}
+            </nav>
+            <RainToggle className="ml-auto" />
+          </div>
+          <nav className="flex gap-1.5 overflow-x-auto px-3 pb-2.5 lg:hidden" aria-label="Primary">
+            {NAV.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
                 className={cn(
-                  "shrink-0 border px-3 py-2 font-mono text-xs tracking-widest uppercase no-underline",
-                  active
-                    ? "border-signal text-fg"
-                    : "border-line text-muted",
+                  "shrink-0 border px-3 py-2 font-mono text-[11px] tracking-widest uppercase no-underline",
+                  isActive(item.to) ? "border-signal bg-signal-dim text-fg" : "border-line text-muted",
                 )}
               >
                 {item.label}
               </Link>
-            );
-          })}
-        </nav>
-      </header>
-      <main className="mx-auto w-full max-w-6xl px-4 py-8 md:py-12">{children}</main>
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 font-mono text-xs tracking-wide text-muted md:flex-row md:items-center md:justify-between">
-          <p>DEBT CULTURE · DON'T EVER BELIEVE THEM</p>
-          <p className="flex flex-wrap gap-4">
-            <a className="text-muted no-underline hover:text-fg" href="https://x.com/DebtCulture">
-              X
-            </a>
-            <a className="text-muted no-underline hover:text-fg" href="https://t.me/debtportal420">
-              Telegram
-            </a>
-            <a
-              className="text-muted no-underline hover:text-fg"
-              href="https://solscan.io/token/9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump"
-            >
-              Solscan
-            </a>
-            <a
-              className="text-muted no-underline hover:text-fg"
-              href="https://discord.gg/qA6Tq8TvG2"
-            >
-              Discord
-            </a>
-            <Link className="text-muted no-underline hover:text-fg" to="/play">
-              Play
-            </Link>
-            <Link className="text-muted no-underline hover:text-fg" to="/dossier">
-              Dossier
-            </Link>
+            ))}
+          </nav>
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 md:py-14">{children}</main>
+
+        <footer className="border-t border-line bg-[rgb(10_10_11/0.85)]">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-[1.4fr_1fr_1fr]">
+            <div>
+              <div className="flex items-center gap-3">
+                <img src={LOGO} alt="" width={40} height={40} className="size-10 rounded-full" />
+                <p className="font-serif text-xl leading-none">Don't Ever Believe Them.</p>
+              </div>
+              <p className="mt-3 max-w-sm text-sm text-muted">
+                Debt Culture. On Solana since July 21, 2024. Check the receipts, starting with ours.
+              </p>
+            </div>
+            <div>
+              <p className="font-mono text-[11px] tracking-stamp text-signal uppercase">The room</p>
+              <ul className="mt-3 space-y-1.5 text-sm">
+                {SOCIALS.map((s) => (
+                  <li key={s.label}>
+                    <a className="text-muted no-underline hover:text-fg" href={s.href} target="_blank" rel="noreferrer">
+                      {s.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="font-mono text-[11px] tracking-stamp text-signal uppercase">More</p>
+              <ul className="mt-3 space-y-1.5 text-sm">
+                <li>
+                  <Link className="text-muted no-underline hover:text-fg" to="/play">
+                    Play
+                  </Link>
+                </li>
+                <li>
+                  <Link className="text-muted no-underline hover:text-fg" to="/dossier">
+                    Dossier
+                  </Link>
+                </li>
+                <li>
+                  <Link className="text-muted no-underline hover:text-fg" to="/holders">
+                    Holder receipt
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <p className="border-t border-line px-4 py-4 text-center font-mono text-[11px] tracking-wide text-muted">
+            Not financial advice. Nothing here is a promise of price. Check everything yourself.
           </p>
-        </div>
-      </footer>
+        </footer>
+      </div>
     </div>
   );
 }

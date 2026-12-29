@@ -1,11 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
+import { LOGO } from "@/components/shell";
 import { media } from "@/data/media";
+import { REWARD_RULES } from "@/data/rewards";
 import { formatEta, formatWhen, isLive, mainRoom, upcomingRituals } from "@/data/schedule";
+import { tokenAge } from "@/lib/format";
 import { shareMeta } from "@/lib/share";
 
 const DESCRIPTION =
-  "Don't ever believe them. The HQ for Debt Culture: an archive, a weekly room, a desk, and a record. No wallet required.";
+  "Don't ever believe them. The HQ for Debt Culture: an archive, a weekly room, holder receipts, and a record. No wallet required.";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -19,99 +23,152 @@ export const Route = createFileRoute("/")({
 });
 
 const DOORS = [
+  { href: "/arsenal", title: "Arsenal", text: "The real files. Open one, copy the link, post it." },
   {
-    href: "/arsenal",
-    title: "Arsenal",
-    text: "The real files. Open one, copy the link, post it.",
+    href: "/holders",
+    title: "Holders",
+    text: `Your receipt and tier. Holders earn ${REWARD_RULES.holderMultiplier}× on every bounty.`,
   },
-  {
-    href: "/week",
-    title: "This Week",
-    text: `${mainRoom.name}, ${mainRoom.when}. More rooms in 2027, when they are real.`,
-  },
-  {
-    href: "/desk",
-    title: "Desk",
-    text: "Write a post in your words. See what a sale would really return.",
-  },
-  {
-    href: "/record",
-    title: "Record",
-    text: "What the project claims, and where to check it.",
-  },
+  { href: "/week", title: "This Week", text: `${mainRoom.name}, ${mainRoom.when}. More rooms in 2027.` },
+  { href: "/desk", title: "Desk", text: "Write a post in your words. See what a sale would really return." },
+  { href: "/record", title: "Record", text: "What the project claims, and where to check it." },
+  { href: "/play", title: "Play", text: "Glyph Rain and the trivia exam. No wallet, no catch." },
 ] as const;
 
+const FEATURED = ["debt-poster-0", "the-system-is-a-lie-23", "we-are-the-glitch-30", "rebel-signal-20"];
+
 function Home() {
-  const featured = media.filter((item) =>
-    ["debt-poster-0", "the-system-is-a-lie-23", "we-are-the-glitch-30", "rebel-signal-20"].includes(
-      item.slug,
-    ),
-  );
+  const featured = media.filter((item) => FEATURED.includes(item.slug));
 
   return (
-    <div className="space-y-14">
-      <section className="border-b border-line pb-10">
-        <p className="font-mono text-xs tracking-stamp text-signal uppercase">Debt Culture · HQ</p>
-        <h1 className="mt-4 max-w-4xl font-serif text-5xl leading-[0.92] font-medium tracking-tight md:text-7xl">
-          Don't ever
-          <br />
-          believe <Reveal />
-        </h1>
-        <p className="mt-6 max-w-xl text-lg leading-relaxed">
-          Debt Culture is the room that kept a sentence. No wallet needed: take a file from the
-          Arsenal, attach it to a post on X, or sit in on {mainRoom.name}, {mainRoom.when}.
-        </p>
-        <p className="mt-3 font-mono text-xs tracking-wide text-muted">$DEBT · Solana · July 21, 2024</p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            to="/arsenal"
-            className="bg-signal px-4 py-3 font-mono text-xs tracking-widest text-paper uppercase no-underline"
-          >
-            Open the arsenal
-          </Link>
-          <Link
-            to="/week"
-            className="border border-line px-4 py-3 font-mono text-xs tracking-widest uppercase no-underline"
-          >
-            See this week
-          </Link>
+    <div className="space-y-20">
+      <section className="relative grid items-center gap-10 border-b border-line pb-14 lg:grid-cols-[1.35fr_0.65fr]">
+        <div>
+          <p className="flex items-center gap-2 font-mono text-xs tracking-stamp text-signal uppercase">
+            <span aria-hidden="true" className="inline-block h-px w-8 bg-signal shadow-[0_0_8px_#ff3b3b]" />
+            Debt Culture · HQ
+          </p>
+          <h1 className="mt-5 font-serif text-[3.25rem] leading-[0.9] tracking-tight uppercase sm:text-7xl lg:text-8xl">
+            <span className="glitch text-glow block" data-text="Don't ever">
+              Don't ever
+            </span>
+            <span className="block">
+              believe <Reveal />
+            </span>
+          </h1>
+          <p className="mt-7 max-w-xl text-lg leading-relaxed text-fg/90">
+            Debt Culture is the room that kept a sentence. No wallet needed: take a file from the Arsenal, attach
+            it to a post on X, or sit in on {mainRoom.name}, {mainRoom.when}.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link
+              to="/arsenal"
+              className="bg-signal px-5 py-3.5 font-mono text-xs tracking-widest text-paper uppercase no-underline"
+            >
+              Open the arsenal
+            </Link>
+            <Link
+              to="/holders"
+              className="border border-line bg-[rgb(10_10_11/0.6)] px-5 py-3.5 font-mono text-xs tracking-widest uppercase no-underline"
+            >
+              Get your holder receipt
+            </Link>
+          </div>
+          <NextUp />
         </div>
-        <NextUp />
+        <div className="relative mx-auto hidden w-full max-w-xs lg:block">
+          <div aria-hidden="true" className="absolute -inset-6 rounded-full bg-signal/20 blur-3xl" />
+          <div className="relative aspect-square rounded-full border border-signal/60 p-3 shadow-[0_0_60px_-10px_rgb(255_59_59/0.7)]">
+            <img
+              src={LOGO.replace("w_96,h_96", "w_640,h_640")}
+              alt="Debt Culture"
+              width={320}
+              height={320}
+              className="size-full rounded-full object-cover"
+            />
+          </div>
+          <p className="mt-5 text-center font-mono text-[11px] tracking-stamp text-muted uppercase">
+            $DEBT · Solana · {tokenAge()} old
+          </p>
+        </div>
+      </section>
+
+      <section className="relative overflow-hidden border border-signal/60 bg-[linear-gradient(120deg,rgb(61_20_22/0.85),rgb(14_14_16/0.92)_60%)] p-6 shadow-[0_0_0_1px_rgb(255_59_59/0.15),0_30px_80px_-40px_rgb(255_59_59/0.7)] md:p-10">
+        <div className="scanlines pointer-events-none absolute inset-0" />
+        <div className="relative grid gap-8 md:grid-cols-[1.2fr_0.8fr] md:items-end">
+          <div>
+            <p className="font-mono text-xs tracking-stamp text-signal uppercase">For holders</p>
+            <h2 className="glitch mt-3 font-serif text-4xl leading-none uppercase md:text-5xl" data-text="Hold the line.">
+              Hold the line.
+            </h2>
+            <p className="mt-4 max-w-xl text-fg/85">
+              Paste a wallet, get a receipt: how long it has held without selling, and its tier, from Genesis to
+              New Blood. Holders with a {REWARD_RULES.holderMinDays}-day receipt earn{" "}
+              {REWARD_RULES.holderMultiplier}× on every bounty, and every reward is paid locked, so winners hold.
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 md:items-end">
+            <Link
+              to="/holders"
+              className="bg-signal px-5 py-3.5 text-center font-mono text-xs tracking-widest text-paper uppercase no-underline"
+            >
+              Get my receipt
+            </Link>
+            <Link
+              to="/holders"
+              hash="bounties"
+              className="font-mono text-xs tracking-widest text-muted uppercase no-underline hover:text-fg"
+            >
+              See the bounties →
+            </Link>
+          </div>
+        </div>
       </section>
 
       <section>
-        <div className="grid gap-px bg-line sm:grid-cols-2">
-          {DOORS.map((door) => (
+        <div className="grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+          {DOORS.map((door, i) => (
             <Link
               key={door.href}
               to={door.href}
-              className="bg-bg p-5 no-underline hover:bg-surface"
+              className="group relative bg-[rgb(10_10_11/0.88)] p-6 no-underline transition-colors hover:bg-[rgb(40_12_14/0.9)]"
             >
-              <h3 className="font-serif text-3xl text-fg">{door.title}</h3>
-              <p className="mt-2 max-w-sm text-muted">{door.text}</p>
+              <div className="flex items-start justify-between">
+                <span className="font-mono text-[11px] tracking-widest text-signal">{String(i + 1).padStart(2, "0")}</span>
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="size-5 text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-signal"
+                />
+              </div>
+              <h3 className="mt-6 font-serif text-3xl text-fg uppercase">{door.title}</h3>
+              <p className="mt-2 max-w-sm text-sm text-muted">{door.text}</p>
             </Link>
           ))}
         </div>
       </section>
 
       <section>
-        <div className="mb-4 flex items-end justify-between gap-4">
-          <h2 className="font-serif text-3xl">From the arsenal</h2>
+        <div className="mb-5 flex items-end justify-between gap-4">
+          <div>
+            <p className="font-mono text-xs tracking-stamp text-signal uppercase">The files</p>
+            <h2 className="mt-2 font-serif text-3xl uppercase md:text-4xl">From the arsenal</h2>
+          </div>
           <Link to="/arsenal" className="font-mono text-xs tracking-widest text-signal uppercase no-underline">
-            Open the stacks
+            All {media.length} files →
           </Link>
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {featured.map((item) => (
             <Link key={item.slug} to="/arsenal/$slug" params={{ slug: item.slug }} className="group no-underline">
-              <img
-                src={item.src}
-                alt={item.title}
-                className="aspect-square w-full border border-line object-cover"
-              />
-              <p className="mt-2 font-mono text-xs tracking-wide text-muted group-hover:text-fg">
-                {item.title}
-              </p>
+              <div className="overflow-hidden border border-line transition-[border-color,box-shadow] group-hover:border-signal group-hover:shadow-[0_0_30px_-8px_rgb(255_59_59/0.7)]">
+                <img
+                  src={item.src}
+                  alt={item.title}
+                  loading="lazy"
+                  className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+              </div>
+              <p className="mt-2 font-mono text-xs tracking-wide text-muted group-hover:text-fg">{item.title}</p>
             </Link>
           ))}
         </div>
@@ -150,7 +207,7 @@ function NextUp() {
     const id = window.setInterval(tick, 30_000);
     return () => window.clearInterval(id);
   }, []);
-  if (!now) return null;
+  if (!now) return <p className="mt-8 h-4" />;
   const next = upcomingRituals(now, 1)[0];
   if (!next) return null;
   const hostHref = `https://x.com/${next.host.replace(/^@/, "")}`;
