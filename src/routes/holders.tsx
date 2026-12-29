@@ -47,7 +47,13 @@ export const Route = createFileRoute("/holders")({
 
 function formatDate(iso: string | null) {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(new Date(iso));
+  // Eastern, like every other time on the site, so server and browser agree.
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "America/New_York",
+  }).format(new Date(iso));
 }
 
 function shortAddr(a: string) {
