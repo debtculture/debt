@@ -339,6 +339,14 @@
     transform: translateY(-3px);
 }
 
+/* A lone schedule card sits centered at normal card width instead of in the left column */
+.schedule-item:only-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 100%;
+    max-width: 441px;
+}
+
 .schedule-header {
     display: flex;
     flex-direction: column;
