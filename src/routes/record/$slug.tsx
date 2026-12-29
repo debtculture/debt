@@ -1,0 +1,65 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { getRecord } from "@/data/record";
+import { useHq } from "@/lib/hq-store";
+import { shareMeta } from "@/lib/share";
+
+export const Route = createFileRoute("/record/$slug")({
+  component: RecordPage,
+  head: ({ params }) => {
+    const entry = getRecord(params.slug);
+    const title = entry ? `${entry.title} — DEBT Record` : "Missing entry — DEBT";
+    const description = entry?.summary ?? "That entry is not in the record.";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        ...shareMeta({ title, description, path: `/record/${params.slug}` }),
+      ],
+    };
+  },
+});
+
+function RecordPage() {
+  const { slug } = Route.useParams();
+  const entry = getRecord(slug);
+  const noteRecord = useHq((s) => s.noteRecord);
+  useEffect(() => {
+    if (entry) noteRecord(entry.slug);
+  }, [entry, noteRecord]);
+  if (!entry) throw notFound();
+
+  return (
+    <article className="mx-auto max-w-2xl">
+      <p className="font-mono text-xs tracking-stamp text-signal uppercase">
+        {entry.kicker} · {entry.kind}
+      </p>
+      <p className="mt-3 font-mono text-xs text-muted">{entry.date}</p>
+      <h1 className="mt-3 font-serif text-5xl leading-[0.95]">{entry.title}</h1>
+      <p className="mt-4 text-lg text-muted">{entry.summary}</p>
+      <div className="mt-8 space-y-4 border-t border-line pt-8">
+        {entry.body.map((paragraph) => (
+          <p key={paragraph.slice(0, 32)}>{paragraph}</p>
+        ))}
+      </div>
+      {entry.proofs.length > 0 ? (
+        <p className="mt-6 flex flex-wrap gap-4 font-mono text-xs tracking-widest uppercase">
+          {entry.proofs.map((proof) => (
+            <a
+              key={proof.href}
+              href={proof.href}
+              target="_blank"
+              rel="noreferrer"
+              className="text-signal no-underline"
+            >
+              {proof.label}
+            </a>
+          ))}
+        </p>
+      ) : null}
+      <Link to="/record" className="mt-10 inline-block font-mono text-xs tracking-widest text-muted uppercase no-underline">
+        All entries
+      </Link>
+    </article>
+  );
+}

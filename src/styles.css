@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font-sans: "IBM Plex Sans", "Avenir Next", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-bg: #090a0c;
+  --color-fg: #efeae2;
+  --color-muted: #9a948a;
+  --color-line: #2c3036;
+  --color-surface: #121418;
+  --color-surface-2: #1c2026;
+  --color-signal: #e23b2f;
+  --color-signal-dim: #4a1814;
+  --color-paper: #efeae2;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    text-rendering: optimizeLegibility;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--color-signal);
+    color: var(--color-paper);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 3px;
+  }
+
+  .redact {
+    background: transparent;
+    color: var(--color-fg);
+    filter: blur(0.18em);
+    -webkit-tap-highlight-color: transparent;
+    border-radius: 0.08em;
+    padding: 0 0.06em;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  .redact:hover,
+  .redact:focus-visible,
+  .redact.is-open {
+    filter: none;
+    color: var(--color-signal);
+  }
+}
+
+@utility tracking-stamp {
+  letter-spacing: 0.22em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* "Live now" marker for a Space that is on air. */
+.live-dot::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.45rem;
+  border-radius: 9999px;
+  background: var(--color-signal);
+  vertical-align: middle;
+  animation: live-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot::before {
+    animation: none;
+  }
+}

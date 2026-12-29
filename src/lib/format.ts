@@ -1,0 +1,48 @@
+export function formatUsd(value: number, digits = 2): string {
+  if (!Number.isFinite(value)) return "—";
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000_000) return `$${(value / 1_000_000_000).toFixed(2)}B`;
+  if (abs >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
+  if (abs >= 10_000) return `$${Math.round(value).toLocaleString("en-US")}`;
+  if (abs >= 1) {
+    return value.toLocaleString("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: digits,
+    });
+  }
+  return value.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumSignificantDigits: 4,
+  });
+}
+
+export function formatTokens(value: number): string {
+  if (!Number.isFinite(value)) return "—";
+  return value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
+export function formatCompact(value: number): string {
+  return new Intl.NumberFormat("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+export const MINT = "9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump";
+
+export const LAUNCH_ISO = "2024-07-21T16:00:00Z";
+
+export function tokenAge(from = new Date()): string {
+  const start = new Date(LAUNCH_ISO).getTime();
+  const days = Math.max(0, Math.floor((from.getTime() - start) / 86_400_000));
+  const years = Math.floor(days / 365);
+  const rem = days % 365;
+  if (years <= 0) return `${days} days`;
+  return `${years}y ${rem}d`;
+}
+
+export function shortMint(mint = MINT): string {
+  return `${mint.slice(0, 4)}…${mint.slice(-4)}`;
+}
