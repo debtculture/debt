@@ -7,7 +7,7 @@
 // =================================================================================
 
 const TOKEN_MINT = '9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump';
-const TRADABLE_SUPPLY = 940000000;
+const TRADABLE_SUPPLY = 933450168; // on-chain total supply after burns (getTokenSupply, Dec 2026)
 const FALLBACK_MCAP = '$100K';
 
 // =================================================================================
@@ -68,40 +68,26 @@ function tokenAge() {
 // =================================================================================
 
 function getTweets() {
-    const mc = liveMcapLabel;
+    // Brand lines only: no price talk, no market-cap targets, no "safe" or "100x" claims.
     const age = tokenAge();
 
     return [
-        `Don't fade $DEBT. Doxxed Dev, LP Burned, ${age} old. A real community at a ${mc} mcap. The floor is concrete, the narrative is undefeated. You're still early.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `Tired of rugs? @DebtCulture's $DEBT is the answer.\n✅ Doxxed Founder\n✅ LP Burned\n✅ ${age} Strong\nA safe floor at ${mc} mcap is a gift.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `The system is a lie. @DebtCulture is the truth. $DEBT isn't just a memecoin; it's a movement. "Don't Ever Believe Them." An easy bet on #Solana.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `Looking for a real community that's been building for over a year? Check out @DebtCulture. $DEBT is the play. Doxxed dev, burned LP, ${mc} mcap. As safe as it gets.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `The alpha is simple: $DEBT.\n${age} old. Doxxed leader. Burned LP. ${mc} mc.\n@DebtCulture is the real deal.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `Why are people still sleeping on @DebtCulture? $DEBT has been here for ${age}, has a doxxed dev, and burned LP. The risk/reward at ${mc} mcap is insane.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `Don't get fooled by fakes. The original $DEBT rebellion is @DebtCulture. ${age} of building, doxxed founder, and a community that never quit. This is the one.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `This might be the last time you see @DebtCulture's $DEBT under ${mc} market cap. A project with ${age} of history and this foundation won't stay this low forever.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `The @DebtCulture community is one of the strongest on #Solana. Fully doxxed dev, locked treasury, and a ${age} track record. $DEBT is programmed to win.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `Alpha: $DEBT\nWhy: Doxxed dev, burned LP, ${age} history, cult community, ${mc} mc.\nThe real rebellion is at @DebtCulture.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `Stop gambling on 1-hour old coins. Invest in a real community with @DebtCulture and $DEBT. ${age} strong, doxxed dev, burned LP, only ${mc} mcap. This is the ground floor.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `$DEBT by @DebtCulture has survived every market condition for ${age}. That's not luck, that's a foundation. Doxxed, safe, undervalued at ${mc}.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `The narrative is unmatched: "Don't Ever Believe Them." $DEBT isn't just a token, it's a rebellion against the debt-based system. Join @DebtCulture.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `When $DEBT hit $340K mcap with ZERO marketing, I knew this was special. Now at ${mc} with a stronger foundation? Easy decision.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `66M+ tokens burned. 150M locked in treasury. Doxxed founder. ${age} of building. $DEBT by @DebtCulture is the safest play on Solana right now.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `You want a 100x? Start with a project that won't rug. $DEBT checks every box: doxxed, burned LP, renounced, ${age} track record. Still only ${mc} mcap.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `The War Room on Telegram is where real $DEBT holders coordinate. No paper hands, just conviction. Join @DebtCulture and see what we're building.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `Don't Ever Believe Them. The central banks lied. The politicians lied. $DEBT is the truth. ${age} of rebellion on #Solana.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `If you're looking for the next 50-100x, you need three things: safety, narrative, and low mcap. $DEBT has all three. @DebtCulture is the play.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `The founder of @DebtCulture is doxxed and has been building for ${age}. That's not a dev, that's a leader. $DEBT is different.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `Renounced contract. 0% tax. LP burned forever. Treasury locked until 2026. This is what real tokenomics looks like. $DEBT by @DebtCulture.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `Every day $DEBT survives is proof of concept. ${age} in crypto is a lifetime. The community is diamond-handed. @DebtCulture is inevitable.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `The copycats keep trying to steal the $DEBT name, but there's only one original: @DebtCulture. ${age} of receipts. Don't get fooled.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `At ${mc} mcap, $DEBT is criminally undervalued. The website alone is worth more than that. This won't last. @DebtCulture.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `Bull market survivors are rare. $DEBT has been through it all for ${age}. Doxxed, safe, undervalued. The smart money is accumulating.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `You don't need another rug. You need $DEBT. Fully doxxed founder, burned LP, locked treasury, ${age} track record. @DebtCulture is the way.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `The rebellion against the debt system isn't just a narrative, it's a movement. $DEBT by @DebtCulture has been building this for ${age}.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `$DEBT hit $340K with zero marketing. Imagine what happens when the world finds out. Still only ${mc} mcap. @DebtCulture.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `Looking for a low-risk, high-reward play? $DEBT checks all the safety boxes and sits at ${mc}. This is the definition of asymmetric upside.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`,
-        `The floor is concrete. The narrative is undefeated. The community is diamond-handed. $DEBT by @DebtCulture is the safest bet in crypto.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`
+        `Don't Ever Believe Them. That includes a homepage that flatters you. @DebtCulture`,
+        `A burned pool is a fact you can open. "We're different" is a mood. Check the receipts. @DebtCulture`,
+        `Skepticism that only points outward is a team jersey. Don't Ever Believe Them, including us. @DebtCulture`,
+        `If the receipt isn't on the chain, it isn't a receipt yet. $DEBT by @DebtCulture`,
+        `A green candle is not a character reference. Don't Ever Believe Them.`,
+        `Don't outsource the checking. Not to them. Not to us. @DebtCulture`,
+        `The system issued you a credit score and called it a personality. We issued a red slash. @DebtCulture`,
+        `They raised the debt ceiling and called it governance. Don't Ever Believe Them.`,
+        `My bank calls it a credit limit. The country calls it a plan. @DebtCulture`,
+        `Inflation is a magic trick where your money learns to leave. Don't Ever Believe Them.`,
+        `They said trust the process. The process was a press release. @DebtCulture`,
+        `The country has a clock that only goes up. We have a slash. $DEBT by @DebtCulture`,
+        `Still here, ${age} after launch. The assignment didn't change: Don't Ever Believe Them. @DebtCulture`,
+        `Rankin Files: Wednesdays, 3 PM ET, live on X Spaces. Bring a receipt. @DebtCulture`,
+        `The files are public. Take one from the Arsenal, post it, and skip the begging caption. @DebtCulture`,
+        `Solana. Launched July 21, 2024. 0% tax, renounced mint, burned LP. Check it yourself; don't take our word for it.\n\nCA: 9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump`
     ];
 }
 
