@@ -87,7 +87,7 @@ function AboutPage() {
             <dt className="font-mono text-xs tracking-widest text-muted uppercase">Project wallet</dt>
             <dd className="mt-1 text-fg">
               <a href={PROJECT_WALLET} target="_blank" rel="noreferrer" className="font-semibold">
-                debtculture.sol
+                debtculture.sns
               </a>{" "}
               holds 160,000,000 $DEBT, unlocked, as of December 29, 2026.{" "}
               <Link to="/record/$slug" params={{ slug: "lock" }}>
@@ -111,7 +111,7 @@ function AboutPage() {
         </div>
         <p className="mt-3 font-mono text-[11px] text-muted">
           Not financial advice. Small pool: check the price impact before you trade.{" "}
-          <Link to="/desk">See what a sale would really return</Link>.
+          <Link to="/desk">See what a buy or a sale would really do</Link>.
         </p>
       </section>
 
@@ -149,8 +149,9 @@ function AboutPage() {
         </div>
         <p className="text-sm">
           Some token listings still show the links from launch day: @DEBTMEME on X, a DEBTMEME Telegram, and
-          debtmeme.com. Those were the founder's original accounts, suspended years ago. They are not us. The links
-          above are.
+          debtmeme.com. Those were the project's first accounts. X and Telegram suspended them years ago and the site
+          is gone, so none of them are active anymore. Same founder, same project, still running it: the links above
+          are where to find us now.
         </p>
       </section>
     </div>

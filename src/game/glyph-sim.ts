@@ -29,7 +29,7 @@ export const WALL_H = 18;
 export const PICKUP_R = 11;
 export const MAX_LIVES = 5;
 export const DASH_TIME = 0.13;
-export const DASH_COOLDOWN = 1;
+export const DASH_COOLDOWN = 2.5;
 export const SLOW_TIME = 5;
 
 const SPEED = 330;

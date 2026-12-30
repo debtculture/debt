@@ -18,6 +18,21 @@ export function formatUsd(value: number, digits = 2): string {
   });
 }
 
+/**
+ * Tiny prices in the short form trading sites use: 0.00003061 becomes
+ * "$0.0" + a small 4 (the number of zeros) + "3061". Null when not needed.
+ */
+export function priceParts(value: number, sig = 4): { zeros: number; digits: string } | null {
+  if (!Number.isFinite(value) || value <= 0 || value >= 0.001) return null;
+  let zeros = Math.ceil(-Math.log10(value)) - 1;
+  let digits = Math.round(value * 10 ** (zeros + sig));
+  if (digits >= 10 ** sig) {
+    zeros -= 1;
+    digits = Math.round(digits / 10);
+  }
+  return { zeros, digits: String(digits).replace(/0+$/, "") || "0" };
+}
+
 export function formatTokens(value: number): string {
   if (!Number.isFinite(value)) return "—";
   return value.toLocaleString("en-US", { maximumFractionDigits: 2 });

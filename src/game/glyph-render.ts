@@ -101,9 +101,16 @@ export type Fx = {
   trail: Array<{ x: number; life: number }>;
   bg: BgColumn[];
   multPulse: number;
+  /** Glow on the dash meter the moment it is full again. */
+  dashReady: number;
+  prevDashCd: number;
   /** Text and HUD scale, above 1 on small screens so it stays readable. */
   ui: number;
 };
+
+/** Seconds the game stands still while a new phase is announced. */
+export const BANNER_HOLD = 1.6;
+const BANNER_OUT = 0.35;
 
 export function makeFx(reduced: boolean): Fx {
   const bg: BgColumn[] = [];
@@ -128,6 +135,8 @@ export function makeFx(reduced: boolean): Fx {
     trail: [],
     bg,
     multPulse: 0,
+    dashReady: 0,
+    prevDashCd: 0,
     ui: 1,
   };
 }
@@ -146,7 +155,18 @@ function say(fx: Fx, x: number, y: number, text: string, color = "#ffffff", big 
   if (fx.texts.length > 24) fx.texts.shift();
 }
 
-export type SoundName = "coin" | "near" | "hit" | "shieldBreak" | "pickup" | "phase" | "mult" | "dash" | "death" | "wall";
+export type SoundName =
+  | "coin"
+  | "near"
+  | "hit"
+  | "shieldBreak"
+  | "pickup"
+  | "phase"
+  | "mult"
+  | "dash"
+  | "ready"
+  | "death"
+  | "wall";
 
 /** Turns this step's game events into effects (and sounds), then empties the list. */
 export function applyEvents(fx: Fx, g: Game, sound: ((name: SoundName, n: number) => void) | null) {
@@ -229,6 +249,11 @@ export function applyEvents(fx: Fx, g: Game, sound: ((name: SoundName, n: number
     }
   }
   g.events.length = 0;
+  if (fx.prevDashCd > 0 && g.dashCd <= 0 && !g.over) {
+    fx.dashReady = 1;
+    sound?.("ready", 0);
+  }
+  fx.prevDashCd = g.dashCd;
 }
 
 /* ---------------------------------------------------------------- shapes */
@@ -590,9 +615,47 @@ function drawPlayer(ctx: CanvasRenderingContext2D, g: Game, fx: Fx, dt: number) 
 
   const ready = g.dashCd <= 0;
   ctx.fillStyle = "rgba(255,255,255,0.12)";
-  ctx.fillRect(x - 10, y + 8, 20, 2);
-  ctx.fillStyle = ready ? "#ffffff" : "rgba(255,255,255,0.45)";
-  ctx.fillRect(x - 10, y + 8, 20 * (1 - g.dashCd / DASH_COOLDOWN), 2);
+  ctx.fillRect(x - 12, y + 8, 24, 3);
+  ctx.fillStyle = ready ? "#ffffff" : "rgba(255,59,59,0.75)";
+  ctx.fillRect(x - 12, y + 8, 24 * (1 - g.dashCd / DASH_COOLDOWN), 3);
+}
+
+/** Bottom-left: the dash charge. Empties on a dash, refills, glows when ready. */
+function drawDashMeter(ctx: CanvasRenderingContext2D, g: Game, fx: Fx, dt: number) {
+  const charge = 1 - g.dashCd / DASH_COOLDOWN;
+  const ready = g.dashCd <= 0;
+  fx.dashReady = Math.max(0, fx.dashReady - dt * 2.2);
+  ctx.save();
+  ctx.translate(0, H);
+  ctx.scale(fx.ui, fx.ui);
+  ctx.translate(0, -H);
+  const x = 16;
+  const y = H - 22;
+  const w = 96;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.font = `700 10px ${MONO}`;
+  ctx.fillStyle = ready ? "#ffffff" : "rgba(255,255,255,0.5)";
+  ctx.fillText("DASH", x, y);
+  const bx = x + 38;
+  ctx.fillStyle = "rgba(255,255,255,0.1)";
+  ctx.fillRect(bx, y - 4, w, 8);
+  if (ready) {
+    ctx.shadowColor = RED;
+    ctx.shadowBlur = 8 + fx.dashReady * 18;
+    ctx.fillStyle = fx.dashReady > 0 ? "#ffffff" : RED;
+  } else {
+    ctx.fillStyle = "rgba(255,59,59,0.45)";
+  }
+  ctx.fillRect(bx, y - 4, w * charge, 8);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = ready ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.18)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(bx + 0.5, y - 3.5, w - 1, 7);
+  ctx.font = `700 9px ${MONO}`;
+  ctx.fillStyle = ready ? RED : "rgba(255,255,255,0.4)";
+  ctx.fillText(ready ? "READY" : `${g.dashCd.toFixed(1)}s`, bx + w + 8, y);
+  ctx.restore();
 }
 
 function drawParticles(ctx: CanvasRenderingContext2D, fx: Fx, dt: number) {
@@ -731,14 +794,15 @@ function drawBanner(ctx: CanvasRenderingContext2D, fx: Fx, dt: number) {
   const b = fx.banner;
   if (!b) return;
   b.t += dt;
-  const total = 2.6;
+  // The game holds still for BANNER_HOLD (see glyph-rain.tsx), then the banner clears fast.
+  const total = BANNER_HOLD + BANNER_OUT;
   if (b.t > total) {
     fx.banner = null;
     return;
   }
   const phase = PHASES[b.phase];
   if (!phase) return;
-  const a = b.t < 0.2 ? b.t / 0.2 : b.t > total - 0.5 ? (total - b.t) / 0.5 : 1;
+  const a = b.t < 0.15 ? b.t / 0.15 : b.t > BANNER_HOLD ? (total - b.t) / BANNER_OUT : 1;
   const top = H * 0.34;
   ctx.save();
   ctx.globalAlpha = a;
@@ -768,6 +832,12 @@ function drawBanner(ctx: CanvasRenderingContext2D, fx: Fx, dt: number) {
   ctx.font = `500 13px ${MONO}`;
   ctx.fillStyle = "rgba(255,255,255,0.78)";
   ctx.fillText(phase.line, W / 2, top + 104);
+  // Shrinks to nothing as the hold runs out: the game resumes when it's gone.
+  const left = Math.max(0, 1 - b.t / BANNER_HOLD);
+  ctx.fillStyle = "rgba(255,255,255,0.12)";
+  ctx.fillRect(W / 2 - 70, top + 113, 140, 2);
+  ctx.fillStyle = RED;
+  ctx.fillRect(W / 2 - 70 * left, top + 113, 140 * left, 2);
   ctx.restore();
 }
 
@@ -814,6 +884,7 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, fx: Fx, atlas: Atla
   }
   if (dim < 1) {
     drawHud(ctx, g, fx, dt);
+    if (!g.over) drawDashMeter(ctx, g, fx, dt);
     drawBanner(ctx, fx, dt);
   }
   if (dim > 0) {

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { formatUsd } from "@/lib/format";
+import { type ReactNode, useEffect, useState } from "react";
+import { formatUsd, priceParts } from "@/lib/format";
 import { EMPTY_PULSE, getTokenPulse, type TokenPulse } from "@/lib/hq.functions";
 
 export function TokenStrip({ compact = false }: { compact?: boolean }) {
@@ -21,9 +21,9 @@ export function TokenStrip({ compact = false }: { compact?: boolean }) {
     };
   }, []);
 
-  const cells = [
+  const cells: Array<{ label: string; value: ReactNode }> = [
     { label: pulse?.capLabel ?? "Market cap", value: pulse?.marketCap != null ? formatUsd(pulse.marketCap, 0) : "—" },
-    { label: "Price", value: pulse?.priceUsd != null ? formatUsd(pulse.priceUsd) : "—" },
+    { label: "Price", value: pulse?.priceUsd != null ? <Price value={pulse.priceUsd} /> : "—" },
     { label: "24h volume", value: pulse?.volume24h != null ? formatUsd(pulse.volume24h, 0) : "—" },
   ];
 
@@ -31,9 +31,9 @@ export function TokenStrip({ compact = false }: { compact?: boolean }) {
     <section className={compact ? "" : "border border-line bg-surface"}>
       <div className="grid grid-cols-3">
         {cells.map((cell) => (
-          <div key={cell.label} className="border-line px-4 py-4 md:border-r md:last:border-r-0">
+          <div key={cell.label} className="min-w-0 border-line px-3 py-4 sm:px-4 md:border-r md:last:border-r-0">
             <p className="font-mono text-[11px] tracking-widest text-muted uppercase">{cell.label}</p>
-            <p className="mt-1 font-serif text-2xl text-fg">{pulse ? cell.value : "…"}</p>
+            <p className="mt-1 font-serif text-lg whitespace-nowrap text-fg sm:text-2xl">{pulse ? cell.value : "…"}</p>
           </div>
         ))}
       </div>
@@ -42,6 +42,22 @@ export function TokenStrip({ compact = false }: { compact?: boolean }) {
         {pulse?.source === "live" ? "· Live" : pulse ? "· Not live" : ""}
       </p>
     </section>
+  );
+}
+
+/** Full price on wider screens; on phones the short form, so it doesn't run into the next figure. */
+export function Price({ value }: { value: number }) {
+  const full = formatUsd(value);
+  const short = priceParts(value, 3);
+  if (!short) return <>{full}</>;
+  return (
+    <>
+      <span className="sm:hidden" aria-label={full}>
+        $0.0<sub className="align-[-0.3em] text-[0.55em]">{short.zeros}</sub>
+        {short.digits}
+      </span>
+      <span className="hidden sm:inline">{full}</span>
+    </>
   );
 }
 

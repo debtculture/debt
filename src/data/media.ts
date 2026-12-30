@@ -8,6 +8,8 @@ export type MediaItem = {
   category: MediaCategory;
   src: string;
   download: string;
+  /** The file to show on the page (set from download). */
+  inline?: string;
 };
 
 /**
@@ -17,7 +19,31 @@ export type MediaItem = {
  */
 const HELD_BACK = new Set(["buy-debt-104", "monolith-119"]);
 
-export const media = (raw as MediaItem[]).filter((item) => !HELD_BACK.has(item.slug));
+/**
+ * Download and display links, rebuilt from the stored Cloudinary link.
+ *
+ * Downloads never use f_auto: it picks a format per browser, so a download
+ * could arrive as JPEG XL or AVIF, which most computers can't open. Stills
+ * download as JPG, PNG memes and GIFs as their original file, video as MP4.
+ * The file is named after the piece (debt-poster.jpg), not the upload id.
+ * The on-page preview keeps f_auto, where the browser picks what it can show.
+ */
+const CLOUDINARY = /^https:\/\/res\.cloudinary\.com\/([^/]+)\/(image|video)\/(?:[^/]+\/)*?(v\d+)\/(.+)\.(\w+)$/;
+
+function withLinks(item: MediaItem): MediaItem {
+  const m = CLOUDINARY.exec(item.download);
+  if (!m) return { ...item, inline: item.download.replace("fl_attachment/", "") };
+  const [, cloud, type, version, id, ext] = m;
+  const base = `https://res.cloudinary.com/${cloud}/${type}/upload`;
+  const name = `fl_attachment:${item.slug.replace(/-\d+$/, "").replace(/[^a-z0-9-]/gi, "") || "debt"}`;
+  let download: string;
+  if (type === "video") download = `${base}/${name},q_auto/${version}/${id}.mp4`;
+  else if (ext === "gif" || ext === "png") download = `${base}/${name}/${version}/${id}.${ext}`;
+  else download = `${base}/${name},q_90/${version}/${id}.jpg`;
+  return { ...item, download, inline: `${base}/f_auto,q_auto/${version}/${id}.${ext}` };
+}
+
+export const media = (raw as MediaItem[]).filter((item) => !HELD_BACK.has(item.slug)).map(withLinks);
 
 export const categories: Array<{ id: "all" | MediaCategory; label: string }> = [
   { id: "all", label: "All" },
@@ -32,7 +58,7 @@ export function getMedia(slug: string): MediaItem | undefined {
 }
 
 export function inlineUrl(item: MediaItem): string {
-  return item.download.replace("fl_attachment/", "");
+  return item.inline ?? item.download.replace("fl_attachment/", "");
 }
 
 export function related(item: MediaItem, count = 3): MediaItem[] {

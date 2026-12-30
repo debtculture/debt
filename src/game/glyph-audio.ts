@@ -109,6 +109,10 @@ export class Sfx {
         this.noise(0.12, 0.28, 0, 2600);
         this.tone(500, 0.1, "sine", 0.1, 0, 1400);
         break;
+      case "ready":
+        this.tone(1760, 0.05, "sine", 0.12);
+        this.tone(2349, 0.08, "sine", 0.1, 0.045);
+        break;
       case "death":
         this.tone(330, 0.95, "sawtooth", 0.32, 0, 40);
         this.noise(0.7, 0.45, 0.04, 600);

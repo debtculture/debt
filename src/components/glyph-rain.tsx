@@ -2,9 +2,10 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { GlyphBoard } from "@/components/glyph-board";
 import { Sfx } from "@/game/glyph-audio";
-import { type Atlas, applyEvents, buildAtlas, draw, type Fx, makeFx } from "@/game/glyph-render";
+import { type Atlas, applyEvents, BANNER_HOLD, buildAtlas, draw, type Fx, makeFx } from "@/game/glyph-render";
 import {
   autopilot,
+  DASH_COOLDOWN,
   type Game,
   H,
   IN_DASH,
@@ -50,6 +51,8 @@ type Engine = {
   keys: { left: boolean; right: boolean; dash: boolean };
   pointers: Map<number, number>;
   dashPulse: boolean;
+  /** Seconds left of the stand-still while a new phase is announced. */
+  hold: number;
   log: InputLog;
   ticket: string | null;
   attractWait: number;
@@ -81,6 +84,7 @@ function formatTime(s: number) {
 export function GlyphRain() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const blockRef = useRef<HTMLDivElement>(null);
+  const dashBtnRef = useRef<HTMLButtonElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Engine | null>(null);
   const sfxRef = useRef<Sfx | null>(null);
@@ -129,6 +133,7 @@ export function GlyphRain() {
     e.ticket = t ? t.ticket : null;
     e.runId += 1;
     e.dashPulse = false;
+    e.hold = 0;
     e.pointers.clear();
     setMode("play");
     const sfx = sfxRef.current;
@@ -235,6 +240,7 @@ export function GlyphRain() {
       keys: { left: false, right: false, dash: false },
       pointers: new Map(),
       dashPulse: false,
+      hold: 0,
       log: new InputLog(),
       ticket: null,
       attractWait: 0,
@@ -291,7 +297,12 @@ export function GlyphRain() {
       const dt = Math.min(0.25, Math.max(0, (now - e.last) / 1000));
       e.last = now;
       const running = e.attract || e.mode === "play";
-      if (running) {
+      if (running && e.hold > 0 && !e.attract) {
+        // A new phase: everything stands still until its banner clears.
+        e.hold = Math.max(0, e.hold - dt);
+        e.acc = 0;
+        if (e.hold === 0) e.dashPulse = false;
+      } else if (running) {
         e.acc += dt;
         while (e.acc >= STEP) {
           e.acc -= STEP;
@@ -304,7 +315,13 @@ export function GlyphRain() {
             e.log.push(bits);
             stepGame(e.game, bits);
             e.dashPulse = false;
+            const phased = e.game.events.some((ev) => ev.type === "phase");
             applyEvents(e.fx, e.game, sound);
+            if (phased && !e.game.over) {
+              e.hold = BANNER_HOLD;
+              e.acc = 0;
+              break;
+            }
           }
         }
         if (!e.attract && e.game.over && e.mode === "play") {
@@ -325,6 +342,16 @@ export function GlyphRain() {
       if (atlas) {
         const dim = e.attract ? 0.5 : e.mode === "paused" ? 0.62 : e.mode === "over" ? 0.6 : 0;
         draw(ctx, e.game, e.fx, atlas, k, e.mode === "paused" ? 0 : dt, dim);
+      }
+      const btn = dashBtnRef.current;
+      if (btn) {
+        const charge = e.mode === "play" ? 1 - e.game.dashCd / DASH_COOLDOWN : 1;
+        const value = charge.toFixed(2);
+        if (btn.dataset.charge !== value) {
+          btn.dataset.charge = value;
+          btn.dataset.ready = charge >= 1 ? "1" : "0";
+          btn.style.setProperty("--charge", value);
+        }
       }
     };
     raf = requestAnimationFrame(frame);
@@ -444,7 +471,13 @@ export function GlyphRain() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,600px)_minmax(0,1fr)] lg:items-start">
-      <div ref={blockRef} className="min-w-0 scroll-mt-24">
+      <div
+        ref={blockRef}
+        className="no-callout min-w-0 scroll-mt-24"
+        onContextMenu={(ev) => {
+          if (!(ev.target instanceof HTMLInputElement)) ev.preventDefault();
+        }}
+      >
         <div
           ref={wrapRef}
           className="relative mx-auto overflow-hidden border border-line bg-[#060607] shadow-[0_0_60px_-20px_rgba(255,59,59,0.55)]"
@@ -546,13 +579,19 @@ export function GlyphRain() {
               <ChevronLeft className="size-7" aria-hidden />
             </button>
             <button
+              ref={dashBtnRef}
               type="button"
               onPointerDown={(ev) => {
                 ev.preventDefault();
                 const e = engineRef.current;
                 if (e?.mode === "play") e.dashPulse = true;
               }}
-              className="touch-none bg-signal py-5 font-mono text-base tracking-widest text-paper uppercase"
+              data-ready="1"
+              style={{
+                backgroundImage:
+                  "linear-gradient(90deg, #ff3b3b calc(var(--charge, 1) * 100%), rgb(255 59 59 / 0.16) calc(var(--charge, 1) * 100%))",
+              }}
+              className="touch-none border border-signal/60 py-5 font-mono text-base tracking-widest text-paper uppercase data-[ready=0]:text-fg/60 data-[ready=1]:shadow-[0_0_24px_-6px_rgba(255,59,59,0.9)]"
             >
               Dash
             </button>
@@ -775,7 +814,7 @@ function SubmitRun({ result, onSubmitted }: { result: RunResult; onSubmitted: (h
 function HowToPlay() {
   const items: Array<[string, string, string]> = [
     ["Glyphs", "bg-signal", "Falling code. Three hits and you're out."],
-    ["Dash", "bg-fg", "Space, Shift or the DASH button. A quick blink you can't be hit during. One second to recharge."],
+    ["Dash", "bg-fg", "Space, Shift or the DASH button. A quick blink you can't be hit during. Then the DASH bar has to refill (2.5 seconds), so save it for when you need it."],
     ["Combo", "bg-signal", "Clean dodges and close calls build it, up to ×8. Getting hit resets it."],
     ["$ Coins", "bg-[#ffcf5a]", "50 points times your combo. Worth the risk, usually."],
     ["Pickups", "bg-[#2aabee]", "Heart for a life, shield to block one hit, hourglass for slow-mo."],

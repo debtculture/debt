@@ -18,7 +18,7 @@ export const Route = createFileRoute("/record/$slug")({
       meta: [
         { title },
         { name: "description", content: description },
-        ...shareMeta({ title, description, image: entry?.image, path: `/record/${params.slug}` }),
+        ...shareMeta({ title, description, image: entry?.images?.[0]?.src, path: `/record/${params.slug}` }),
       ],
     };
   },
@@ -45,12 +45,18 @@ function RecordPage() {
         {entry.title}
       </h1>
       <p className="mt-4 text-lg text-muted">{entry.summary}</p>
-      {entry.image ? (
-        <img
-          src={entry.image}
-          alt={entry.title}
-          className="mt-8 w-full border border-signal/50 shadow-[0_0_50px_-15px_rgb(255_59_59/0.7)]"
-        />
+      {entry.images?.length ? (
+        <div className={entry.images.length > 1 ? "mt-8 grid gap-4 sm:grid-cols-2" : "mt-8"}>
+          {entry.images.map((pic) => (
+            <a key={pic.src} href={pic.src} target="_blank" rel="noreferrer" className="block no-underline">
+              <img
+                src={pic.src}
+                alt={pic.alt}
+                className="w-full border border-signal/50 shadow-[0_0_50px_-15px_rgb(255_59_59/0.7)]"
+              />
+            </a>
+          ))}
+        </div>
       ) : null}
       <div className="mt-8 space-y-4 border-t border-line pt-8">
         {entry.body.map((paragraph) => (

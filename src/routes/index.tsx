@@ -145,8 +145,8 @@ function Home() {
           params={{ slug: inMotion.slug }}
           className="tile-link flex flex-wrap items-center gap-x-6 gap-y-3 border border-line bg-[rgb(12_12_14/0.9)] px-5 py-4 no-underline"
         >
-          {inMotion.image ? (
-            <img src={inMotion.image} alt="" className="size-16 shrink-0 border border-line object-cover" />
+          {inMotion.images?.[0] ? (
+            <img src={inMotion.images[0].src} alt="" className="size-16 shrink-0 border border-line object-cover" />
           ) : null}
           <span className="live-dot shrink-0 font-mono text-[11px] tracking-widest text-signal uppercase">In the works</span>
           <span className="font-serif text-2xl text-fg uppercase">{inMotion.title}</span>

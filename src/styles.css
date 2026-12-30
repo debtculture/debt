@@ -363,3 +363,18 @@
     display: none;
   }
 }
+
+/* Game controls: no text selection, magnifier or Copy / Look Up menu on fast taps (iPhone). */
+.no-callout {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.no-callout input,
+.no-callout textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}

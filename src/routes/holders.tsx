@@ -7,6 +7,7 @@ import {
   LEDGER,
   MIN_BALANCE,
   REWARD_RULES,
+  REWARDS_WALLET,
   TIERS,
   daysSince,
   earnsMultiplier,
@@ -510,6 +511,20 @@ function LedgerSection() {
   return (
     <section>
       <SectionTitle kicker="Open books" title="Rewards ledger" />
+      {REWARDS_WALLET.address ? (
+        <p className="mt-4 text-muted">
+          Every reward is sent from{" "}
+          <a
+            href={`https://solscan.io/account/${REWARDS_WALLET.address}`}
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold"
+          >
+            {REWARDS_WALLET.name}
+          </a>
+          . Open it to check every payout against this list.
+        </p>
+      ) : null}
       {LEDGER.length === 0 ? (
         <p className="mt-4 border border-dashed border-line bg-surface px-5 py-6 text-muted">
           No rewards paid yet. The first ones land here, each with the wallet, the amount and the link to its lock.

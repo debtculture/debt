@@ -4,7 +4,21 @@
  * Rewards come from the founder's own $DEBT and are always paid locked
  * (Streamflow), so a reward can't be sold the day it lands. Change the numbers
  * here; every page reads them from this file.
+ *
+ * The amounts are PROPOSALS, not final: the founder is still setting them so the
+ * pool lasts the whole year.
  */
+
+/**
+ * The dedicated rewards wallet, once it exists. Plan: rewards.debtculture.sns,
+ * loaded with 12,000,000 $DEBT (one month's pool for each month of a year), and
+ * every payout sent from it so anyone can check the ledger on chain. Until
+ * `address` is filled in, the site doesn't mention it.
+ */
+export const REWARDS_WALLET: { name: string; address: string | null } = {
+  name: "rewards.debtculture.sns",
+  address: null,
+};
 
 /** Below this balance a wallet has no tier. Keeps dust wallets out. */
 export const MIN_BALANCE = 100_000;
@@ -121,9 +135,9 @@ export const BOUNTIES: Bounty[] = [
   {
     id: "arsenal-original",
     title: "Arsenal original",
-    reward: 150_000,
-    cadence: "Per accepted piece",
-    what: "Original art or video accepted into the Arsenal. First in line: replacements for the files that borrow other companies' characters.",
+    reward: 50_000,
+    cadence: "Weekly · 1 piece",
+    what: "The best original piece of the week accepted into the Arsenal: art or video that's new, on brand and good enough to post. First in line: replacements for the files that borrow other companies' characters.",
     open: true,
   },
 ];

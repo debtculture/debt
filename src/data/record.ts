@@ -14,8 +14,12 @@ export type RecordEntry = {
   proofs: Proof[];
   /** The entry happening now. The Record marks it as where things stand. */
   current?: boolean;
-  /** A picture for the entry (a Cloudinary link). Shows on the Record and, for the current entry, on HQ. */
-  image?: string;
+  /**
+   * Pictures for the entry (Cloudinary links). The first one shows on the Record
+   * list, in link previews and, for the current entry, on HQ; the entry's own
+   * page shows them all.
+   */
+  images?: Array<{ src: string; alt: string }>;
 };
 
 const MINT = "9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump";
@@ -92,7 +96,7 @@ export const records: RecordEntry[] = [
     kind: "project record",
     body: [
       "July 21, 2025. The first anniversary. An all-day Space, and a lock the same day: 150 million tokens for a year, about 16% of supply, plus a few members at 7,777,777 each.",
-      "The lock has since opened. As of December 29, 2026, the project wallet that holds debtculture.sol has 160,000,000 $DEBT in it, unlocked. Open the wallet and check the number yourself.",
+      "The lock has since opened. As of December 29, 2026, the project wallet behind debtculture.sns has 160,000,000 $DEBT in it, unlocked. Open the wallet and check the number yourself.",
     ],
     proofs: [
       {
@@ -123,10 +127,10 @@ export const records: RecordEntry[] = [
     current: true,
     kicker: "Tease",
     title: "Truth Serum",
-    summary: "A Debt coffee, in the works with a coffee company. No date until there is one.",
+    summary: "A Debt coffee, made with BirbCafe. No date until there is one.",
     kind: "project record",
     body: [
-      "Truth Serum is a Debt-branded coffee, in the works with a coffee company. It is not finalized. There is no date here because there isn't one yet. When there is, it goes here first.",
+      "Truth Serum is a Debt-branded coffee, made with BirbCafe, another web3 project. The bag is nearly final. It is not on sale yet, and there is no date here because there isn't one yet. When there is, it goes here first.",
     ],
     proofs: [],
   },

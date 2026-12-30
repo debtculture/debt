@@ -5,14 +5,15 @@ import { PageHeader } from "@/components/page-header";
 import { usePulse } from "@/components/token-strip";
 import { drawVariants, finishPost, themes, type ThemeId } from "@/data/posts";
 import { categories, inlineUrl, randomMedia, type MediaCategory } from "@/data/media";
-import { formatTokens, formatUsd, MINT } from "@/lib/format";
+import { formatTokens, formatUsd, MINT, TOTAL_SUPPLY } from "@/lib/format";
+import { MIN_BALANCE } from "@/data/rewards";
 import { readDebtBalance } from "@/lib/hq.functions";
 import { shareMeta } from "@/lib/share";
 import { useHq } from "@/lib/hq-store";
 import { cn } from "@/lib/cn";
 
 const DESCRIPTION =
-  "Write a DEBT post in your own words, and see what a sale would actually return from the pool today.";
+  "Write a DEBT post in your own words, and see what a buy or a sale would really do in the pool today.";
 
 export const Route = createFileRoute("/desk")({
   component: DeskPage,
@@ -36,7 +37,7 @@ function DeskPage() {
       <PageHeader
         kicker="Desk"
         title="Make the thing. Don't worship the number."
-        lede="Write a post. Check what the pool would really pay. Neither one is a promise."
+        lede="Write a post. Check what a buy or a sale would really do. Neither one is a promise."
       />
       <PostStudio held={held} mentionBalance={mentionBalance} onMention={setMentionBalance} />
       <RealityCheck held={held} onHeld={setHeld} />
@@ -368,12 +369,29 @@ function formatPct(n: number) {
   return `${(n * 100).toFixed(n < 0.1 ? 1 : 0)}%`;
 }
 
+/**
+ * What a constant-product pool hands over for `spend` of the quote token right
+ * now, and how far that moves the price. Same caveats as a sale.
+ */
+function buyQuote(spend: number, poolTokens: number, poolQuote: number) {
+  const dx = spend * (1 - POOL_FEE);
+  const out = (poolTokens * dx) / (poolQuote + dx);
+  const before = poolQuote / poolTokens;
+  const after = (poolQuote + spend) / (poolTokens - out);
+  return { out, impact: after / before - 1 };
+}
+
+const SPEND_PRESETS = [50, 100, 500, 1000];
+
 function RealityCheck({ held, onHeld }: { held: number | null; onHeld: (n: number | null) => void }) {
   const pulse = usePulse();
+  const [side, setSide] = useState<"sell" | "buy">("sell");
   const [amount, setAmount] = useState("");
   const [wallet, setWallet] = useState("");
   const [walletNote, setWalletNote] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
+  const [spend, setSpend] = useState("");
+  const [unit, setUnit] = useState<"usd" | "quote">("usd");
 
   const tokens = Number(amount.replace(/,/g, ""));
   const hasAmount = amount.trim() !== "" && Number.isFinite(tokens) && tokens > 0;
@@ -382,14 +400,20 @@ function RealityCheck({ held, onHeld }: { held: number | null; onHeld: (n: numbe
   const poolQuote = pulse?.poolQuote ?? null;
   const quoteUsd = pulse?.quoteUsd ?? null;
   const quote = pulse?.quoteSymbol ?? "SOL";
+  const pool = poolTokens && poolQuote && poolTokens > 0 && poolQuote > 0 ? { poolTokens, poolQuote } : null;
 
   const paper = hasAmount && price ? tokens * price : null;
-  const sale =
-    hasAmount && poolTokens && poolQuote && poolTokens > 0 && poolQuote > 0
-      ? sellQuote(tokens, poolTokens, poolQuote)
-      : null;
+  const sale = hasAmount && pool ? sellQuote(tokens, pool.poolTokens, pool.poolQuote) : null;
   const saleUsd = sale && quoteUsd ? sale.out * quoteUsd : null;
 
+  const spent = Number(spend.replace(/[$,\s]/g, ""));
+  const hasSpend = spend.trim() !== "" && Number.isFinite(spent) && spent > 0;
+  const spendQuote = !hasSpend ? null : unit === "quote" ? spent : quoteUsd ? spent / quoteUsd : null;
+  const spendUsd = !hasSpend ? null : unit === "usd" ? spent : quoteUsd ? spent * quoteUsd : null;
+  const buy = spendQuote && pool ? buyQuote(spendQuote, pool.poolTokens, pool.poolQuote) : null;
+  const cap = pulse?.marketCap ?? null;
+  const capAfter = buy && cap ? cap * (1 + buy.impact) : null;
+  const atChart = spendUsd && price ? spendUsd / price : null;
   async function readWallet() {
     setReading(true);
     setWalletNote(null);
@@ -414,75 +438,205 @@ function RealityCheck({ held, onHeld }: { held: number | null; onHeld: (n: numbe
   return (
     <section className="border border-line">
       <div className="border-b border-line p-5">
-        <h2 className="font-serif text-3xl">Reality check</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-serif text-3xl">Reality check</h2>
+          <div className="flex font-mono text-[11px] tracking-widest uppercase" role="tablist">
+            {(
+              [
+                ["sell", "If you sold"],
+                ["buy", "If you bought"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={side === id}
+                onClick={() => setSide(id)}
+                className={cn(
+                  "border px-3 py-2 transition-colors",
+                  side === id ? "border-signal bg-signal-dim text-fg" : "border-line text-muted hover:text-fg",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <p className="mt-2 max-w-2xl text-muted">
-          Type a balance, or paste a wallet and let the public balance fill it in. You get two numbers: what the
-          chart says it is worth, and what the pool would actually pay if you sold it all right now. The gap
-          between them is the part nobody posts.
+          {side === "sell"
+            ? "Type a balance, or paste a wallet and let the public balance fill it in. You get two numbers: what the chart says it is worth, and what the pool would actually pay if you sold it all right now. The gap between them is the part nobody posts."
+            : "Type what you would spend. You get what the pool would hand you right now, and how far that one buy moves the price and the market cap. A small pool moves a lot on one trade: up when someone buys, down when someone sells."}
         </p>
       </div>
-      <div className="grid gap-6 p-5 md:grid-cols-2">
-        <div>
-          <label className="block">
-            <span className="font-mono text-xs tracking-widest text-muted uppercase">Token amount</span>
-            <input
-              inputMode="decimal"
-              value={amount}
-              placeholder="1000000"
-              onChange={(e) => setAmount(e.target.value)}
-              className="mt-2 w-full border border-line bg-bg px-3 py-3 font-serif text-2xl text-fg outline-none"
-            />
-          </label>
-          <label className="mt-4 block">
-            <span className="font-mono text-xs tracking-widest text-muted uppercase">Paste a wallet</span>
-            <input
-              value={wallet}
-              onChange={(e) => setWallet(e.target.value)}
-              placeholder="Optional. Reads a public balance."
-              spellCheck={false}
-              autoCapitalize="off"
-              className="mt-2 w-full border border-line bg-bg px-3 py-2 font-mono text-xs text-fg outline-none"
-            />
-          </label>
-          <button
-            type="button"
-            disabled={reading || wallet.trim().length < 32}
-            onClick={() => void readWallet()}
-            className="mt-2 border border-line px-4 py-3 font-mono text-xs tracking-widest uppercase disabled:opacity-40"
-          >
-            {reading ? "Reading" : "Use this balance"}
-          </button>
-          {walletNote ? <p className="mt-2 text-sm text-muted">{walletNote}</p> : null}
-          {held != null ? (
-            <p className="mt-2 font-mono text-xs text-muted">Using {formatTokens(held)} from the pasted wallet.</p>
-          ) : null}
-        </div>
-        <div className="grid gap-px self-start bg-line">
-          <div className="bg-bg p-4">
-            <p className="font-mono text-xs tracking-widest text-muted uppercase">Chart value</p>
-            <p className="mt-1 font-serif text-4xl">{paper == null ? "—" : formatUsd(paper)}</p>
-            <p className="mt-1 text-sm text-muted">Balance × today's price. Assumes endless buyers at that price.</p>
+      {side === "sell" ? (
+        <div className="grid gap-6 p-5 md:grid-cols-2">
+          <div>
+            <label className="block">
+              <span className="font-mono text-xs tracking-widest text-muted uppercase">Token amount</span>
+              <input
+                inputMode="decimal"
+                value={amount}
+                placeholder="1000000"
+                onChange={(e) => setAmount(e.target.value)}
+                className="mt-2 w-full border border-line bg-bg px-3 py-3 font-serif text-2xl text-fg outline-none"
+              />
+            </label>
+            <label className="mt-4 block">
+              <span className="font-mono text-xs tracking-widest text-muted uppercase">Paste a wallet</span>
+              <input
+                value={wallet}
+                onChange={(e) => setWallet(e.target.value)}
+                placeholder="Optional. Reads a public balance."
+                spellCheck={false}
+                autoCapitalize="off"
+                className="mt-2 w-full border border-line bg-bg px-3 py-2 font-mono text-xs text-fg outline-none"
+              />
+            </label>
+            <button
+              type="button"
+              disabled={reading || wallet.trim().length < 32}
+              onClick={() => void readWallet()}
+              className="mt-2 border border-line px-4 py-3 font-mono text-xs tracking-widest uppercase disabled:opacity-40"
+            >
+              {reading ? "Reading" : "Use this balance"}
+            </button>
+            {walletNote ? <p className="mt-2 text-sm text-muted">{walletNote}</p> : null}
+            {held != null ? (
+              <p className="mt-2 font-mono text-xs text-muted">Using {formatTokens(held)} from the pasted wallet.</p>
+            ) : null}
           </div>
-          <div className="bg-surface p-4">
-            <p className="font-mono text-xs tracking-widest text-signal uppercase">If you sold it all now</p>
-            <p className="mt-1 font-serif text-4xl">{saleUsd == null ? "—" : formatUsd(saleUsd)}</p>
-            <p className="mt-1 text-sm text-muted">
-              {sale
-                ? `About ${sale.out.toLocaleString("en-US", { maximumFractionDigits: 3 })} ${quote} from the pool, after its 0.25% fee. The price would drop about ${formatPct(sale.impact)}.`
-                : hasAmount
-                  ? "Waiting on the pool's numbers."
-                  : "Enter a balance."}
+          <div className="grid gap-px self-start bg-line">
+            <div className="bg-bg p-4">
+              <p className="font-mono text-xs tracking-widest text-muted uppercase">Chart value</p>
+              <p className="mt-1 font-serif text-4xl">{paper == null ? "—" : formatUsd(paper)}</p>
+              <p className="mt-1 text-sm text-muted">Balance × today's price. Assumes endless buyers at that price.</p>
+            </div>
+            <div className="bg-surface p-4">
+              <p className="font-mono text-xs tracking-widest text-signal uppercase">If you sold it all now</p>
+              <p className="mt-1 font-serif text-4xl">{saleUsd == null ? "—" : formatUsd(saleUsd)}</p>
+              <p className="mt-1 text-sm text-muted">
+                {sale
+                  ? `About ${sale.out.toLocaleString("en-US", { maximumFractionDigits: 3 })} ${quote} from the pool, after its 0.25% fee. The price would drop about ${formatPct(sale.impact)}.`
+                  : hasAmount
+                    ? "Waiting on the pool's numbers."
+                    : "Enter a balance."}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-6 p-5 md:grid-cols-2">
+          <div>
+            <div className="flex items-end justify-between gap-3">
+              <span className="font-mono text-xs tracking-widest text-muted uppercase">You spend</span>
+              <div className="flex font-mono text-[11px] tracking-widest uppercase">
+                {(
+                  [
+                    ["usd", "USD"],
+                    ["quote", quote],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setUnit(id)}
+                    aria-pressed={unit === id}
+                    className={cn(
+                      "border px-2.5 py-1",
+                      unit === id ? "border-signal text-fg" : "border-line text-muted hover:text-fg",
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label className="mt-2 flex items-center border border-line bg-bg px-3 focus-within:border-signal/70">
+              <span className="font-serif text-2xl text-muted">{unit === "usd" ? "$" : ""}</span>
+              <input
+                inputMode="decimal"
+                value={spend}
+                placeholder={unit === "usd" ? "100" : "1"}
+                onChange={(e) => setSpend(e.target.value)}
+                aria-label={unit === "usd" ? "Amount to spend in US dollars" : `Amount to spend in ${quote}`}
+                className="w-full min-w-0 bg-transparent px-1 py-3 font-serif text-2xl text-fg outline-none"
+              />
+              {unit === "quote" ? <span className="font-mono text-xs text-muted">{quote}</span> : null}
+            </label>
+            {unit === "usd" ? (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {SPEND_PRESETS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setSpend(String(n))}
+                    className="border border-line px-3 py-1.5 font-mono text-xs text-muted hover:border-signal/60 hover:text-fg"
+                  >
+                    ${n.toLocaleString("en-US")}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <p className="mt-3 text-sm text-muted">
+              {spendQuote && spendUsd
+                ? unit === "usd"
+                  ? `About ${spendQuote.toLocaleString("en-US", { maximumFractionDigits: 3 })} ${quote} at today's rate.`
+                  : `About ${formatUsd(spendUsd)} at today's rate.`
+                : "Uses the pool's own SOL price."}
             </p>
           </div>
+          <div className="grid gap-px self-start bg-line">
+            <div className="bg-bg p-4">
+              <p className="font-mono text-xs tracking-widest text-muted uppercase">You would get about</p>
+              <p className="mt-1 font-serif text-4xl">
+                {buy ? `${formatTokens(Math.floor(buy.out))}` : "—"}
+                {buy ? <span className="ml-2 font-mono text-sm text-muted">$DEBT</span> : null}
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                {buy ? (
+                  <>
+                    {`${((buy.out / TOTAL_SUPPLY) * 100).toFixed(buy.out / TOTAL_SUPPLY < 0.001 ? 3 : 2)}% of the supply, after the pool's 0.25% fee.`}
+                    {atChart ? ` At the chart price it would be ${formatTokens(Math.floor(atChart))}: your own buy raises the price as it fills.` : ""}
+                    {buy.out >= MIN_BALANCE ? (
+                      <>
+                        {" "}
+                        Enough for the{" "}
+                        <Link to="/holders" hash="bounties">
+                          holder program
+                        </Link>{" "}
+                        ({formatTokens(MIN_BALANCE)} minimum).
+                      </>
+                    ) : null}
+                  </>
+                ) : hasSpend ? (
+                  "Waiting on the pool's numbers."
+                ) : (
+                  "Enter an amount."
+                )}
+              </p>
+            </div>
+            <div className="bg-surface p-4">
+              <p className="font-mono text-xs tracking-widest text-signal uppercase">Price and market cap</p>
+              <p className="mt-1 font-serif text-4xl">{buy ? `+${formatPct(buy.impact)}` : "—"}</p>
+              <p className="mt-1 text-sm text-muted">
+                {buy && cap && capAfter
+                  ? `${pulse?.capLabel ?? "Market cap"} from ${formatUsd(cap, 0)} to about ${formatUsd(capAfter, 0)}, until the next sell. Everyone already holding moves with it.`
+                  : buy
+                    ? `The price would rise about ${formatPct(buy.impact)}.`
+                    : "How far one buy moves the price."}
+              </p>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
       <div className="border-t border-line bg-surface px-5 py-4">
         <p className="max-w-3xl text-sm text-muted">
-          {poolTokens && poolQuote
-            ? `The pool holds about ${formatTokens(poolTokens)} $DEBT and ${poolQuote.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${quote}. `
+          {pool
+            ? `The pool holds about ${formatTokens(pool.poolTokens)} $DEBT and ${pool.poolQuote.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${quote}. `
             : ""}
-          This is constant-product arithmetic on today's pool. Other trades, slippage settings and routing only make a
-          real sale the same or worse. Not a forecast, and not advice.
+          This is constant-product arithmetic on today's pool. Other trades, slippage settings and routing change what a
+          real trade gets. Not a forecast, and not advice.
         </p>
         <p className="mt-2 font-mono text-xs text-muted">
           {pulse?.note ?? "Market feed loading."}
