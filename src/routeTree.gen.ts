@@ -22,6 +22,9 @@ import { Route as PlayDodgerRouteImport } from './routes/play/dodger'
 import { Route as PlayTriviaRouteImport } from './routes/play/trivia'
 import { Route as RecordIndexRouteImport } from './routes/record/index'
 import { Route as RecordSlugRouteImport } from './routes/record/$slug'
+import { Route as ApiGlyphBoardRouteImport } from './routes/api/glyph/board'
+import { Route as ApiGlyphSubmitRouteImport } from './routes/api/glyph/submit'
+import { Route as ApiGlyphTicketRouteImport } from './routes/api/glyph/ticket'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +91,21 @@ const RecordSlugRoute = RecordSlugRouteImport.update({
   path: '/record/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGlyphBoardRoute = ApiGlyphBoardRouteImport.update({
+  id: '/api/glyph/board',
+  path: '/api/glyph/board',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGlyphSubmitRoute = ApiGlyphSubmitRouteImport.update({
+  id: '/api/glyph/submit',
+  path: '/api/glyph/submit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGlyphTicketRoute = ApiGlyphTicketRouteImport.update({
+  id: '/api/glyph/ticket',
+  path: '/api/glyph/ticket',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +121,9 @@ export interface FileRoutesByFullPath {
   '/arsenal/': typeof ArsenalIndexRoute
   '/play/': typeof PlayIndexRoute
   '/record/': typeof RecordIndexRoute
+  '/api/glyph/board': typeof ApiGlyphBoardRoute
+  '/api/glyph/submit': typeof ApiGlyphSubmitRoute
+  '/api/glyph/ticket': typeof ApiGlyphTicketRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +139,9 @@ export interface FileRoutesByTo {
   '/arsenal': typeof ArsenalIndexRoute
   '/play': typeof PlayIndexRoute
   '/record': typeof RecordIndexRoute
+  '/api/glyph/board': typeof ApiGlyphBoardRoute
+  '/api/glyph/submit': typeof ApiGlyphSubmitRoute
+  '/api/glyph/ticket': typeof ApiGlyphTicketRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +158,9 @@ export interface FileRoutesById {
   '/arsenal/': typeof ArsenalIndexRoute
   '/play/': typeof PlayIndexRoute
   '/record/': typeof RecordIndexRoute
+  '/api/glyph/board': typeof ApiGlyphBoardRoute
+  '/api/glyph/submit': typeof ApiGlyphSubmitRoute
+  '/api/glyph/ticket': typeof ApiGlyphTicketRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +178,9 @@ export interface FileRouteTypes {
     | '/arsenal/'
     | '/play/'
     | '/record/'
+    | '/api/glyph/board'
+    | '/api/glyph/submit'
+    | '/api/glyph/ticket'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,6 +196,9 @@ export interface FileRouteTypes {
     | '/arsenal'
     | '/play'
     | '/record'
+    | '/api/glyph/board'
+    | '/api/glyph/submit'
+    | '/api/glyph/ticket'
   id:
     | '__root__'
     | '/'
@@ -181,6 +214,9 @@ export interface FileRouteTypes {
     | '/arsenal/'
     | '/play/'
     | '/record/'
+    | '/api/glyph/board'
+    | '/api/glyph/submit'
+    | '/api/glyph/ticket'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +233,9 @@ export interface RootRouteChildren {
   ArsenalIndexRoute: typeof ArsenalIndexRoute
   PlayIndexRoute: typeof PlayIndexRoute
   RecordIndexRoute: typeof RecordIndexRoute
+  ApiGlyphBoardRoute: typeof ApiGlyphBoardRoute
+  ApiGlyphSubmitRoute: typeof ApiGlyphSubmitRoute
+  ApiGlyphTicketRoute: typeof ApiGlyphTicketRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +331,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecordSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/glyph/board': {
+      id: '/api/glyph/board'
+      path: '/api/glyph/board'
+      fullPath: '/api/glyph/board'
+      preLoaderRoute: typeof ApiGlyphBoardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/glyph/submit': {
+      id: '/api/glyph/submit'
+      path: '/api/glyph/submit'
+      fullPath: '/api/glyph/submit'
+      preLoaderRoute: typeof ApiGlyphSubmitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/glyph/ticket': {
+      id: '/api/glyph/ticket'
+      path: '/api/glyph/ticket'
+      fullPath: '/api/glyph/ticket'
+      preLoaderRoute: typeof ApiGlyphTicketRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -309,6 +369,9 @@ const rootRouteChildren: RootRouteChildren = {
   ArsenalIndexRoute: ArsenalIndexRoute,
   PlayIndexRoute: PlayIndexRoute,
   RecordIndexRoute: RecordIndexRoute,
+  ApiGlyphBoardRoute: ApiGlyphBoardRoute,
+  ApiGlyphSubmitRoute: ApiGlyphSubmitRoute,
+  ApiGlyphTicketRoute: ApiGlyphTicketRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

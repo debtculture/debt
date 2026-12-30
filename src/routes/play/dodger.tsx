@@ -2,13 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GlyphRain } from "@/components/glyph-rain";
 import { shareMeta } from "@/lib/share";
 
+const DESCRIPTION =
+  "Glyph Rain: dodge the falling code, chain close calls into a combo, and put your X handle on the monthly leaderboard. Free to play.";
+
 export const Route = createFileRoute("/play/dodger")({
   component: DodgerPage,
   head: () => ({
     meta: [
       { title: "Glyph Rain — DEBT" },
-      { name: "description", content: "A small dodge game. Free to play. No wager, no prize pool." },
-      ...shareMeta({ title: "Glyph Rain — DEBT", description: "A small dodge game. Free to play. No wager, no prize pool.", path: "/play/dodger" }),
+      { name: "description", content: DESCRIPTION },
+      ...shareMeta({ title: "Glyph Rain — DEBT", description: DESCRIPTION, path: "/play/dodger" }),
     ],
   }),
 });
@@ -16,14 +19,21 @@ export const Route = createFileRoute("/play/dodger")({
 function DodgerPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <p className="font-mono text-xs tracking-stamp text-signal uppercase">Arcade</p>
-        <h1 className="mt-2 font-serif text-5xl">Glyph Rain</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="font-mono text-xs tracking-stamp text-signal uppercase">Arcade · leaderboard</p>
+          <h1 className="glitch mt-2 font-serif text-4xl uppercase md:text-5xl" data-text="Glyph Rain">
+            Glyph Rain
+          </h1>
+        </div>
+        <Link
+          to="/play"
+          className="border border-line px-3 py-2 font-mono text-[11px] tracking-widest text-muted uppercase no-underline hover:text-fg"
+        >
+          ← All games
+        </Link>
       </div>
       <GlyphRain />
-      <Link to="/play" className="inline-block font-mono text-xs tracking-widest text-muted uppercase no-underline">
-        Back to play
-      </Link>
     </div>
   );
 }

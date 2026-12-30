@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
-import { GetDebtRow } from "@/components/get-debt";
+import { ContractChip } from "@/components/get-debt";
 import { LOGO } from "@/components/shell";
 import { SpaceFeature } from "@/components/space";
 import { dailyPicks, media } from "@/data/media";
@@ -35,7 +35,7 @@ const DOORS = [
   { href: "/arsenal", title: "Arsenal", text: "The real files. Open one, copy the link, post it." },
   { href: "/desk", title: "Desk", text: "Write a post in your words. See what a sale would really return." },
   { href: "/record", title: "Record", text: "What the project claims, and where to check it." },
-  { href: "/play", title: "Play", text: "Glyph Rain, the trivia exam, and your Dossier. No wallet, no catch." },
+  { href: "/play", title: "Play", text: "Glyph Rain with a monthly leaderboard, the trivia exam, and your Dossier." },
 ] as const;
 
 function Home() {
@@ -77,7 +77,16 @@ function Home() {
               Get your holder receipt
             </Link>
           </div>
-          <GetDebtRow className="mt-4" />
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Link
+              to="/about"
+              className="group inline-flex items-center gap-2 border border-signal/60 bg-[rgb(40_12_14/0.55)] px-4 py-2 font-mono text-xs tracking-widest text-fg uppercase no-underline"
+            >
+              Learn about $DEBT
+              <ArrowUpRight aria-hidden="true" className="size-3.5 text-signal transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </Link>
+            <ContractChip />
+          </div>
         </div>
         <div className="relative mx-auto hidden w-full max-w-xs lg:block">
           <div aria-hidden="true" className="absolute -inset-6 rounded-full bg-signal/20 blur-3xl" />

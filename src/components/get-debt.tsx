@@ -1,4 +1,4 @@
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { copyText } from "@/lib/copy";
@@ -70,20 +70,3 @@ export function BuyButton({ className, label = "Buy $DEBT" }: { className?: stri
   );
 }
 
-/** Contract, buy and chart in one row. */
-export function GetDebtRow({ className }: { className?: string }) {
-  return (
-    <div className={cn("flex flex-wrap items-center gap-2", className)}>
-      <ContractChip />
-      <BuyButton label="Buy on Jupiter" />
-      <a
-        href={CHART_URL}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex items-center gap-1.5 border border-line px-3 py-2.5 font-mono text-xs tracking-widest uppercase no-underline"
-      >
-        Chart <ExternalLink aria-hidden="true" className="size-3.5" />
-      </a>
-    </div>
-  );
-}

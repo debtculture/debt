@@ -218,23 +218,27 @@
 }
 
 /* ---------------------------------------------------------------- links */
-/* Text links inside page content read as links: red underline, glow on hover.
-   Button-style links opt out with no-underline. */
-:where(main) a:where(:not(.no-underline)) {
-  text-decoration: underline;
-  text-decoration-color: rgb(255 59 59 / 0.65);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  transition:
-    color 0.15s ease,
-    text-shadow 0.15s ease,
-    text-decoration-color 0.15s ease;
-}
+/* Text links inside page content look clickable: red text, red underline,
+   white with a glow on hover. Button-style links opt out with no-underline.
+   In the base layer so a colour class on a particular link still wins. */
+@layer base {
+  :where(main) a:where(:not(.no-underline)) {
+    color: #ff6464;
+    text-decoration: underline;
+    text-decoration-color: rgb(255 59 59 / 0.55);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition:
+      color 0.15s ease,
+      text-shadow 0.15s ease,
+      text-decoration-color 0.15s ease;
+  }
 
-:where(main) a:where(:not(.no-underline)):hover {
-  color: var(--color-fg);
-  text-decoration-color: var(--color-signal);
-  text-shadow: 0 0 12px rgb(255 59 59 / 0.6);
+  :where(main) a:where(:not(.no-underline)):hover {
+    color: var(--color-fg);
+    text-decoration-color: var(--color-signal);
+    text-shadow: 0 0 12px rgb(255 59 59 / 0.6);
+  }
 }
 
 /* Clickable tiles: a red edge lights up and the arrow moves on hover. A soft

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
 import { HostAvatar, hostUrl, SpaceFeature } from "@/components/space";
 import { mainRoom, rituals } from "@/data/schedule";
@@ -17,10 +18,17 @@ export const Route = createFileRoute("/week")({
   }),
 });
 
-const STEPS = [
+const STEPS: Array<{ n: string; title: ReactNode; text: string }> = [
   {
     n: "01",
-    title: `Follow ${mainRoom.host}`,
+    title: (
+      <>
+        Follow{" "}
+        <a href={hostUrl(mainRoom.host)} target="_blank" rel="noreferrer" className="text-signal">
+          {mainRoom.host}
+        </a>
+      </>
+    ),
     text: "The Space starts from the host's account. Following means X shows it to you when it goes live.",
   },
   {
@@ -52,22 +60,6 @@ function WeekPage() {
             <p className="font-mono text-xs tracking-stamp text-signal uppercase">About the show</p>
             <h2 className="mt-2 font-serif text-3xl uppercase md:text-4xl">{mainRoom.name}</h2>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-fg/90">{mainRoom.about}</p>
-            {mainRoom.topics?.length ? (
-              <div className="mt-5">
-                <p className="font-mono text-[11px] tracking-widest text-muted uppercase">Past topics</p>
-                <ul className="mt-2 flex flex-wrap gap-2">
-                  {mainRoom.topics.map((topic) => (
-                    <li
-                      key={topic}
-                      className="border border-signal/50 bg-signal-dim px-3 py-1.5 font-mono text-xs tracking-wide text-fg"
-                    >
-                      {topic}
-                    </li>
-                  ))}
-                  <li className="px-1 py-1.5 font-mono text-xs text-muted">and more every week</li>
-                </ul>
-              </div>
-            ) : null}
           </div>
           <a
             href={hostUrl(mainRoom.host)}

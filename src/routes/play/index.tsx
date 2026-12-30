@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/page-header";
 import { listAchievements, useHq } from "@/lib/hq-store";
 import { shareMeta } from "@/lib/share";
 
-const DESCRIPTION = "Glyph Rain, a ten-question quiz, and your Dossier. Free to play. Nothing to wager.";
+const DESCRIPTION = "Glyph Rain with a monthly leaderboard, a ten-question quiz, and your Dossier. Free to play. Nothing to wager.";
 
 export const Route = createFileRoute("/play/")({
   component: PlayPage,
@@ -30,7 +30,7 @@ function PlayPage() {
       to: "/play/dodger" as const,
       kicker: "Arcade",
       title: "Glyph Rain",
-      text: "Move. Don't get written on. The rain is the brand, finally doing a job.",
+      text: "Dodge the code, chain close calls for a combo, survive seven phases. Put your X handle on the monthly leaderboard.",
       stat: `Best on this device: ${dodgerBest || "—"}`,
     },
     {
@@ -56,7 +56,7 @@ function PlayPage() {
       <PageHeader
         kicker="Play"
         title="Something to do."
-        lede="Glyph Rain, a ten-question quiz from the Record, and a Dossier to keep your marks. Everything stays in this browser."
+        lede="Glyph Rain with a leaderboard, a ten-question quiz from the Record, and a Dossier to keep your marks. No wallet needed."
       />
       <div className="grid gap-4 md:grid-cols-3">
         {cards.map((card) => (
