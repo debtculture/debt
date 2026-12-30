@@ -41,10 +41,49 @@ function WeekPage() {
       <PageHeader
         kicker="This week"
         title="The room is on a clock."
-        lede={`One Space is on the calendar: ${mainRoom.name}, ${mainRoom.when}. More weekly rooms are coming in 2027; they show up here when they are real. Times are Eastern.`}
+        lede={`One Space is on the calendar: ${mainRoom.name}, ${mainRoom.when}. More weekly rooms are coming in 2027; they show up here as they go live. Times are Eastern.`}
       />
 
       <SpaceFeature />
+
+      {mainRoom.about ? (
+        <section className="grid gap-6 border border-line bg-[rgb(12_12_14/0.9)] p-6 md:grid-cols-[1fr_auto] md:items-start md:p-8">
+          <div>
+            <p className="font-mono text-xs tracking-stamp text-signal uppercase">About the show</p>
+            <h2 className="mt-2 font-serif text-3xl uppercase md:text-4xl">{mainRoom.name}</h2>
+            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-fg/90">{mainRoom.about}</p>
+            {mainRoom.topics?.length ? (
+              <div className="mt-5">
+                <p className="font-mono text-[11px] tracking-widest text-muted uppercase">Past topics</p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {mainRoom.topics.map((topic) => (
+                    <li
+                      key={topic}
+                      className="border border-signal/50 bg-signal-dim px-3 py-1.5 font-mono text-xs tracking-wide text-fg"
+                    >
+                      {topic}
+                    </li>
+                  ))}
+                  <li className="px-1 py-1.5 font-mono text-xs text-muted">and more every week</li>
+                </ul>
+              </div>
+            ) : null}
+          </div>
+          <a
+            href={hostUrl(mainRoom.host)}
+            target="_blank"
+            rel="noreferrer"
+            className="tile-link flex items-center gap-4 border border-line bg-bg p-4 no-underline md:flex-col md:text-center"
+          >
+            <HostAvatar ritual={mainRoom} className="size-20 text-3xl ring-2 ring-signal ring-offset-4 ring-offset-[#0a0a0b]" />
+            <span>
+              <span className="block font-mono text-[11px] tracking-widest text-muted uppercase">Your host</span>
+              <span className="mt-1 block font-mono text-sm font-semibold text-signal">{mainRoom.host}</span>
+              <span className="mt-1 block font-mono text-[11px] tracking-widest text-fg uppercase">Follow on X ↗</span>
+            </span>
+          </a>
+        </section>
+      ) : null}
 
       <section>
         <p className="font-mono text-xs tracking-stamp text-signal uppercase">First time?</p>

@@ -14,6 +14,8 @@ export type RecordEntry = {
   proofs: Proof[];
   /** The entry happening now. The Record marks it as where things stand. */
   current?: boolean;
+  /** A picture for the entry (a Cloudinary link). Shows on the Record and, for the current entry, on HQ. */
+  image?: string;
 };
 
 const MINT = "9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump";
@@ -121,14 +123,19 @@ export const records: RecordEntry[] = [
     current: true,
     kicker: "Tease",
     title: "Truth Serum",
-    summary: "A coffee collab. Not a launch.",
+    summary: "A Debt coffee, in the works with a coffee company. No date until there is one.",
     kind: "project record",
     body: [
-      "Truth Serum is a Debt-branded coffee, in motion with a coffee company. It is not finalized. There is no date here because there isn't one.",
+      "Truth Serum is a Debt-branded coffee, in the works with a coffee company. It is not finalized. There is no date here because there isn't one yet. When there is, it goes here first.",
     ],
     proofs: [],
   },
 ];
+
+/** The entry in motion now, if there is one. */
+export function currentRecord() {
+  return records.find((entry) => entry.current);
+}
 
 export function getRecord(slug: string) {
   return records.find((entry) => entry.slug === slug);

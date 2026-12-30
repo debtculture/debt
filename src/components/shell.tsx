@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { MatrixRain, RainToggle } from "@/components/matrix-rain";
 import { SpaceBar } from "@/components/space";
+import { BuyButton, ContractChip } from "@/components/get-debt";
 import { cn } from "@/lib/cn";
 import { hydrateHq } from "@/lib/hq-store";
 import { MINT } from "@/lib/format";
@@ -9,13 +10,14 @@ import { MINT } from "@/lib/format";
 export const LOGO =
   "https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto,w_96,h_96/v1748445162/d53de7cc-4e1a-4f44-99c0-4442b755faed_oylcn6.png";
 
+// Most important first; About stays last, where people look for it.
 const NAV = [
   { to: "/", label: "HQ" },
-  { to: "/arsenal", label: "Arsenal" },
   { to: "/holders", label: "Holders" },
   { to: "/week", label: "This Week" },
-  { to: "/record", label: "Record" },
+  { to: "/arsenal", label: "Arsenal" },
   { to: "/desk", label: "Desk" },
+  { to: "/record", label: "Record" },
   { to: "/play", label: "Play" },
   { to: "/about", label: "About" },
 ] as const;
@@ -51,7 +53,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 height={36}
                 className="size-9 rounded-full transition-transform duration-300 group-hover:rotate-[-8deg]"
               />
-              <span className="font-mono text-xs leading-tight tracking-stamp">
+              <span className="hidden font-mono text-xs leading-tight tracking-stamp sm:block">
                 DEBT
                 <span className="block text-[10px] text-muted">CULTURE</span>
               </span>
@@ -73,7 +75,10 @@ export function Shell({ children }: { children: ReactNode }) {
                 </Link>
               ))}
             </nav>
-            <RainToggle className="ml-auto" />
+            <div className="ml-auto flex items-center gap-2">
+              <RainToggle />
+              <BuyButton className="px-3 py-1.5 text-[11px]" />
+            </div>
           </div>
           <nav className="flex gap-1.5 overflow-x-auto px-3 pb-2.5 lg:hidden" aria-label="Primary">
             {NAV.map((item) => (
@@ -104,6 +109,10 @@ export function Shell({ children }: { children: ReactNode }) {
               <p className="mt-3 max-w-sm text-sm text-muted">
                 Debt Culture. On Solana since July 21, 2024. Check the receipts, starting with ours.
               </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <ContractChip />
+                <BuyButton />
+              </div>
             </div>
             <div>
               <p className="font-mono text-[11px] tracking-stamp text-signal uppercase">The room</p>

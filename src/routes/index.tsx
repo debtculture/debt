@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
+import { GetDebtRow } from "@/components/get-debt";
 import { LOGO } from "@/components/shell";
 import { SpaceFeature } from "@/components/space";
-import { media } from "@/data/media";
+import { dailyPicks, media } from "@/data/media";
+import { currentRecord } from "@/data/record";
 import { REWARD_RULES } from "@/data/rewards";
 import { mainRoom } from "@/data/schedule";
 import { tokenAge } from "@/lib/format";
@@ -24,22 +26,21 @@ export const Route = createFileRoute("/")({
 });
 
 const DOORS = [
-  { href: "/arsenal", title: "Arsenal", text: "The real files. Open one, copy the link, post it." },
   {
     href: "/holders",
     title: "Holders",
     text: `Your receipt and tier. Holders earn ${REWARD_RULES.holderMultiplier}× on every bounty.`,
   },
   { href: "/week", title: "This Week", text: `${mainRoom.name}, ${mainRoom.when}. More rooms in 2027.` },
+  { href: "/arsenal", title: "Arsenal", text: "The real files. Open one, copy the link, post it." },
   { href: "/desk", title: "Desk", text: "Write a post in your words. See what a sale would really return." },
   { href: "/record", title: "Record", text: "What the project claims, and where to check it." },
-  { href: "/play", title: "Play", text: "Glyph Rain and the trivia exam. No wallet, no catch." },
+  { href: "/play", title: "Play", text: "Glyph Rain, the trivia exam, and your Dossier. No wallet, no catch." },
 ] as const;
 
-const FEATURED = ["debt-poster-0", "the-system-is-a-lie-23", "we-are-the-glitch-30", "rebel-signal-20"];
-
 function Home() {
-  const featured = media.filter((item) => FEATURED.includes(item.slug));
+  const featured = dailyPicks(4);
+  const inMotion = currentRecord();
 
   return (
     <div className="space-y-20">
@@ -76,6 +77,7 @@ function Home() {
               Get your holder receipt
             </Link>
           </div>
+          <GetDebtRow className="mt-4" />
         </div>
         <div className="relative mx-auto hidden w-full max-w-xs lg:block">
           <div aria-hidden="true" className="absolute -inset-6 rounded-full bg-signal/20 blur-3xl" />
@@ -128,6 +130,24 @@ function Home() {
         </div>
       </section>
 
+      {inMotion ? (
+        <Link
+          to="/record/$slug"
+          params={{ slug: inMotion.slug }}
+          className="tile-link flex flex-wrap items-center gap-x-6 gap-y-3 border border-line bg-[rgb(12_12_14/0.9)] px-5 py-4 no-underline"
+        >
+          {inMotion.image ? (
+            <img src={inMotion.image} alt="" className="size-16 shrink-0 border border-line object-cover" />
+          ) : null}
+          <span className="live-dot shrink-0 font-mono text-[11px] tracking-widest text-signal uppercase">In the works</span>
+          <span className="font-serif text-2xl text-fg uppercase">{inMotion.title}</span>
+          <span className="min-w-0 flex-1 text-sm text-muted">{inMotion.summary}</span>
+          <span className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] tracking-widest text-fg uppercase">
+            Follow it on the Record <ArrowUpRight aria-hidden="true" className="tile-arrow size-4 text-signal" />
+          </span>
+        </Link>
+      ) : null}
+
       <section>
         <div className="grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
           {DOORS.map((door, i) => (
@@ -153,8 +173,8 @@ function Home() {
       <section>
         <div className="mb-5 flex items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-xs tracking-stamp text-signal uppercase">The files</p>
-            <h2 className="mt-2 font-serif text-3xl uppercase md:text-4xl">From the arsenal</h2>
+            <p className="font-mono text-xs tracking-stamp text-signal uppercase">The files · new picks daily</p>
+            <h2 className="mt-2 font-serif text-3xl uppercase md:text-4xl">Today's picks</h2>
           </div>
           <Link to="/arsenal" className="font-mono text-xs tracking-widest text-signal uppercase no-underline">
             All {media.length} files →

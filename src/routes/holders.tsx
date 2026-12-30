@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { BuyButton, ContractChip } from "@/components/get-debt";
 import { PageHeader } from "@/components/page-header";
 import {
   BOUNTIES,
@@ -555,17 +556,11 @@ function GetSection() {
       <SectionTitle kicker="Start your clock" title="Getting $DEBT" />
       <p className="mt-3 max-w-2xl text-muted">
         The receipt clock starts the day a wallet first holds $DEBT. Other tokens use the $DEBT ticker. Check the
-        mint before you swap: <span className="font-mono text-fg">{shortMint()}</span> is the only one that's ours.
+        contract before you swap: this is the only one that's ours.
       </p>
-      <div className="mt-5 flex flex-wrap gap-2">
-        <a
-          href={`https://jup.ag/swap/SOL-${MINT}`}
-          target="_blank"
-          rel="noreferrer"
-          className="border border-line px-4 py-3 font-mono text-xs tracking-widest uppercase no-underline"
-        >
-          Jupiter
-        </a>
+      <ContractChip full className="mt-4 w-full max-w-2xl py-3 text-sm" />
+      <div className="mt-4 flex flex-wrap gap-2">
+        <BuyButton label="Buy on Jupiter" className="px-4 py-3" />
         <a
           href={`https://raydium.io/swap/?inputMint=sol&outputMint=${MINT}`}
           target="_blank"

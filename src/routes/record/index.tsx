@@ -65,6 +65,11 @@ function RecordIndex() {
                 </Link>
               </h2>
               <p className="mt-2 max-w-2xl text-muted">{entry.summary}</p>
+              {entry.image ? (
+                <Link to="/record/$slug" params={{ slug: entry.slug }} className="mt-4 block w-fit no-underline">
+                  <img src={entry.image} alt={entry.title} loading="lazy" className="max-h-64 border border-line" />
+                </Link>
+              ) : null}
               {entry.proofs.length > 0 ? (
                 <p className="mt-3 flex flex-wrap gap-2">
                   {entry.proofs.map((proof) => (

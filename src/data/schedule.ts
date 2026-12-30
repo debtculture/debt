@@ -14,6 +14,10 @@ export type Ritual = {
   href?: string;
   /** Picture override. Leave empty to use the host's current X picture automatically. */
   avatar?: string;
+  /** A longer description of the show, for This Week. */
+  about?: string;
+  /** Subjects the show has covered, shown as tags. */
+  topics?: string[];
 };
 
 /** dow: 0 Sunday … 6 Saturday, wall clock in America/New_York.
@@ -33,7 +37,10 @@ export const rituals: Ritual[] = [
     minute: 0,
     durationMinutes: 120,
     when: "Wednesdays, 3–5 PM Eastern",
-    blurb: "His show. Agencies, official stories, the stuff people wave off.",
+    blurb: "Bringing it to light: the stuff that gets called a conspiracy theory until the documents come out.",
+    about:
+      "Rankin Files drags things into the light. Secret societies, private clubs for the powerful, intelligence agencies: the subjects most people wave off as conspiracy theories, and the documented cases where the official story turned out to be the cover story. What we were told, what was hidden, and what's on the record.",
+    topics: ["The Illuminati", "Bohemian Grove", "The CIA"],
   },
 ];
 

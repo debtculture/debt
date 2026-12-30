@@ -44,3 +44,43 @@ export function randomMedia(category: "all" | MediaCategory): MediaItem | null {
   if (pool.length === 0) return null;
   return pool[Math.floor(Math.random() * pool.length)] ?? null;
 }
+
+/**
+ * HQ's "Today's picks": four stills from this hand-picked pool, a new set each
+ * day (Eastern). Edit the list to change what can show on the home page.
+ */
+const PICKS_POOL = [
+  "debt-poster-0",
+  "rebel-signal-20",
+  "the-system-is-a-lie-23",
+  "we-are-the-glitch-30",
+  "graffiti-15",
+  "fuel-the-fire-14",
+  "their-assets-are-ash-25",
+  "shatter-the-chains-22",
+  "join-the-rebellion-16",
+  "broadcasting-the-truth-6",
+  "bearing-the-weight-4",
+  "unplug-the-matrix-29",
+  "treasury-secure-28",
+  "breaking-the-system-5",
+  "debt-pyramid-1",
+  "execute-the-great-default-13",
+];
+
+export function dailyPicks(count = 4, now = new Date()): MediaItem[] {
+  const pool = PICKS_POOL.map(getMedia).filter((item): item is MediaItem => Boolean(item));
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(now);
+  // A small seeded shuffle, so server and browser pick the same set for the day.
+  let seed = [...day].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7);
+  const rand = () => {
+    seed = (Math.imul(seed, 1_103_515_245) + 12_345) >>> 0;
+    return seed / 4_294_967_296;
+  };
+  const shuffled = [...pool];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled.slice(0, count);
+}

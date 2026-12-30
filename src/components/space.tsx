@@ -143,7 +143,7 @@ export function SpaceFeature({ className }: { className?: string }) {
           <h2 className="mt-2 font-serif text-4xl leading-none uppercase md:text-5xl">{room.name}</h2>
           <p className="mt-3 text-fg/90">
             Hosted by{" "}
-            <a href={hostUrl(room.host)} target="_blank" rel="noreferrer" className="font-semibold text-fg">
+            <a href={hostUrl(room.host)} target="_blank" rel="noreferrer" className="font-semibold text-signal text-glow">
               {room.host}
             </a>
             . {room.blurb}
@@ -213,7 +213,8 @@ export function SpaceBar() {
         <span className="text-signal">Next Space</span>
       )}
       <span className={cn("truncate", live ? "text-paper" : "text-fg")}>
-        {room.name} <span className={live ? "text-paper/80" : "text-muted"}>with {room.host}</span>
+        {room.name} <span className={live ? "text-paper/80" : "text-muted"}>with</span>{" "}
+        <span className={live ? "font-semibold text-paper" : "text-signal"}>{room.host}</span>
       </span>
       <span className={cn("ml-auto shrink-0", live ? "text-paper" : "text-fg")}>
         {live ? "Join on X →" : now && next ? `in ${formatEta(next.at, now)} →` : `${room.when} →`}
