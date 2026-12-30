@@ -39,9 +39,28 @@ const KEY = {
 
 /* ------------------------------------------------------------- storage */
 
+/** Finds the Upstash REST address and token, whatever prefix Vercel gave them. */
+function findStore(): { url: string; token: string } {
+  const env = process.env;
+  const named: Array<[string, string]> = [
+    ["KV_REST_API_URL", "KV_REST_API_TOKEN"],
+    ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"],
+  ];
+  for (const [u, t] of named) {
+    if (env[u] && env[t]) return { url: env[u]!, token: env[t]! };
+  }
+  // A custom prefix in Vercel's connect screen renames them (e.g. STORAGE_KV_REST_API_URL).
+  for (const key of Object.keys(env)) {
+    if (!/(REST_API_URL|REDIS_REST_URL)$/.test(key)) continue;
+    const url = env[key];
+    const token = env[key.replace(/URL$/, "TOKEN")];
+    if (url?.startsWith("https://") && token) return { url, token };
+  }
+  return { url: "", token: "" };
+}
+
 function config() {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
+  const { url, token } = findStore();
   const memory = process.env.GLYPH_STORE === "memory";
   const secret = process.env.GLYPH_SECRET || token || (memory ? "local-test-secret" : "");
   if (url && token) return { mode: "redis" as const, url: url.replace(/\/+$/, ""), token, secret };
