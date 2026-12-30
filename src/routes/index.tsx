@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LOGO } from "@/components/shell";
+import { SpaceFeature } from "@/components/space";
 import { media } from "@/data/media";
 import { REWARD_RULES } from "@/data/rewards";
-import { formatEta, formatWhen, isLive, mainRoom, upcomingRituals } from "@/data/schedule";
+import { mainRoom } from "@/data/schedule";
 import { tokenAge } from "@/lib/format";
 import { shareMeta } from "@/lib/share";
 
@@ -42,7 +43,8 @@ function Home() {
 
   return (
     <div className="space-y-20">
-      <section className="relative grid items-center gap-10 border-b border-line pb-14 lg:grid-cols-[1.35fr_0.65fr]">
+      <div className="space-y-8">
+      <section className="relative grid items-center gap-10 lg:grid-cols-[1.35fr_0.65fr]">
         <div>
           <p className="flex items-center gap-2 font-mono text-xs tracking-stamp text-signal uppercase">
             <span aria-hidden="true" className="inline-block h-px w-8 bg-signal shadow-[0_0_8px_#ff3b3b]" />
@@ -74,7 +76,6 @@ function Home() {
               Get your holder receipt
             </Link>
           </div>
-          <NextUp />
         </div>
         <div className="relative mx-auto hidden w-full max-w-xs lg:block">
           <div aria-hidden="true" className="absolute -inset-6 rounded-full bg-signal/20 blur-3xl" />
@@ -92,6 +93,8 @@ function Home() {
           </p>
         </div>
       </section>
+      <SpaceFeature />
+      </div>
 
       <section className="relative overflow-hidden border border-signal/60 bg-[linear-gradient(120deg,rgb(61_20_22/0.85),rgb(14_14_16/0.92)_60%)] p-6 shadow-[0_0_0_1px_rgb(255_59_59/0.15),0_30px_80px_-40px_rgb(255_59_59/0.7)] md:p-10">
         <div className="scanlines pointer-events-none absolute inset-0" />
@@ -196,38 +199,5 @@ function Reveal() {
     >
       them.
     </span>
-  );
-}
-
-function NextUp() {
-  const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => {
-    const tick = () => setNow(new Date());
-    tick();
-    const id = window.setInterval(tick, 30_000);
-    return () => window.clearInterval(id);
-  }, []);
-  if (!now) return <p className="mt-8 h-4" />;
-  const next = upcomingRituals(now, 1)[0];
-  if (!next) return null;
-  const hostHref = `https://x.com/${next.host.replace(/^@/, "")}`;
-  if (isLive(next, now)) {
-    return (
-      <p className="mt-8 font-mono text-xs tracking-wide text-fg">
-        <span className="live-dot text-signal uppercase">Live now</span> · {next.name} on X Spaces ·{" "}
-        <a className="text-signal" href={hostHref}>
-          Join via the host, {next.host}
-        </a>
-      </p>
-    );
-  }
-  return (
-    <p className="mt-8 font-mono text-xs tracking-wide text-muted">
-      Next Space: {next.name} · host on X:{" "}
-      <a className="text-fg no-underline" href={hostHref}>
-        {next.host}
-      </a>{" "}
-      · {formatWhen(next.at)} · in {formatEta(next.at, now)}
-    </p>
   );
 }

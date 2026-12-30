@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { MarkGlyph } from "@/components/mark";
 import { PageHeader } from "@/components/page-header";
@@ -139,7 +139,11 @@ function DossierPage() {
       )}
 
       <section>
-        <h2 className="font-serif text-3xl">What counts</h2>
+        <h2 className="font-serif text-3xl uppercase">What counts</h2>
+        <p className="mt-2 text-sm text-muted">
+          Earn marks: <Link to="/play/dodger">play Glyph Rain</Link>, <Link to="/play/trivia">take the quiz</Link>,{" "}
+          <Link to="/record">read the Record</Link>, <Link to="/arsenal">take a file</Link>.
+        </p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {earned.map((item) => (
             <li

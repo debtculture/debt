@@ -9,6 +9,7 @@ import {
   TIERS,
   daysSince,
   earnsMultiplier,
+  poolStatus,
   tierFor,
   type Tier,
 } from "@/data/rewards";
@@ -421,14 +422,33 @@ function TiersSection() {
 
 function BountiesSection() {
   const m = REWARD_RULES.holderMultiplier;
+  const pool = poolStatus();
+  const pct = (pool.left / pool.cap) * 100;
   return (
     <section id="bounties" className="scroll-mt-28">
       <SectionTitle kicker="Bounties" title={`Holders earn ${m}×`} />
       <p className="mt-3 max-w-2xl text-muted">
         Anyone can enter. Holders with a {REWARD_RULES.holderMinDays}-day receipt earn {m}× the base reward. Every
-        reward is paid in $DEBT and locked, so winners become holders, not sellers.
+        reward is paid in $DEBT and locked, so winners become holders, not sellers. Amounts are small on purpose:
+        one fixed pool a month, so the rewards last.
       </p>
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
+      <div className="mt-6 border border-line bg-surface p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-mono text-[11px] tracking-widest text-signal uppercase">This month's pool</p>
+            <p className="mt-1 font-serif text-3xl">
+              {formatTokens(pool.left)} <span className="text-lg text-muted">of {formatTokens(pool.cap)} left</span>
+            </p>
+          </div>
+          <p className="max-w-xs font-mono text-[11px] text-muted">
+            Refills on the 1st. When it runs out, bounties close until then.
+          </p>
+        </div>
+        <div className="mt-4 h-2 overflow-hidden bg-bg" role="meter" aria-valuemin={0} aria-valuemax={pool.cap} aria-valuenow={pool.left}>
+          <div className="h-full bg-signal shadow-[0_0_12px_#ff3b3b]" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
         {BOUNTIES.filter((b) => b.open).map((b) => (
           <article key={b.id} className="flex flex-col border border-line bg-surface p-5">
             <div className="flex items-start justify-between gap-4">
@@ -461,7 +481,10 @@ function RulesSection() {
     ["Paid in", "$DEBT from the founder's own holdings. Never bought or sold on the market to pay you."],
     ["Locked", `${r.lockDays} days fully locked on Streamflow, then released a little each day over ${r.releaseDays} days.`],
     ["Why locked", "A reward you can sell the same day becomes a sell wall the whole community pays for. A locked reward makes you a holder."],
-    ["Monthly cap", `At most ${formatTokens(r.monthlyCap)} $DEBT across all bounties in a month.`],
+    [
+      "Monthly pool",
+      `${formatTokens(r.monthlyCap)} $DEBT a month across all bounties, about ${((r.monthlyCap / TOTAL_SUPPLY) * 100).toFixed(2)}% of supply. When it's used up, bounties close until the 1st.`,
+    ],
     ["How to claim", "Post your entry on X, tag @DebtCulture, and reply with your wallet. Winners are named on the Wednesday Space."],
     ["Public", "Every payout goes in the ledger below with a link to its lock. Anyone can check it."],
   ];

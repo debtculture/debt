@@ -1,19 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/page-header";
+import { HostAvatar, hostUrl, SpaceFeature } from "@/components/space";
+import { mainRoom, rituals } from "@/data/schedule";
 import { shareMeta } from "@/lib/share";
-import {
-  calendarUrl,
-  formatEta,
-  formatWhen,
-  isLive,
-  mainRoom,
-  rituals,
-  upcomingRituals,
-  type Upcoming,
-} from "@/data/schedule";
 
-const DESCRIPTION = `${mainRoom.name}, ${mainRoom.when}, on X Spaces. The board only lists a Space that is actually on.`;
+const DESCRIPTION = `${mainRoom.name} with ${mainRoom.host}, ${mainRoom.when}, on X Spaces. The board only lists a Space that is actually on.`;
 
 export const Route = createFileRoute("/week")({
   component: WeekPage,
@@ -26,105 +17,85 @@ export const Route = createFileRoute("/week")({
   }),
 });
 
-function WeekPage() {
-  const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => {
-    const tick = () => setNow(new Date());
-    tick();
-    const id = window.setInterval(tick, 30_000);
-    return () => window.clearInterval(id);
-  }, []);
-  const upcoming = now ? upcomingRituals(now, rituals.length) : [];
+const STEPS = [
+  {
+    n: "01",
+    title: `Follow ${mainRoom.host}`,
+    text: "The Space starts from the host's account. Following means X shows it to you when it goes live.",
+  },
+  {
+    n: "02",
+    title: "Add it to your calendar",
+    text: `${mainRoom.when}. The invite repeats every week, so you only do this once.`,
+  },
+  {
+    n: "03",
+    title: "Open X and tap in",
+    text: "When it's live, the Space sits at the top of your feed and on the host's profile. Listen, or request to speak.",
+  },
+];
 
+function WeekPage() {
   return (
-    <div className="space-y-12">
+    <div className="space-y-14">
       <PageHeader
         kicker="This week"
         title="The room is on a clock."
         lede={`One Space is on the calendar: ${mainRoom.name}, ${mainRoom.when}. More weekly rooms are coming in 2027; they show up here when they are real. Times are Eastern.`}
       />
 
+      <SpaceFeature />
+
       <section>
-        <h2 className="font-serif text-3xl">On the board</h2>
-        {upcoming.length === 0 ? (
+        <p className="font-mono text-xs tracking-stamp text-signal uppercase">First time?</p>
+        <h2 className="mt-2 font-serif text-3xl uppercase md:text-4xl">How to get in the room</h2>
+        <ol className="mt-6 grid gap-px border border-line bg-line md:grid-cols-3">
+          {STEPS.map((step) => (
+            <li key={step.n} className="bg-[rgb(10_10_11/0.9)] p-5">
+              <p className="font-mono text-[11px] tracking-widest text-signal">{step.n}</p>
+              <p className="mt-3 font-serif text-xl uppercase">{step.title}</p>
+              <p className="mt-2 text-sm text-muted">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {rituals.length > 1 ? (
+        <section>
+          <h2 className="font-serif text-3xl uppercase">Every week</h2>
           <ol className="mt-4 divide-y divide-line border border-line">
             {rituals.map((item) => (
-              <li key={item.id} className="grid gap-2 px-4 py-4 md:grid-cols-[8rem_1fr] md:items-center">
-                <p className="font-mono text-xs tracking-widest text-muted uppercase">Weekly</p>
+              <li key={item.id} className="flex items-center gap-4 bg-[rgb(10_10_11/0.9)] px-4 py-4">
+                <HostAvatar ritual={item} className="size-12 text-lg ring-1 ring-signal/60" />
                 <div>
-                  <p className="font-serif text-2xl">{item.name}</p>
+                  <p className="font-serif text-2xl uppercase">{item.name}</p>
                   <p className="text-sm text-muted">
-                    {item.when} · {item.where} · {item.blurb}
+                    {item.when} · {item.where} ·{" "}
+                    <a href={hostUrl(item.host)} target="_blank" rel="noreferrer">
+                      {item.host}
+                    </a>
                   </p>
                 </div>
               </li>
             ))}
           </ol>
-        ) : (
-          <ol className="mt-4 divide-y divide-line border border-line">
-            {upcoming.map((item, index) => (
-              <Row key={`${item.id}-${item.at.toISOString()}`} item={item} index={index} now={now} />
-            ))}
-          </ol>
-        )}
-        <p className="mt-4 text-sm text-muted">
-          Want to host a $DEBT space? Message{" "}
-          <a className="text-fg" href="https://x.com/DebtCulture">
+        </section>
+      ) : null}
+
+      <section className="border border-line bg-surface p-6">
+        <p className="font-mono text-xs tracking-stamp text-signal uppercase">Host a room</p>
+        <p className="mt-2 max-w-2xl text-fg/90">
+          Want to run a $DEBT Space? Message{" "}
+          <a href="https://x.com/DebtCulture" target="_blank" rel="noreferrer">
             @DebtCulture
           </a>
-          . More rooms come back on this clock when they return.
+          . Running a segment on {mainRoom.name} is also a{" "}
+          <Link to="/holders" hash="bounties">
+            paid bounty
+          </Link>
+          .
         </p>
       </section>
     </div>
-  );
-}
-
-function hostUrl(host: string) {
-  return host.startsWith("@") ? `https://x.com/${host.slice(1)}` : "https://x.com/DebtCulture";
-}
-
-function Row({ item, index, now }: { item: Upcoming; index: number; now: Date | null }) {
-  const live = now ? isLive(item, now) : false;
-  return (
-    <li className="grid gap-2 px-4 py-4 md:grid-cols-[8rem_1fr_auto] md:items-center">
-      <p className="font-mono text-xs tracking-widest text-signal uppercase">
-        {live ? (
-          <span className="live-dot">Live now</span>
-        ) : (
-          <>
-            {index === 0 ? "Next" : "Later"}
-            {now ? <span className="mt-1 block text-muted">in {formatEta(item.at, now)}</span> : null}
-          </>
-        )}
-      </p>
-      <div>
-        <p className="font-serif text-2xl">{item.name}</p>
-        <p className="text-sm text-muted">
-          {item.when} · {item.where} · {item.blurb}
-        </p>
-      </div>
-      <div className="flex flex-col items-start gap-2 md:items-end">
-        <p className="font-mono text-xs text-muted">{formatWhen(item.at)}</p>
-        <a
-          href={hostUrl(item.host)}
-          className="font-mono text-xs tracking-widest text-fg uppercase no-underline"
-        >
-          {live ? `Join on X: ${item.host}` : `Host on X: ${item.host}`}
-        </a>
-        <a
-          href={calendarUrl(
-            item.at,
-            item.name,
-            `${item.host} on X Spaces. Weekly. Follow @DebtCulture for the Space link.`,
-            item.durationMinutes,
-          )}
-          target="_blank"
-          rel="noreferrer"
-          className="font-mono text-xs tracking-widest text-signal uppercase no-underline"
-        >
-          Add to calendar
-        </a>
-      </div>
-    </li>
   );
 }

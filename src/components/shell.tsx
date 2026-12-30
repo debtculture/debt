@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { MatrixRain, RainToggle } from "@/components/matrix-rain";
+import { SpaceBar } from "@/components/space";
 import { cn } from "@/lib/cn";
 import { hydrateHq } from "@/lib/hq-store";
 import { MINT } from "@/lib/format";
@@ -15,6 +16,7 @@ const NAV = [
   { to: "/week", label: "This Week" },
   { to: "/record", label: "Record" },
   { to: "/desk", label: "Desk" },
+  { to: "/play", label: "Play" },
   { to: "/about", label: "About" },
 ] as const;
 
@@ -88,6 +90,7 @@ export function Shell({ children }: { children: ReactNode }) {
             ))}
           </nav>
         </header>
+        <SpaceBar />
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 md:py-14">{children}</main>
 

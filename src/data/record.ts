@@ -12,6 +12,8 @@ export type RecordEntry = {
   body: string[];
   kind: "project record" | "public fact";
   proofs: Proof[];
+  /** The entry happening now. The Record marks it as where things stand. */
+  current?: boolean;
 };
 
 const MINT = "9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump";
@@ -114,26 +116,9 @@ export const records: RecordEntry[] = [
     proofs: [],
   },
   {
-    slug: "switched-off",
-    date: "Jun 8, 2026",
-    kicker: "Cut",
-    title: "Switched Off",
-    summary: "Forums, wallet games and check-ins on the old site, turned off.",
-    kind: "project record",
-    body: [
-      "June 8, 2026. The old site's forums, wallet-connected games and daily check-ins were switched off. Fewer moving parts. The files, the room and the Record stayed.",
-      "A record that only lists launches is a brochure. What got cut goes here too.",
-    ],
-    proofs: [
-      {
-        label: "The change",
-        href: "https://github.com/debtculture/debt/commit/0710c3a",
-      },
-    ],
-  },
-  {
     slug: "truth-serum",
     date: "In motion",
+    current: true,
     kicker: "Tease",
     title: "Truth Serum",
     summary: "A coffee collab. Not a launch.",

@@ -17,8 +17,12 @@ export const REWARD_RULES = {
   /** Holders with a 30-day receipt earn this multiple of the base reward. */
   holderMultiplier: 2,
   holderMinDays: 30,
-  /** Most $DEBT paid out across all bounties in a calendar month. */
-  monthlyCap: 10_000_000,
+  /**
+   * The whole reward pool for a calendar month (Eastern), across all bounties.
+   * 1,000,000 is about 0.11% of supply; a full year at the cap is 12,000,000
+   * (about 1.3%). When a month's pool is used up, bounties close until the 1st.
+   */
+  monthlyCap: 1_000_000,
 };
 
 export type Tier = {
@@ -93,7 +97,7 @@ export const BOUNTIES: Bounty[] = [
   {
     id: "meme-of-the-week",
     title: "Meme of the week",
-    reward: 1_000_000,
+    reward: 50_000,
     cadence: "Weekly · 1 winner",
     what: "Make an original $DEBT meme and post it on X tagging @DebtCulture. Your own art or footage you have the right to use, no other brands' characters. Picked on the Wednesday Space.",
     open: true,
@@ -101,15 +105,15 @@ export const BOUNTIES: Bounty[] = [
   {
     id: "bring-a-receipt",
     title: "Bring a receipt",
-    reward: 500_000,
-    cadence: "Weekly · up to 3",
+    reward: 25_000,
+    cadence: "Weekly · up to 2",
     what: "Find an official claim about debt, money or the economy, and the primary source that checks it. Post both and tag @DebtCulture. The best ones get read on the Space.",
     open: true,
   },
   {
     id: "space-segment",
     title: "Run a Space segment",
-    reward: 1_000_000,
+    reward: 50_000,
     cadence: "Per show",
     what: "Co-host or run a 10-minute segment on Rankin Files. Message @DebtCulture with the idea first.",
     open: true,
@@ -117,7 +121,7 @@ export const BOUNTIES: Bounty[] = [
   {
     id: "arsenal-original",
     title: "Arsenal original",
-    reward: 2_500_000,
+    reward: 150_000,
     cadence: "Per accepted piece",
     what: "Original art or video accepted into the Arsenal. First in line: replacements for the files that borrow other companies' characters.",
     open: true,
@@ -133,5 +137,18 @@ export type Payout = {
   lock: string;
 };
 
-/** Every reward paid, newest first. Each one links to its lock. */
+/** Every reward paid, newest first. Each one links to its lock. Dates as YYYY-MM-DD. */
 export const LEDGER: Payout[] = [];
+
+/** The current month in Eastern time, as YYYY-MM. */
+export function monthKey(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit" }).format(now);
+  return parts.slice(0, 7);
+}
+
+/** How much of this month's pool is paid and left, from the ledger. */
+export function poolStatus(now = new Date()) {
+  const key = monthKey(now);
+  const paid = LEDGER.filter((p) => p.date.startsWith(key)).reduce((sum, p) => sum + p.amount, 0);
+  return { paid, left: Math.max(0, REWARD_RULES.monthlyCap - paid), cap: REWARD_RULES.monthlyCap };
+}

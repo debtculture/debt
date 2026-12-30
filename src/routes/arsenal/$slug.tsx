@@ -6,6 +6,10 @@ import { shareMeta } from "@/lib/share";
 
 export const Route = createFileRoute("/arsenal/$slug")({
   component: ArsenalItemPage,
+  // Unknown slugs 404 before render, so the server sends a real 404.
+  loader: ({ params }) => {
+    if (!getMedia(params.slug)) throw notFound();
+  },
   head: ({ params }) => {
     const item = getMedia(params.slug);
     const title = item ? `${item.title} — DEBT Arsenal` : "Missing file — DEBT";

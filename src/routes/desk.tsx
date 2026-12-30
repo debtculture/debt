@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { usePulse } from "@/components/token-strip";
@@ -495,20 +496,35 @@ function RealityCheck({ held, onHeld }: { held: number | null; onHeld: (n: numbe
           ) : null}
         </p>
       </div>
-      <div className="grid gap-px border-t border-line bg-line md:grid-cols-3">
-        <a href={RUGCHECK} target="_blank" rel="noreferrer" className="bg-bg p-5 no-underline">
-          <p className="font-mono text-xs tracking-widest text-signal uppercase">RugCheck</p>
-          <p className="mt-2 text-sm text-muted">Open their page and read it.</p>
+      <div className="border-t border-line px-5 pt-4 font-mono text-[11px] tracking-widest text-muted uppercase">
+        Check it yourself · tap a card
+      </div>
+      <div className="grid gap-3 p-5 pt-3 md:grid-cols-3">
+        <a href={RUGCHECK} target="_blank" rel="noreferrer" className="tile-link border border-line bg-bg p-5 no-underline">
+          <CheckTile label="RugCheck" text="Open their page and read it." action="Open RugCheck" external />
         </a>
-        <Link to="/record/$slug" params={{ slug: "burn" }} className="bg-bg p-5 no-underline">
-          <p className="font-mono text-xs tracking-widest text-muted uppercase">Burns</p>
-          <p className="mt-2 text-sm text-muted">November 18, 2024. The burn is on the Record.</p>
+        <Link to="/record/$slug" params={{ slug: "burn" }} className="tile-link border border-line bg-bg p-5 no-underline">
+          <CheckTile label="Burns" text="November 18, 2024: 32,315,093 tokens burned." action="See the burn" />
         </Link>
-        <Link to="/record/$slug" params={{ slug: "lock" }} className="bg-bg p-5 no-underline">
-          <p className="font-mono text-xs tracking-widest text-muted uppercase">Project wallet</p>
-          <p className="mt-2 text-sm text-muted">The 2025 lock opened. Where the tokens sit now is on the Record.</p>
+        <Link to="/record/$slug" params={{ slug: "lock" }} className="tile-link border border-line bg-bg p-5 no-underline">
+          <CheckTile label="Project wallet" text="The 2025 lock opened. Where the tokens sit now." action="See the wallet" />
         </Link>
       </div>
     </section>
+  );
+}
+
+function CheckTile({ label, text, action, external }: { label: string; text: string; action: string; external?: boolean }) {
+  return (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <p className="font-mono text-xs tracking-widest text-signal uppercase">{label}</p>
+        <ArrowUpRight aria-hidden="true" className="tile-arrow size-5 text-signal" />
+      </div>
+      <p className="mt-2 text-sm text-muted">{text}</p>
+      <p className="mt-4 font-mono text-[11px] tracking-widest text-fg uppercase">
+        {action} {external ? "↗" : "→"}
+      </p>
+    </>
   );
 }

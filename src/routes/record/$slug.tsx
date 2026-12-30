@@ -6,6 +6,10 @@ import { shareMeta } from "@/lib/share";
 
 export const Route = createFileRoute("/record/$slug")({
   component: RecordPage,
+  // Unknown slugs 404 before render, so the server sends a real 404.
+  loader: ({ params }) => {
+    if (!getRecord(params.slug)) throw notFound();
+  },
   head: ({ params }) => {
     const entry = getRecord(params.slug);
     const title = entry ? `${entry.title} — DEBT Record` : "Missing entry — DEBT";
@@ -34,8 +38,12 @@ function RecordPage() {
       <p className="font-mono text-xs tracking-stamp text-signal uppercase">
         {entry.kicker} · {entry.kind}
       </p>
-      <p className="mt-3 font-mono text-xs text-muted">{entry.date}</p>
-      <h1 className="mt-3 font-serif text-5xl leading-[0.95]">{entry.title}</h1>
+      <p className="mt-3 font-mono text-xs text-muted">
+        {entry.current ? <span className="live-dot bg-signal-dim px-2 py-1 text-fg uppercase">Now · in motion</span> : entry.date}
+      </p>
+      <h1 className="glitch mt-4 font-serif text-5xl leading-[0.95] uppercase" data-text={entry.title}>
+        {entry.title}
+      </h1>
       <p className="mt-4 text-lg text-muted">{entry.summary}</p>
       <div className="mt-8 space-y-4 border-t border-line pt-8">
         {entry.body.map((paragraph) => (
@@ -50,9 +58,9 @@ function RecordPage() {
               href={proof.href}
               target="_blank"
               rel="noreferrer"
-              className="text-signal no-underline"
+              className="border border-line px-3 py-1.5 text-signal no-underline"
             >
-              {proof.label}
+              {proof.label} ↗
             </a>
           ))}
         </p>

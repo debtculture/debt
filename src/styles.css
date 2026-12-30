@@ -217,6 +217,107 @@
   );
 }
 
+/* ---------------------------------------------------------------- links */
+/* Text links inside page content read as links: red underline, glow on hover.
+   Button-style links opt out with no-underline. */
+:where(main) a:where(:not(.no-underline)) {
+  text-decoration: underline;
+  text-decoration-color: rgb(255 59 59 / 0.65);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition:
+    color 0.15s ease,
+    text-shadow 0.15s ease,
+    text-decoration-color 0.15s ease;
+}
+
+:where(main) a:where(:not(.no-underline)):hover {
+  color: var(--color-fg);
+  text-decoration-color: var(--color-signal);
+  text-shadow: 0 0 12px rgb(255 59 59 / 0.6);
+}
+
+/* Clickable tiles: a red edge lights up and the arrow moves on hover. A soft
+   pulse on the arrow at rest says "this opens". */
+.tile-link {
+  position: relative;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.tile-link:hover,
+.tile-link:focus-visible {
+  background-color: rgb(40 12 14 / 0.92);
+  box-shadow:
+    inset 0 0 0 1px var(--color-signal),
+    0 0 30px -6px rgb(255 59 59 / 0.55);
+}
+
+.tile-link .tile-arrow {
+  transition: transform 0.2s ease, color 0.2s ease;
+  animation: tile-nudge 2.6s ease-in-out infinite;
+}
+
+.tile-link:hover .tile-arrow {
+  animation: none;
+  transform: translate(3px, -3px);
+  color: var(--color-signal);
+}
+
+@keyframes tile-nudge {
+  0%,
+  70%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.7;
+  }
+  80% {
+    transform: translate(2px, -2px);
+    opacity: 1;
+  }
+}
+
+/* ----------------------------------------------------------- on air */
+.space-live {
+  animation: space-glow 2s ease-in-out infinite;
+}
+
+@keyframes space-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px rgb(255 59 59 / 0.6), 0 0 30px -8px rgb(255 59 59 / 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 1px rgb(255 59 59 / 1), 0 0 60px -6px rgb(255 59 59 / 0.95);
+  }
+}
+
+/* ------------------------------------------------------- record "now" */
+.now-node {
+  box-shadow: 0 0 0 4px rgb(255 59 59 / 0.25), 0 0 18px rgb(255 59 59 / 0.9);
+}
+
+.now-node::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-signal);
+  animation: now-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes now-ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
 /* ------------------------------------------------------------- live dot */
 /* "Live now" marker for a Space that is on air. */
 .live-dot::before {
@@ -253,7 +354,8 @@
   }
 
   .glitch::before,
-  .glitch::after {
+  .glitch::after,
+  .now-node::after {
     display: none;
   }
 }

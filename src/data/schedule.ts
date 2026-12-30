@@ -12,6 +12,8 @@ export type Ritual = {
   when: string;
   blurb: string;
   href?: string;
+  /** Picture override. Leave empty to use the host's current X picture automatically. */
+  avatar?: string;
 };
 
 /** dow: 0 Sunday … 6 Saturday, wall clock in America/New_York.

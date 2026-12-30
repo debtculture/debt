@@ -1,4 +1,4 @@
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
 import { Shell } from "@/components/shell";
 import { shareMeta } from "@/lib/share";
 import appCss from "../styles.css?url";
@@ -43,8 +43,8 @@ export const Route = createRootRoute({
       },
     ],
   }),
-  component: () => (
-    <html lang="en" suppressHydrationWarning>
+  notFoundComponent: NotFound,
+  component: () => (    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
@@ -57,3 +57,25 @@ export const Route = createRootRoute({
     </html>
   ),
 });
+
+function NotFound() {
+  return (
+    <div className="max-w-2xl py-10">
+      <p className="font-mono text-xs tracking-stamp text-signal uppercase">404 · Not on file</p>
+      <h1 className="glitch mt-4 font-serif text-5xl leading-none uppercase md:text-6xl" data-text="Nothing here.">
+        Nothing here.
+      </h1>
+      <p className="mt-5 text-lg text-muted">
+        That page isn't on file. It may have moved, or it was never real. Don't ever believe a broken link.
+      </p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link to="/" className="bg-signal px-5 py-3.5 font-mono text-xs tracking-widest text-paper uppercase no-underline">
+          Back to HQ
+        </Link>
+        <Link to="/record" className="border border-line px-5 py-3.5 font-mono text-xs tracking-widest uppercase no-underline">
+          The Record
+        </Link>
+      </div>
+    </div>
+  );
+}
