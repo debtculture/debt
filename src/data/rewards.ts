@@ -129,7 +129,7 @@ export const BOUNTIES: Bounty[] = [
     title: "Run a Space segment",
     reward: 50_000,
     cadence: "Per show",
-    what: "Co-host or run a 10-minute segment on Rankin Files. Message @DebtCulture with the idea first.",
+    what: "Co-host or run a 10-minute segment on Rankin Files. It's his show, so message @rankin56696 or @DebtCulture with the idea first.",
     open: true,
   },
   {

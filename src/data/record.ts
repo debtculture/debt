@@ -133,10 +133,10 @@ export const records: RecordEntry[] = [
     current: true,
     kicker: "Tease",
     title: "Truth Serum",
-    summary: "A Debt coffee, made with BirbCafe. No date until there is one.",
+    summary: "A Debt coffee, made with BirbCafe. Coming early 2027.",
     kind: "project record",
     body: [
-      "Truth Serum is a Debt-branded coffee, made with BirbCafe, another web3 project. The bag is nearly final. It is not on sale yet, and there is no date here because there isn't one yet. When there is, it goes here first.",
+      "Truth Serum is a Debt-branded coffee, made with BirbCafe, another web3 project. The bag is nearly final, and it's coming in early 2027. When it goes on sale, it shows up here first.",
       "The pictures are a sample bag, front and back. The final one may change.",
     ],
     proofs: [{ label: "BirbCafe", href: "https://birbcafe.com" }],

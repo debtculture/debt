@@ -5,7 +5,7 @@ import { records } from "@/data/record";
 import { cn } from "@/lib/cn";
 import { shareMeta } from "@/lib/share";
 
-const DESCRIPTION = "A short memory of Debt Culture. Dates, receipts, and what's in motion now.";
+const DESCRIPTION = "A proven history of Debt Culture: every milestone, with a receipt you can check, and what's in the works now.";
 
 export const Route = createFileRoute("/record/")({
   component: RecordIndex,
@@ -24,7 +24,7 @@ function RecordIndex() {
       <PageHeader
         kicker="Record"
         title="A memory, not a feed."
-        lede="The short version, oldest first. A new card shows up when something happens. The glowing one is where things stand now."
+        lede="A proven history of the project, oldest first, each milestone with a receipt you can check yourself. The glowing one is what's in the works now."
       />
       <ol className="relative ml-2 border-l border-line">
         {records.map((entry) => (
@@ -65,7 +65,7 @@ function RecordIndex() {
                 </Link>
               </h2>
               <p className="mt-2 max-w-2xl text-muted">{entry.summary}</p>
-              {entry.images?.length ? (
+              {entry.current && entry.images?.length ? (
                 <Link to="/record/$slug" params={{ slug: entry.slug }} className="mt-4 flex w-fit gap-2 no-underline">
                   {entry.images.slice(0, 2).map((pic) => (
                     <img key={pic.src} src={pic.src} alt={pic.alt} loading="lazy" className="max-h-64 border border-line" />

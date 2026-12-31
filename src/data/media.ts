@@ -13,11 +13,10 @@ export type MediaItem = {
 };
 
 /**
- * Its download link points at another video (Buy $DEBT gets the Bull clip).
- * Hidden until the right file is found; then fix the download URL in
- * arsenal.json and remove the slug from this list.
+ * Slugs to hide from the Arsenal, e.g. while a file's link is wrong. Fix the
+ * link in arsenal.json, then take the slug back out. Empty: everything shows.
  */
-const HELD_BACK = new Set(["buy-debt-104"]);
+const HELD_BACK = new Set<string>([]);
 
 /**
  * Download and display links, rebuilt from the stored Cloudinary link.

@@ -10,8 +10,8 @@ export const Route = createFileRoute("/play/trivia")({
   head: () => ({
     meta: [
       { title: "Trivia — DEBT" },
-      { name: "description", content: "Ten questions. No token prize. Open whenever. Not a scheduled Space." },
-      ...shareMeta({ title: "Trivia — DEBT", description: "Ten questions. No token prize. Open whenever. Not a scheduled Space.", path: "/play/trivia" }),
+      { name: "description", content: "Ten questions about $DEBT, 15 seconds each. Easy if you've been here. Good luck if you haven't." },
+      ...shareMeta({ title: "Trivia — DEBT", description: "Ten questions about $DEBT, 15 seconds each. Easy if you've been here. Good luck if you haven't.", path: "/play/trivia" }),
     ],
   }),
 });

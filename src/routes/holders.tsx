@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { BuyButton, ContractChip } from "@/components/get-debt";
+import { WithHandles } from "@/components/handles";
 import { PageHeader } from "@/components/page-header";
 import {
   BOUNTIES,
@@ -457,7 +458,9 @@ function BountiesSection() {
               <h3 className="font-serif text-2xl uppercase">{b.title}</h3>
               <span className="shrink-0 font-mono text-[11px] tracking-widest text-muted uppercase">{b.cadence}</span>
             </div>
-            <p className="mt-3 flex-1 text-sm text-muted">{b.what}</p>
+            <p className="mt-3 flex-1 text-sm text-muted">
+              <WithHandles text={b.what} />
+            </p>
             <div className="mt-5 grid grid-cols-2 gap-px bg-line">
               <div className="bg-bg px-3 py-2">
                 <p className="font-mono text-[10px] tracking-widest text-muted uppercase">Base</p>
@@ -497,7 +500,9 @@ function RulesSection() {
         {rows.map(([k, v]) => (
           <div key={k} className="grid gap-1 px-5 py-4 md:grid-cols-[12rem_1fr]">
             <dt className="font-mono text-xs tracking-widest text-signal uppercase">{k}</dt>
-            <dd className="text-muted">{v}</dd>
+            <dd className="text-muted">
+              <WithHandles text={v} />
+            </dd>
           </div>
         ))}
       </dl>

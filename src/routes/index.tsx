@@ -12,7 +12,7 @@ import { tokenAge } from "@/lib/format";
 import { shareMeta } from "@/lib/share";
 
 const DESCRIPTION =
-  "Don't ever believe them. The HQ for Debt Culture: an archive, a weekly room, holder receipts, and a record. No wallet required.";
+  "Don't Ever Believe Them. Debt Culture is a Solana meme token that questions the debt-based money system: free memes and videos, live Spaces on X, holder rewards, and a record with receipts.";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -29,13 +29,13 @@ const DOORS = [
   {
     href: "/holders",
     title: "Holders",
-    text: `Your receipt and tier. Holders earn ${REWARD_RULES.holderMultiplier}× on every bounty.`,
+    text: `Paste any wallet to see how long it has held and its tier. Holders earn ${REWARD_RULES.holderMultiplier}× on every bounty.`,
   },
-  { href: "/week", title: "This Week", text: `${mainRoom.name}, ${mainRoom.when}. More rooms in 2027.` },
-  { href: "/arsenal", title: "Arsenal", text: "The real files. Open one, copy the link, post it." },
-  { href: "/desk", title: "Desk", text: "Write a post in your words. See what a sale would really return." },
-  { href: "/record", title: "Record", text: "What the project claims, and where to check it." },
-  { href: "/play", title: "Play", text: "Glyph Rain with a monthly leaderboard, the trivia exam, and your Dossier." },
+  { href: "/week", title: "This Week", text: `${mainRoom.name}, live on X ${mainRoom.when}. Listen in or take the mic.` },
+  { href: "/arsenal", title: "Arsenal", text: `${media.length} memes, posters, GIFs and videos. Free to download and post.` },
+  { href: "/desk", title: "Desk", text: "Get a ready-made $DEBT post for X, and see how much $DEBT a buy gets you at today's price." },
+  { href: "/record", title: "Record", text: "A proven history of what the project has done, with a receipt for every milestone." },
+  { href: "/play", title: "Play", text: "Play Glyph Rain for a spot on the monthly leaderboard, then see if you pass the $DEBT trivia." },
 ] as const;
 
 function Home() {
@@ -60,8 +60,8 @@ function Home() {
             </span>
           </h1>
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-fg/90">
-            Debt Culture is the room that kept a sentence. No wallet needed: take a file from the Arsenal, attach
-            it to a post on X, or sit in on {mainRoom.name}, {mainRoom.when}.
+            Debt Culture is a middle finger to a money system that runs on debt. No wallet needed: grab a file
+            from the Arsenal and post it on X, or join {mainRoom.name} live, {mainRoom.when}.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link

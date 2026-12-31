@@ -38,10 +38,13 @@ function AboutPage() {
         <article className="border border-line bg-surface p-5">
           <h2 className="font-serif text-3xl uppercase">What it is</h2>
           <ul className="mt-4 space-y-3 text-muted">
-            <li>Don't Ever Believe Them. The sentence came first.</li>
-            <li>A weekly room, and the files that room posts.</li>
-            <li>Skeptical of the official story, including the ones told about money.</li>
-            <li>A record with dates.</li>
+            <li>A middle finger to the traditional financial system: a debt slavery system sold to you as normal life.</li>
+            <li>
+              Don't Ever Believe Them. Question everything you're told to believe that keeps you in the rat race: work,
+              borrow, pay it back with interest, repeat.
+            </li>
+            <li>Skeptical of the official story, especially the ones told about money.</li>
+            <li>Built by its holders since July 21, 2024: the memes, the videos, the Spaces, and a record with receipts.</li>
           </ul>
         </article>
         <article className="border border-line bg-surface p-5">
@@ -49,8 +52,8 @@ function AboutPage() {
           <ul className="mt-4 space-y-3 text-muted">
             <li>Not a price target.</li>
             <li>Not a rank you buy with a bigger bag.</li>
-            <li>Not a forum.</li>
             <li>Not a rumor written up as a fact.</li>
+            <li>Not financial advice.</li>
           </ul>
         </article>
       </section>

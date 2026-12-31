@@ -13,7 +13,7 @@ import { useHq } from "@/lib/hq-store";
 import { cn } from "@/lib/cn";
 
 const DESCRIPTION =
-  "Write a DEBT post in your own words, and see what a buy or a sale would really do in the pool today.";
+  "Get a ready-made $DEBT post for X, and see how much $DEBT a buy gets you, and how far it moves the price, at today's numbers.";
 
 export const Route = createFileRoute("/desk")({
   component: DeskPage,
@@ -37,7 +37,7 @@ function DeskPage() {
       <PageHeader
         kicker="Desk"
         title="Make the thing. Don't worship the number."
-        lede="Write a post. Check what a buy or a sale would really do. Neither one is a promise."
+        lede="Two tools. A post writer that hands you a $DEBT post for X, and a calculator that shows how much $DEBT a buy gets you and how far it moves the price."
       />
       <PostStudio held={held} mentionBalance={mentionBalance} onMention={setMentionBalance} />
       <RealityCheck held={held} onHeld={setHeld} />
@@ -158,7 +158,7 @@ function PostStudio({
     <section className="grid gap-6 md:grid-cols-[16rem_1fr]">
       <div>
         <h2 className="font-serif text-3xl">Post studio</h2>
-        <p className="mt-2 text-sm text-muted">Pick a temperature. Another draws a new shuffle, not the next item in a fixed list.</p>
+        <p className="mt-2 text-sm text-muted">Pick a style and you get a post. Hit Another for a new one, edit it, then post it to X.</p>
         <div className="mt-4 flex flex-col gap-2" role="radiogroup" aria-label="Post theme">
           {themes.map((item) => (
             <button
@@ -385,7 +385,7 @@ const SPEND_PRESETS = [50, 100, 500, 1000];
 
 function RealityCheck({ held, onHeld }: { held: number | null; onHeld: (n: number | null) => void }) {
   const pulse = usePulse();
-  const [side, setSide] = useState<"sell" | "buy">("sell");
+  const [side, setSide] = useState<"sell" | "buy">("buy");
   const [amount, setAmount] = useState("");
   const [wallet, setWallet] = useState("");
   const [walletNote, setWalletNote] = useState<string | null>(null);
@@ -443,8 +443,8 @@ function RealityCheck({ held, onHeld }: { held: number | null; onHeld: (n: numbe
           <div className="flex font-mono text-[11px] tracking-widest uppercase" role="tablist">
             {(
               [
-                ["sell", "If you sold"],
                 ["buy", "If you bought"],
+                ["sell", "If you sold"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -465,8 +465,8 @@ function RealityCheck({ held, onHeld }: { held: number | null; onHeld: (n: numbe
         </div>
         <p className="mt-2 max-w-2xl text-muted">
           {side === "sell"
-            ? "Type a balance, or paste a wallet and let the public balance fill it in. You get two numbers: what the chart says it is worth, and what the pool would actually pay if you sold it all right now. The gap between them is the part nobody posts."
-            : "Type what you would spend. You get what the pool would hand you right now, and how far that one buy moves the price and the market cap. A small pool moves a lot on one trade: up when someone buys, down when someone sells."}
+            ? "Type a balance, or paste a wallet to fill it in. You see what it's worth at today's price, and what the pool would pay for all of it right now."
+            : "Type what you would spend. You see how much $DEBT the pool would hand you right now, and how far that one buy moves the price and the market cap."}
         </p>
       </div>
       {side === "sell" ? (

@@ -18,7 +18,7 @@ export const Route = createRootRoute({
       ...shareMeta({
         title: "DEBT — Don't Ever Believe Them",
         description:
-          "Debt Culture HQ: the files, the weekly room, and the record. No wallet needed.",
+          "Debt Culture HQ: free memes and videos, live Spaces on X, holder rewards, and a record with receipts. No wallet needed.",
       }),
     ],
     links: [
