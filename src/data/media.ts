@@ -42,7 +42,13 @@ function withLinks(item: MediaItem): MediaItem {
   return { ...item, download, inline: `${base}/f_auto,q_auto/${version}/${id}.${ext}` };
 }
 
-export const media = (raw as MediaItem[]).filter((item) => !HELD_BACK.has(item.slug)).map(withLinks);
+/** A to Z by title, ignoring a leading "$" so "$DEBT Witch" files under D. */
+const sortKey = (title: string) => title.replace(/^[^a-z0-9]+/i, "");
+
+export const media = (raw as MediaItem[])
+  .filter((item) => !HELD_BACK.has(item.slug))
+  .map(withLinks)
+  .sort((a, b) => sortKey(a.title).localeCompare(sortKey(b.title), "en", { numeric: true, sensitivity: "base" }));
 
 export const categories: Array<{ id: "all" | MediaCategory; label: string }> = [
   { id: "all", label: "All" },

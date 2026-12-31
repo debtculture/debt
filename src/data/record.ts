@@ -15,9 +15,9 @@ export type RecordEntry = {
   /** The entry happening now. The Record marks it as where things stand. */
   current?: boolean;
   /**
-   * Pictures for the entry (Cloudinary links). The first one shows on the Record
-   * list, in link previews and, for the current entry, on HQ; the entry's own
-   * page shows them all.
+   * Pictures for the entry (Cloudinary links). The entry's own page shows them
+   * all. The first one is also the link-preview image and, for the current
+   * entry, the thumbnail on HQ. The Record list shows none.
    */
   images?: Array<{ src: string; alt: string }>;
 };
@@ -34,7 +34,7 @@ export const records: RecordEntry[] = [
     kind: "project record",
     body: [
       "$DEBT went live on July 21, 2024, on Pump.fun, on Solana. Don't Ever Believe Them was not a slogan added later. It was the name.",
-      "Community-run from the first day. Stated posture, still worth checking rather than reciting: mint renounced, liquidity pool burned, 0% buy tax, 0% sell tax.",
+      "Community-run from the first day. Mint renounced, liquidity pool burned, 0% buy tax, 0% sell tax, all of it checkable on-chain.",
       "Mint " + MINT + ".",
     ],
     proofs: [
@@ -49,7 +49,7 @@ export const records: RecordEntry[] = [
     summary: "The pair exists on the chart. The wick did not stay.",
     kind: "public fact",
     body: [
-      "November 17, 2024. The DexScreener pair is how the bond shows up. Not November 11.",
+      "November 17, 2024: $DEBT graduated from Pump.fun and its trading pair went live on DexScreener.",
       "The same session printed a brief wick to about $325,000 market cap. One or two candles. It was not a high the market held.",
     ],
     proofs: [{ label: "Chart", href: `https://dexscreener.com/solana/${MINT}` }],
@@ -63,7 +63,7 @@ export const records: RecordEntry[] = [
     kind: "public fact",
     body: [
       "November 18, 2024, the day after the bond: 32,315,093 tokens burned, plus dust.",
-      "Value at the time of that burn was about $2,662. Do not replace that with whatever the tokens would be worth today.",
+      "They were worth about $2,662 at the time.",
     ],
     proofs: [
       {
@@ -80,8 +80,8 @@ export const records: RecordEntry[] = [
     summary: "An airdrop from one distributor wallet.",
     kind: "project record",
     body: [
-      "December 24 or 25, 2024. Holders were airdropped from one distributor wallet. The figure given for that drop is 30 million tokens.",
-      "The transfers link is that wallet's outbound $DEBT across those two days, not a single receipt.",
+      "Christmas 2024: 30 million $DEBT airdropped to holders from one distributor wallet.",
+      "The transfers link shows every $DEBT sent from that wallet on December 24 and 25.",
     ],
     proofs: [
       { label: "Transfers", href: "https://solscan.io/token/9NQc7BnhfLbNwVFXrVsymEdqEFRuv5e1k7CuQW82pump?exclude_amount_zero=true&from_address=Fa4JGdcPKnGirEEZxXzCizCcaqs8hyRoeppXssVguD2y&remove_spam=false&time=1734912000000&time=1735257599000" },
@@ -122,7 +122,7 @@ export const records: RecordEntry[] = [
     proofs: [],
     images: [
       {
-        src: "https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1769451002/12_e5d0yk.jpg",
+        src: "https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1798704061/mug_occrmm.png",
         alt: "The Genesis Merch Debt mug",
       },
     ],
@@ -136,8 +136,8 @@ export const records: RecordEntry[] = [
     summary: "A Debt coffee, made with BirbCafe. Coming early 2027.",
     kind: "project record",
     body: [
-      "Truth Serum is a Debt-branded coffee, made with BirbCafe, another web3 project. The bag is nearly final, and it's coming in early 2027. When it goes on sale, it shows up here first.",
-      "The pictures are a sample bag, front and back. The final one may change.",
+      "Truth Serum is a Debt-branded coffee, made with BirbCafe, another web3 project. The bag is nearly final, and it's coming in early 2027. Stay tuned for links to buy.",
+      "Pictured: a sample of the bag, front and back. The final version may differ.",
     ],
     proofs: [{ label: "BirbCafe", href: "https://birbcafe.com" }],
     images: [

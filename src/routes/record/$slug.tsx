@@ -52,7 +52,7 @@ function RecordPage() {
               <img
                 src={pic.src}
                 alt={pic.alt}
-                className="w-full border border-signal/50 shadow-[0_0_50px_-15px_rgb(255_59_59/0.7)]"
+                className="w-full border border-signal/50 bg-bg shadow-[0_0_50px_-15px_rgb(255_59_59/0.7)]"
               />
             </a>
           ))}
