@@ -13,11 +13,11 @@ export type MediaItem = {
 };
 
 /**
- * Their download links point at other videos (Buy $DEBT gets the Bull clip,
- * Monolith gets Intervention). Hidden until the right files are found; then
- * fix the download URL in arsenal.json and remove the slug from this list.
+ * Its download link points at another video (Buy $DEBT gets the Bull clip).
+ * Hidden until the right file is found; then fix the download URL in
+ * arsenal.json and remove the slug from this list.
  */
-const HELD_BACK = new Set(["buy-debt-104", "monolith-119"]);
+const HELD_BACK = new Set(["buy-debt-104"]);
 
 /**
  * Download and display links, rebuilt from the stored Cloudinary link.

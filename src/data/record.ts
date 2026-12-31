@@ -120,6 +120,12 @@ export const records: RecordEntry[] = [
       "Genesis Merch went up on January 28, 2026. It was a Debt mug. A few orders that day, then a post, then a sellout on the 29th. Inside about 24 hours.",
     ],
     proofs: [],
+    images: [
+      {
+        src: "https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1769451002/12_e5d0yk.jpg",
+        alt: "The Genesis Merch Debt mug",
+      },
+    ],
   },
   {
     slug: "truth-serum",
@@ -131,8 +137,19 @@ export const records: RecordEntry[] = [
     kind: "project record",
     body: [
       "Truth Serum is a Debt-branded coffee, made with BirbCafe, another web3 project. The bag is nearly final. It is not on sale yet, and there is no date here because there isn't one yet. When there is, it goes here first.",
+      "The pictures are a sample bag, front and back. The final one may change.",
     ],
-    proofs: [],
+    proofs: [{ label: "BirbCafe", href: "https://birbcafe.com" }],
+    images: [
+      {
+        src: "https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1798659710/Truth_Serum_Front_ylvpdy.png",
+        alt: "Truth Serum coffee bag, front (sample)",
+      },
+      {
+        src: "https://res.cloudinary.com/dpvptjn4t/image/upload/f_auto,q_auto/v1798659709/Truth_Serum_Back_pduad0.png",
+        alt: "Truth Serum coffee bag, back (sample)",
+      },
+    ],
   },
 ];
 

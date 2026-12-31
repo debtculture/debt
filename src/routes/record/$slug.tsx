@@ -46,7 +46,7 @@ function RecordPage() {
       </h1>
       <p className="mt-4 text-lg text-muted">{entry.summary}</p>
       {entry.images?.length ? (
-        <div className={entry.images.length > 1 ? "mt-8 grid gap-4 sm:grid-cols-2" : "mt-8"}>
+        <div className={entry.images.length > 1 ? "mt-8 grid gap-4 sm:grid-cols-2" : "mt-8 max-w-md"}>
           {entry.images.map((pic) => (
             <a key={pic.src} href={pic.src} target="_blank" rel="noreferrer" className="block no-underline">
               <img
